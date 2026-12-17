@@ -102,6 +102,11 @@ class Companies(unittest.TestCase):
                              ("가나다랩페이", "Server Developer (3년 이상)", "https://b.example/2")))
         self.assertFalse(near(("(주)가나소프트", "백엔드 개발자", "https://a.example/1"),
                               ("(주)다라테크", "백엔드 개발자", "https://b.example/2")))
+        # 법인 이름 옆 [서비스·계열사] 꼬리표는 회사 후보 (리멤버·사람인). [경력] 같은 말은 회사로 보지 않는다
+        self.assertTrue(near(("(주)가나홀딩스", "[다라페이] ML Backend Engineer", "https://a.example/1"),
+                             ("다라페이", "ML Backend Engineer", "https://b.example/2")))
+        self.assertFalse(near(("(주)가나소프트", "[경력] 백엔드 개발자", "https://a.example/1"),
+                              ("(주)다라테크", "[경력] 백엔드 개발자", "https://b.example/2")))
 
     def test_company_in(self):
         self.assertEqual(K.company_in("가나다랩 증권", ["가나다랩"]), "가나다랩")

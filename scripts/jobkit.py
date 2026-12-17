@@ -396,9 +396,19 @@ class NearKey(NamedTuple):
     site: str             # 호스트 (점핏·사람인처럼 등록 도메인이 같아도 다른 사이트)
 
 
+_GENERIC_TAG = re.compile(r"경력|신입|채용|모집|전형|정규|계약|인턴|계열사|급구|긴급|공동체|\d")
+
+
 def near_key(company: str, title: str, url: str) -> NearKey:
+    """제목 맨 앞 [꼬리표]가 회사·브랜드 이름이면 회사 후보로 본다: 리멤버·사람인은 법인 이름 옆에 서비스·계열사 이름을
+    꼬리표로 붙인다 ("(주)비바리퍼블리카 | [토스뱅크] ML Backend Engineer" ↔ "토스뱅크 | ML Backend Engineer")."""
     cos = _companies(company)
-    return NearKey(cos, _title(_strip_tag(company, title, cos)), urlsplit(url).netloc.lower().removeprefix("www."))
+    t = _strip_tag(company, title, cos)
+    m = re.match(r"\s*\[([^\]]+)\]\s*", t)
+    if m and not _GENERIC_TAG.search(m.group(1)):
+        cos = cos | _companies(m.group(1))
+        t = t[m.end():]
+    return NearKey(cos, _title(t), urlsplit(url).netloc.lower().removeprefix("www."))
 
 
 def near_dup(a: NearKey, b: NearKey) -> float:

@@ -15,6 +15,7 @@ import os
 import re
 import sys
 from datetime import date, timedelta
+from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import jobkit as K  # noqa: E402
@@ -64,7 +65,7 @@ def collect(today: date, since: str) -> dict:
             bonus=round(r.get("bonus", 0), 1) if r else 0, caps=(r["caps"] if r else []), band=(r.get("band", "") if r else ""),
             closes=_closes(j.get("source", "")) if j else "", seen=seen,
             new=bool(seen) and seen >= since,
-            judgment=jf.group(1) if jf else ""))
+            judgment=jf.group(1) if jf else "", same_as=(j.get("same_as") or "") if j else ""))
     pipe = K.read_text(K.P["pipeline"]) or ""
     for a in K.read_tracker():                    # 평가까지 마치고 아직 지원하지 않은 공고도 판정 구간에 함께 둔다
         if a["state"] != "평가함":
@@ -84,7 +85,59 @@ def collect(today: date, since: str) -> dict:
         apps.append(dict(no=a["num"], date=a["date"], company=a["company"], role=a["role"], state=a["state"],
                          memo=re.sub(r"\s+", " ", a["memo"]), url=_tracker_url(a, pipe)))
     sites, leads = _manual(pipe)
-    return dict(rows=rows, apps=apps, sites=sites, leads=leads, today=today.isoformat(), since=since)
+    return dict(rows=merge_same(rows), apps=apps, sites=sites, leads=leads, today=today.isoformat(), since=since)
+
+
+SITE_NAMES = {"wanted.co.kr": "원티드", "jumpit.saramin.co.kr": "점핏", "saramin.co.kr": "사람인", "kr.linkedin.com": "링크드인",
+              "career.rememberapp.co.kr": "리멤버", "jobkorea.co.kr": "잡코리아"}
+
+
+def _site_name(url: str) -> str:
+    host = urlsplit(url).netloc.lower().removeprefix("www.")
+    return SITE_NAMES.get(host) or next((x for x in host.split(".") if x not in ("apply", "jobs", "job-boards", "career", "careers", "recruit")), host)
+
+
+def merge_same(rows: list) -> list:
+    """다른 사이트에 올라온 같은 공고를 한 줄로 합친다. 같은 공고로 보는 경우: 판정 파일의 same_as 가 서로를 가리킴,
+    점수가 같고 near_dup 이 같은 공고일 수 있다고 봄, 또는 점수와 한 줄 근거가 똑같음 (판정 파일을 복사한 경우, modes/scan.md).
+    남는 줄은 판정 파일이 있는 쪽, 그다음 먼저 찾은 쪽이고, 나머지 주소는 also 로 붙는다."""
+    n = len(rows)
+    up = list(range(n))
+
+    def root(i):
+        while up[i] != i:
+            up[i] = up[up[i]]
+            i = up[i]
+        return i
+
+    keys = [K.near_key(r["company"], r["title"], r["url"]) for r in rows]
+    same = [K.url_key(r.get("same_as") or "") for r in rows]
+    by_url = {K.url_key(r["url"]): i for i, r in enumerate(rows)}
+    for i, r in enumerate(rows):
+        if same[i] and same[i] in by_url:
+            up[root(i)] = root(by_url[same[i]])
+        for j in range(i + 1, n):
+            if r["score"] is None or r["score"] != rows[j]["score"]:
+                continue
+            if K.near_dup(keys[i], keys[j]) or (len(r["reason"]) >= 20 and r["reason"] == rows[j]["reason"]):
+                up[root(j)] = root(i)
+    groups: dict = {}
+    for i in range(n):
+        groups.setdefault(root(i), []).append(rows[i])
+    out = []
+    for g in groups.values():
+        g.sort(key=lambda r: (not r["judgment"], r["seen"] or "9"))
+        head = dict(g[0], also=[(_site_name(r["url"]), r["url"]) for r in g[1:]])
+        head["new"] = all(r["new"] for r in g)
+        out.append(head)
+    return out
+
+
+def _also_links(r: dict) -> str:
+    if not r.get("also"):
+        return ""
+    links = " · ".join(f'<a href="{_e(u)}" target="_blank" rel="noopener">{_e(name)}</a>' for name, u in r["also"])
+    return f'<span class="also">같은 공고: {links}</span>'
 
 
 def _tracker_url(a, pipe: str) -> str:
@@ -177,7 +230,7 @@ def attach(data: dict, preps) -> None:
     import prep_page
     by = {K.url_key(d["posting"]["url"]): d for d in preps}
     for r in data["rows"] + data["apps"]:
-        d = by.get(K.url_key(r.get("url") or ""))
+        d = next((by[k] for u in [r.get("url") or ""] + [u for _, u in r.get("also") or []] if (k := K.url_key(u)) in by), None)
         r["prep"] = dict(href=f'prep/{prep_page.slug(d["posting"]["url"])}.html', left=prep_page.remaining(d),
                          total=len(d.get("prepare") or [])) if d else None
     data["preps"] = list(preps)
@@ -313,6 +366,8 @@ thead th { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 1; bac
 .prep-link:hover { background: var(--blue-soft); }
 .prep-link small { color: var(--ink-2); }
 .a-role .prep-link { display: block; width: fit-content; }
+.also { display: block; margin-top: var(--s-1); color: var(--ink-2); font-size: .78rem; }
+.also a { color: var(--ink-2); }
 
 /* 도장 */
 .seal { display: inline-grid; place-items: center; width: 2.9rem; height: 2.9rem; border: 2px solid var(--seal); border-radius: 50%;
@@ -530,7 +585,7 @@ def body(data: dict) -> str:
             out.append(f'<tr data-row data-att="{att_id}" data-soon="{1 if soon else 0}" data-text="{_e(text)}">'
                        f'<td class="c-no">{n}{"<br><span class=new>신규</span>" if r["new"] else ""}</td>'
                        f'<td class="c-co"><span class="co">{_e(r["company"])}</span></td>'
-                       f'<td class="c-title"><span class="title"><a href="{_e(r["url"])}" target="_blank" rel="noopener">{_e(r["title"])}</a></span>{_prep_link(r)}</td>'
+                       f'<td class="c-title"><span class="title"><a href="{_e(r["url"])}" target="_blank" rel="noopener">{_e(r["title"])}</a></span>{_also_links(r)}{_prep_link(r)}</td>'
                        f'<td class="c-loc">{_e(r["location"])}</td>'
                        f'<td class="c-score"><span class="score">{score}</span>{opener}</td>'
                        f'<td class="c-seal" style="--i:{min(n - 1, 12)};--r:{-9 + (n * 37) % 9 - 4}deg">{_stamp(r["verdict"])}</td>'
