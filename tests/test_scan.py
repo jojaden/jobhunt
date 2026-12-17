@@ -107,12 +107,14 @@ class Add(unittest.TestCase):
             dict(url="https://e.example/4", company="다라뱅크", title="Backend Engineer (Platform)", status="skipped_dup"),  # seeded 의 중복
             dict(url="https://e.example/5", company="다라뱅크", title="Kafka Engineer", status="skipped_title"),
             dict(url="https://e.example/6", company="다라뱅크", title="Designer", status="skipped_title"),
+            dict(url="https://e.example/7", company="다라뱅크", title="Designer", status="skipped_dup"),   # 6 번에서 이미 거름
         ])
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(scan.main(["--recheck", "--dry-run"]), 0)
-            self.assertEqual(len(K.read_history()), 6)
+            self.assertEqual(len(K.read_history()), 7)
             self.assertEqual(scan.main(["--recheck"]), 0)
-        self.assertEqual([r["url"] for r in K.read_history()], ["https://e.example/1", "https://e.example/2", "https://e.example/6"])
+        self.assertEqual([r["url"] for r in K.read_history()],
+                         ["https://e.example/1", "https://e.example/2", "https://e.example/6", "https://e.example/7"])
 
 
 class Report(unittest.TestCase):
