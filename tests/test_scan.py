@@ -74,6 +74,33 @@ class Add(unittest.TestCase):
             self.assertEqual(scan.main(["--add", path]), 0)
         self.assertIn("https://g.example/1", K.read_text(K.P["pipeline"]))
 
+    def test_retitled(self):
+        """제목 필터로 거른 공고의 제목이 바뀌어 지금 필터를 통과하면 다시 받는다 (기록 줄은 새 제목으로 바뀐다)."""
+        K.append_history([dict(url="https://h.example/1", company="타파하", title="디자이너", status="skipped_title"),
+                          dict(url="https://h.example/2", company="타파하", title="디자이너", status="skipped_title")])
+        jobs = [K.Job("fake", "1", "https://h.example/1", "타파하", "백엔드 엔지니어", location="서울"),
+                K.Job("fake", "2", "https://h.example/2", "타파하", "디자이너", location="서울")]
+        mod = SimpleNamespace(__name__="fake", collect=lambda cfg: jobs, detail=lambda j: "")
+        saved, scan.plan = scan.plan, lambda sources, only: ([("가짜", mod, {})], [])
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                scan.main(["--no-detail"])
+        finally:
+            scan.plan = saved
+        self.assertIn("https://h.example/1 | 타파하 | 백엔드 엔지니어", K.read_text(K.P["pipeline"]))
+        self.assertEqual([(r["url"], r["status"]) for r in K.read_history()],
+                         [("https://h.example/2", "skipped_title"), ("https://h.example/1", "added")])
+
+    def test_recheck_closed_copy(self):
+        """같은 공고의 다른 사이트 사본이 마감 확인으로 갔으면, 그 중복으로 거른 공고를 다시 받게 지운다."""
+        K.append_history([dict(url="https://l.example/1", company="타파하", title="백엔드", status="added"),
+                          dict(url="https://t.example/1", company="타파하", title="백엔드", status="skipped_dup")])
+        with open(K.P["pipeline"], "a", encoding="utf-8") as f:
+            f.write("\n## 마감 확인 (2026-01-02)\n\n- [-] https://l.example/1 | 타파하 | 백엔드 | PASS 4.0 | 마감 확인 2026-01-02\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(scan.main(["--recheck"]), 0)
+        self.assertEqual([r["url"] for r in K.read_history()], ["https://l.example/1"])
+
     def test_near_flag(self):
         """다른 사이트의 비슷한 공고는 거르지 않고 줄과 본문에 표시한다. "(주)" 만 같은 다른 회사는 표시도 안 한다 (#56)."""
         with open(K.P["pipeline"], "a", encoding="utf-8") as f:
