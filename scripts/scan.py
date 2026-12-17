@@ -119,7 +119,7 @@ def recheck(dry_run: bool) -> int:
     - seeded: --seed 로 본 것으로만 적고 대기함(pipeline.md)에도 없는 공고
     - skipped_title 인데 지금 제목 필터는 통과하는 것 (title_filter 에 말을 더한 뒤)
     - skipped_dup 인데 같은 공고가 남은 기록 어디에서도 판단받지 않은 것: 받거나(added) 필터로 거른 줄이 없고 대기함·지원 기록에도
-      없음 (seeded 공고의 중복으로 걸러진 공식 사이트 공고 등)"""
+      없음 (seeded 공고의 중복으로 걸러진 공식 사이트 공고 등). 겹치는 줄이 "마감 확인" 섹션뿐이어도 지운다 (다른 사이트 사본만 내려간 경우)"""
     rows = K.read_history()
     tf = (K.load_yaml(K.P["sources"]) or {}).get("title_filter") or {}
     queued = {K.url_key(u) for u in K.pipeline_urls()}     # 대기함에 있으면 seeded 라도 판정을 받았다
@@ -129,9 +129,10 @@ def recheck(dry_run: bool) -> int:
             drop[r["url"]] = "본 것으로만 적은 공고 (seeded)"
         elif r.get("status") == "skipped_title" and not K.title_ok(r["title"], tf):
             drop[r["url"]] = "지금 제목 필터는 통과하는 공고"
-    judged = {k for r in rows if r.get("status") != "skipped_dup" and r["url"] not in drop
+    closed = {K.url_key(p.url) for p in K.read_pipeline() if p.section.startswith("## 마감 확인")}
+    judged = {k for r in rows if r.get("status") != "skipped_dup" and r["url"] not in drop and K.url_key(r["url"]) not in closed
               for k in K.dup_keys(r["company"], r["title"])}
-    judged |= {k for r in K.read_tracker() for k in K.dup_keys(r["company"], r["role"])} | K.pipeline_keys()
+    judged |= {k for r in K.read_tracker() for k in K.dup_keys(r["company"], r["role"])} | K.pipeline_keys(open_only=True)
     for r in rows:
         if r.get("status") == "skipped_dup" and not K.dup_keys(r["company"], r["title"]) & judged:
             drop[r["url"]] = "판단받은 적 없는 공고의 중복으로 거른 공고"
@@ -163,7 +164,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     tf, lf = sources.get("title_filter") or {}, sources.get("location_filter") or {}
     cf = sources.get("career_filter") or {}
 
-    seen = {K.url_key(r["url"]) for r in K.read_history()} | {K.url_key(u) for u in K.pipeline_urls()}
+    history = K.read_history()
+    seen = {K.url_key(r["url"]) for r in history} | {K.url_key(u) for u in K.pipeline_urls()}
+    # 제목 필터로 거른 뒤 제목이 바뀐 공고 (토스 "Site Reliability Engineer" → "Server Developer (Commerce - SRE)")
+    title_skipped = {K.url_key(r["url"]): r["title"] for r in history if r.get("status") == "skipped_title"}
+    retitled: set[str] = set()
     tracked = {k for r in K.read_tracker() for k in K.dup_keys(r["company"], r["role"])} | K.pipeline_keys(open_only=True)
     near = [(K.near_key(c, t, u), (u, c, t)) for u, c, t in K.pipeline_rows()]   # 거르지 않고 표시만 하는 비교 대상
     cool = K.cooldown_companies(int(targets.get("reapply_days", 183)))
@@ -191,7 +196,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             for j in jobs:
                 status = None
                 keys = K.dup_keys(j.company, j.title)
-                url_seen = K.url_key(j.url) in seen
+                uk = K.url_key(j.url)
+                if uk in title_skipped and title_skipped[uk] != j.title and not K.title_ok(j.title, tf) and uk not in retitled:
+                    retitled.add(uk)
+                    seen.discard(uk)
+                url_seen = uk in seen
                 if url_seen or keys & tracked or keys & batch_keys:
                     status = "skipped_dup"      # 다른 사이트에 올라온 같은 공고도 URL은 기록해 둔다 (다음 실행에서 다시 안 나오게)
                 elif not a.add and K.title_ok(j.title, tf):
@@ -280,6 +289,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         if lines and not a.seed:
             md = K.read_text(K.P["pipeline"]) or "# 공고 대기함\n"
             K.write_text(K.P["pipeline"], K.insert_under(md, NEW_HEADER, lines, before="## 대기"))
+        if retitled:   # 예전 제목으로 거른 줄을 지우고 새 제목으로 다시 적는다
+            lines_h = K.read_text(K.P["history"]).split("\n")
+            K.write_text(K.P["history"], "\n".join(lines_h[:1] + [l for l in lines_h[1:]
+                                                                    if not (K.url_key(l.split("\t")[0]) in retitled and "\tskipped_title\t" in l)]))
         if hist:
             K.append_history(hist)
 
