@@ -63,6 +63,17 @@ class Add(unittest.TestCase):
         self.assertEqual(len(K.read_history()), 1)
         self.assertNotIn("4469435378", K.read_text(K.P["pipeline"]))
 
+    def test_closed_copy_not_dup(self):
+        """한 사이트에서 마감 확인된 공고는 다른 사이트의 열린 사본을 중복으로 거르지 않는다."""
+        with open(K.P["pipeline"], "a", encoding="utf-8") as f:
+            f.write("\n## 마감 확인 (2026-01-02)\n\n- [-] https://f.example/1 | 가나랩 | 클라우드 백엔드 개발자 | PASS 3.7 | 마감 확인 2026-01-02\n")
+        path = os.path.join(TMP, "found.yaml")
+        with open(path, "w", encoding="utf-8") as f:
+            yaml.safe_dump([dict(url="https://g.example/1", company="(주)가나랩", title="클라우드 백엔드 개발자", source="jobkorea")], f, allow_unicode=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(scan.main(["--add", path]), 0)
+        self.assertIn("https://g.example/1", K.read_text(K.P["pipeline"]))
+
     def test_near_flag(self):
         """다른 사이트의 비슷한 공고는 거르지 않고 줄과 본문에 표시한다. "(주)" 만 같은 다른 회사는 표시도 안 한다 (#56)."""
         with open(K.P["pipeline"], "a", encoding="utf-8") as f:

@@ -164,7 +164,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     cf = sources.get("career_filter") or {}
 
     seen = {K.url_key(r["url"]) for r in K.read_history()} | {K.url_key(u) for u in K.pipeline_urls()}
-    tracked = {k for r in K.read_tracker() for k in K.dup_keys(r["company"], r["role"])} | K.pipeline_keys()
+    tracked = {k for r in K.read_tracker() for k in K.dup_keys(r["company"], r["role"])} | K.pipeline_keys(open_only=True)
     near = [(K.near_key(c, t, u), (u, c, t)) for u, c, t in K.pipeline_rows()]   # 거르지 않고 표시만 하는 비교 대상
     cool = K.cooldown_companies(int(targets.get("reapply_days", 183)))
     black = K.blacklist_companies()

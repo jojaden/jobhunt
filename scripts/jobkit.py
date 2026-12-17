@@ -478,9 +478,11 @@ def pipeline_rows() -> List[tuple]:
     return [(r.url, r.company, r.title) for r in read_pipeline() if len(r.cells) > 2]
 
 
-def pipeline_keys() -> set:
-    """pipeline.md 체크리스트 줄의 (회사, 포지션). 다른 사이트에 같은 공고가 올라온 경우를 거른다."""
-    return {k for _, c, t in pipeline_rows() for k in dup_keys(c, t)}
+def pipeline_keys(open_only: bool = False) -> set:
+    """pipeline.md 체크리스트 줄의 (회사, 포지션). 다른 사이트에 같은 공고가 올라온 경우를 거른다.
+    open_only 면 "## 마감 확인" 줄은 빼서, 한 사이트에서 내려간 공고의 다른 사이트 사본이 걸러지지 않게 한다."""
+    return {k for r in read_pipeline() if len(r.cells) > 2 and not (open_only and r.section.startswith("## 마감 확인"))
+            for k in dup_keys(r.company, r.title)}
 
 
 def insert_under(md: str, header: str, lines: List[str], before: Optional[str] = None) -> str:
