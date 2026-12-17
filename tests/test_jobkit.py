@@ -108,6 +108,15 @@ class Companies(unittest.TestCase):
         self.assertFalse(near(("(주)가나소프트", "[경력] 백엔드 개발자", "https://a.example/1"),
                               ("(주)다라테크", "[경력] 백엔드 개발자", "https://b.example/2")))
 
+    def test_html_body_images(self):
+        """글자가 거의 없는 통이미지 본문은 이미지 주소를 붙이고, 글이 충분하면 붙이지 않는다."""
+        img = '<p>채용</p><img src="https://img.example/a.png"><img src="https://img.example/a.png"><img src=\'https://img.example/b.jpg\'>'
+        body = K.html_body(img)
+        self.assertIn(K.IMAGE_BODY, body)
+        self.assertEqual(body.split(K.IMAGE_BODY + "\n")[1].split("\n"), ["https://img.example/a.png", "https://img.example/b.jpg"])
+        self.assertNotIn(K.IMAGE_BODY, K.html_body("<p>" + "가상 백엔드 자격요건 " * 40 + '</p><img src="https://img.example/a.png">'))
+        self.assertEqual(K.html_body("<p>글만</p>"), "글만")
+
     def test_company_in(self):
         self.assertEqual(K.company_in("가나다랩 증권", ["가나다랩"]), "가나다랩")
         self.assertIsNone(K.company_in("가나다랩증권", ["가나다랩"], exact=True))

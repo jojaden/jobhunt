@@ -108,13 +108,16 @@ class Add(unittest.TestCase):
             dict(url="https://e.example/5", company="다라뱅크", title="Kafka Engineer", status="skipped_title"),
             dict(url="https://e.example/6", company="다라뱅크", title="Designer", status="skipped_title"),
             dict(url="https://e.example/7", company="다라뱅크", title="Designer", status="skipped_dup"),   # 6 번에서 이미 거름
+            dict(url="https://e.example/8", company="마바", title="Backend", status="seeded"),   # 대기함에서 판정함
         ])
+        with open(K.P["pipeline"], "a", encoding="utf-8") as f:
+            f.write("- [x] https://e.example/8 | 마바 | Backend | FAIL 2.5\n")
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(scan.main(["--recheck", "--dry-run"]), 0)
-            self.assertEqual(len(K.read_history()), 7)
+            self.assertEqual(len(K.read_history()), 8)
             self.assertEqual(scan.main(["--recheck"]), 0)
         self.assertEqual([r["url"] for r in K.read_history()],
-                         ["https://e.example/1", "https://e.example/2", "https://e.example/6", "https://e.example/7"])
+                         ["https://e.example/1", "https://e.example/2", "https://e.example/6", "https://e.example/7", "https://e.example/8"])
 
 
 class Report(unittest.TestCase):

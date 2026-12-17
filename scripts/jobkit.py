@@ -186,6 +186,19 @@ def html_text(s: Optional[str]) -> str:
     return re.sub(r"\n\s*\n+", "\n\n", re.sub(r"[ \t\xa0]+", " ", s)).strip()
 
 
+IMAGE_BODY = "## 본문 이미지 (글자가 거의 없어 이미지를 읽어야 판정할 수 있음)"
+
+
+def html_body(s: Optional[str]) -> str:
+    """공고 본문 HTML → 글. 글자가 거의 없고 이미지만 있는 본문(사람인·나인하이어의 통이미지 공고)은
+    이미지 주소를 덧붙여, 빈 본문으로 보여 판정 없이 남지 않게 한다."""
+    text = html_text(re.sub(r"(?is)<(script|style|noscript)\b.*?</\1>", "", s or ""))
+    imgs = list(dict.fromkeys(re.findall(r"""(?i)<img\b[^>]*?\bsrc=["']([^"']+)["']""", s or "")))
+    if imgs and len(re.findall(r"[0-9A-Za-z가-힣]", text)) < 200:
+        text += "\n\n" + IMAGE_BODY + "\n" + "\n".join(html.unescape(u) for u in imgs)
+    return text
+
+
 # ── 공고 ──────────────────────────────────────────────
 @dataclass
 class Job:

@@ -10,7 +10,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import P, Job, ShapeError, html_text, http_get, load_yaml, url_part
+from jobkit import P, Job, ShapeError, html_body, http_get, load_yaml, url_part
 
 API = "https://api.ninehire.com/identity-access/homepage/recruitments"
 _ND = re.compile(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', re.S)
@@ -80,7 +80,7 @@ def collect(cfg: dict) -> List[Job]:
 
 def detail(job: Job) -> str:
     jp = ((_next_data(job.url).get("props") or {}).get("pageProps") or {}).get("jobPosting") or {}
-    return html_text(jp.get("content") or "")
+    return html_body(jp.get("content") or "")
 
 
 def handles(url: str) -> bool:

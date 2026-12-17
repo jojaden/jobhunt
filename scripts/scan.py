@@ -116,15 +116,16 @@ def recheck_dups(dry_run: bool) -> int:
 
 def recheck(dry_run: bool) -> int:
     """한 번도 판정하지 않은 채 "본 것"으로 남은 기록을 지워, 다음 수집에서 아직 열린 공고를 받아 선별하게 한다.
-    - seeded: --seed 로 본 것으로만 적은 공고
+    - seeded: --seed 로 본 것으로만 적고 대기함(pipeline.md)에도 없는 공고
     - skipped_title 인데 지금 제목 필터는 통과하는 것 (title_filter 에 말을 더한 뒤)
     - skipped_dup 인데 같은 공고가 남은 기록 어디에서도 판단받지 않은 것: 받거나(added) 필터로 거른 줄이 없고 대기함·지원 기록에도
       없음 (seeded 공고의 중복으로 걸러진 공식 사이트 공고 등)"""
     rows = K.read_history()
     tf = (K.load_yaml(K.P["sources"]) or {}).get("title_filter") or {}
+    queued = {K.url_key(u) for u in K.pipeline_urls()}     # 대기함에 있으면 seeded 라도 판정을 받았다
     drop = {}
     for r in rows:
-        if r.get("status") == "seeded":
+        if r.get("status") == "seeded" and K.url_key(r["url"]) not in queued:
             drop[r["url"]] = "본 것으로만 적은 공고 (seeded)"
         elif r.get("status") == "skipped_title" and not K.title_ok(r["title"], tf):
             drop[r["url"]] = "지금 제목 필터는 통과하는 공고"

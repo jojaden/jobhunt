@@ -11,7 +11,7 @@ from datetime import date
 from typing import List, Optional
 from urllib.parse import quote
 
-from jobkit import Job, ShapeError, html_text, http_get
+from jobkit import Job, ShapeError, html_body, html_text, http_get
 
 SEARCH = "https://www.saramin.co.kr/zf_user/search/recruit?searchword={}&recruitPageCount=100&exp_cd=2&sort=reg_dt"
 VIEW = "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx={}"
@@ -70,7 +70,7 @@ def detail(job: Job) -> str:
     status, body = http_get(DETAIL.format(job.id), accept="text/html")
     if status != 200:
         raise ShapeError(f"사람인 본문 HTTP {status}")
-    return html_text(re.sub(r"(?is)<(script|style|noscript)\b.*?</\1>", "", body))
+    return html_body(body)
 
 
 def handles(url: str) -> bool:
