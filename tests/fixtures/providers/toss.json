@@ -11,6 +11,7 @@
          "metadata": [{"name": "Job Description", "value": "<p>포지션 A: https://grnh.se/abc123</p><p>포지션 B: job_id=7010</p>"}]}
       ]}},
       "https://toss.im/career/job-detail?job_id=7001": {"html": "<html><head><title>Server Developer</title></head></html>"},
+      "https://toss.im/career/job-detail?job_id=7006": {"html": "<html><head><title data-next-head=\"\">Server Developer</title></head></html>"},
       "https://toss.im/career/job-detail?job_id=7003": {"html": "<html><head><title>토스 채용</title></head></html>"},
       "https://toss.im/career/job-detail?job_id=7004": {"status": 404},
       "https://toss.im/career/job-detail?job_id=7005": {"status": 503}
@@ -23,7 +24,7 @@
     ],
     "detail": {"7001": {"lacks": ["하위 포지션"]},
                "7002": {"has": ["## 하위 포지션 링크", "grnh.se/abc123"]}},
-    "alive": [["https://toss.im/career/job-detail?job_id=7001", true], ["https://toss.im/career/job-detail?job_id=7003", false],
+    "alive": [["https://toss.im/career/job-detail?job_id=7001", true], ["https://toss.im/career/job-detail?job_id=7003", false], ["https://toss.im/career/job-detail?job_id=7006", true],
               ["https://toss.im/career/job-detail?job_id=7004", false], ["https://toss.im/career/job-detail?job_id=7005", null],
               ["https://toss.im/career/job-detail?gh_jid=7001", true], ["https://toss.im/career", null]]
   },

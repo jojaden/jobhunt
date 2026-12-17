@@ -5,6 +5,8 @@
       → data[] (공고마다 주요업무·자격요건·우대사항·경력·근무지·마감), meta.total_pages. 정렬은 starts_at·id 내림차순.
       per 는 50 까지 (100 은 400). 직군 번호 여럿은 합집합, 키워드와 함께 주면 둘 다 맞는 공고.
       모르는 직군 번호는 조용히 무시되고, 모두 모르는 번호면 전체 공고(약 1만 4천 건)가 나온다.
+      검색이 가까운 직군(시스템 엔지니어 · 소프트웨어아키텍트 등)까지 넓혀 찾아, 찾은 직군이 없는 공고가 한 쪽에 0~30% 섞인다 (2026-11-11 실측).
+      그래서 첫 쪽의 절반 이상에 찾은 직군이 보이면 맞는 번호로 본다.
 마감: GET career-api.rememberapp.co.kr/job_postings/{id} → data.status (published / closed)·ends_at. 지워진 공고는 404.
 요청 제한(HTTP 429)이 나면 그 검색은 멈추고 받은 공고까지만 쓴다 (Partial 로 돌려줘 수집 보고에 "일부만"으로 남고,
 못 받은 공고는 기록되지 않아 다음 실행에 다시 받는다). 마감 확인에서 429 는 알 수 없음(None).
@@ -58,7 +60,7 @@ def collect(cfg: dict) -> List[Job]:
             ps, meta = d.get("data"), d.get("meta")
             if not isinstance(ps, list) or not isinstance(meta, dict):
                 raise ShapeError("리멤버 목록에 data·meta 없음")
-            if cats and ps and not cats & set(ps[0].get("job_category_ids") or []):
+            if page == 1 and cats and ps and sum(bool(cats & set(p.get("job_category_ids") or [])) for p in ps) * 2 < len(ps):
                 raise ValueError(f"리멤버 직군 번호가 맞지 않음 (모르는 번호면 전체 공고가 나옴): {sorted(cats)}")
             for p in ps:
                 if p["id"] in seen:

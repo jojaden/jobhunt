@@ -54,5 +54,5 @@ def alive(url: str) -> Optional[bool]:
         return False
     if status != 200:
         return None
-    t = re.search(r"<title>(.*?)</title>", body, re.S)
+    t = re.search(r"<title[^>]*>(.*?)</title>", body, re.S)
     return bool(t and t.group(1).strip() and "토스 채용" != t.group(1).strip())
