@@ -96,6 +96,24 @@ class Add(unittest.TestCase):
             self.assertEqual(scan.main(["--recheck-dups"]), 0)
         self.assertEqual([r["url"] for r in K.read_history()], ["https://d.example/1", "https://d.example/3", "https://d.example/4"])
 
+    def test_recheck(self):
+        """판정한 적 없이 본 것으로만 남은 줄을 지운다: seeded, 그 중복, 지금 제목 필터를 통과하는 skipped_title."""
+        with open(K.P["sources"], "w", encoding="utf-8") as f:
+            yaml.safe_dump({"title_filter": {"positive": ["Backend", "Kafka"]}}, f)
+        K.append_history([
+            dict(url="https://e.example/1", company="가나페이", title="Backend Engineer", status="added"),
+            dict(url="https://e.example/2", company="가나페이", title="Backend Engineer", status="skipped_dup"),   # 1 번과 같은 공고
+            dict(url="https://e.example/3", company="다라뱅크", title="Backend Engineer (Platform)", status="seeded"),
+            dict(url="https://e.example/4", company="다라뱅크", title="Backend Engineer (Platform)", status="skipped_dup"),  # seeded 의 중복
+            dict(url="https://e.example/5", company="다라뱅크", title="Kafka Engineer", status="skipped_title"),
+            dict(url="https://e.example/6", company="다라뱅크", title="Designer", status="skipped_title"),
+        ])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(scan.main(["--recheck", "--dry-run"]), 0)
+            self.assertEqual(len(K.read_history()), 6)
+            self.assertEqual(scan.main(["--recheck"]), 0)
+        self.assertEqual([r["url"] for r in K.read_history()], ["https://e.example/1", "https://e.example/2", "https://e.example/6"])
+
 
 class Report(unittest.TestCase):
     def test_partial_marked(self):
