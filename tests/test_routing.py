@@ -32,7 +32,7 @@ class Routing(unittest.TestCase):
             ("https://careers.ganadalab.com/jobs/detail/11", "htmllinks"),
             ("https://careers.ganadalab.io/jobs/1", "jsonapi"),
             ("https://rabaso.wd3.myworkdayjobs.com/External/job/Seoul/Software-Engineer_R100", "jsonapi"),
-            ("https://careers.kakao.com/jobs/P-1001", None),          # 개별 상태 API 없음 → scan 목록 대조
+            ("https://careers.kakao.com/jobs/P-1001", "kakao"),       # 상세 API job-detail 로 마감 판정
             ("https://careers.unknown-co.com/jobs/1", None),
         ]
         with replay({}):

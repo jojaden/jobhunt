@@ -12,7 +12,11 @@
       ]}},
       "https://careers.kakao.com/public/api/job-list?part=TECHNOLOGY&company=ALL&page=2": {"json": {"totalPage": 2, "jobList": [
         {"realId": "P-1003", "jobOfferTitle": "계열사 공고", "companyName": "가상계열사", "closeFlag": false}
-      ]}}
+      ]}},
+      "https://careers.kakao.com/public/api/job-detail?id=P-1001&isAvailable=true": {"json": {"realId": "P-1001", "closeFlag": false}},
+      "https://careers.kakao.com/public/api/job-detail?id=P-1009&isAvailable=true": {"json": {"realId": "P-1009", "closeFlag": true}},
+      "https://careers.kakao.com/public/api/job-detail?id=S-2001&isAvailable=true": {"status": 404},
+      "https://careers.kakao.com/public/api/job-detail?id=S-2002&isAvailable=true": {"status": 503}
     },
     "jobs": [
       {"source": "kakao", "id": "P-1001", "url": "https://careers.kakao.com/jobs/P-1001", "company": "카카오", "title": "서버 개발자",
@@ -20,8 +24,9 @@
       {"id": "S-2002", "company": "가상뱅크", "closes_at": "2026-11-20", "text_has": ["공동체 공고 — 본문은"], "text_lacks": ["## 자격요건"]}
     ],
     "detail": {"P-1001": {"has": ["가상 메시징 서버"]}},
-    "alive": [["https://careers.kakao.com/jobs/P-1001", null]],
-    "handles": [["https://careers.kakao.com/jobs/P-1001", false]]
+    "alive": [["https://careers.kakao.com/jobs/P-1001", true], ["https://careers.kakao.com/jobs/P-1009", false],
+              ["https://careers.kakao.com/jobs/S-2001", false], ["https://careers.kakao.com/jobs/S-2002", null]],
+    "handles": [["https://careers.kakao.com/jobs/P-1001", true], ["https://careers.kakao.com/", false]]
   },
   {
     "name": "목록 형식 변경",

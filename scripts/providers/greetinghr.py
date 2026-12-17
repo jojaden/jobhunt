@@ -94,14 +94,19 @@ def detail(job: Job) -> str:
     return html_text(_longest(((d.get("data") or {}).get("openingsInfo")) or {}))
 
 
+def _with_locale(url: str) -> str:
+    """언어 조각 없는 공고 주소(…career.greetinghr.com/o/{번호}, 공고 공유 링크)를 /ko/o/{번호} 로."""
+    return re.sub(r"^(https?://[^/]+)/o/(\d+)", r"\1/ko/o/\2", url)
+
+
 def handles(url: str) -> bool:
     # 회사 도메인에 붙인 그리팅(career.bithumbcorp.com 등)도 공고 주소가 /ko/o/{번호} 꼴이다
-    return ".career.greetinghr.com/ko/o/" in url or bool(re.search(r"^https?://[^/]+/(?:ko|en)/o/\d+/?$", url))
+    return bool(re.search(r"\.career\.greetinghr\.com/(?:ko/|en/)?o/\d+", url)) or bool(re.search(r"^https?://[^/]+/(?:ko|en)/o/\d+/?$", url))
 
 
 def alive(url: str) -> Optional[bool]:
     try:
-        d = _query(_next_data(url), "getOpeningById")
+        d = _query(_next_data(_with_locale(url)), "getOpeningById")
     except ShapeError:
         return None
     return bool(d and d.get("success") and (d.get("data") or {}).get("openingsInfo"))
