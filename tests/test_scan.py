@@ -63,6 +63,17 @@ class Add(unittest.TestCase):
         self.assertEqual(len(K.read_history()), 1)
         self.assertNotIn("4469435378", K.read_text(K.P["pipeline"]))
 
+    def test_closed_copy_not_dup(self):
+        """한 사이트에서 마감 확인된 공고는 다른 사이트의 열린 사본을 중복으로 거르지 않는다."""
+        with open(K.P["pipeline"], "a", encoding="utf-8") as f:
+            f.write("\n## 마감 확인 (2026-01-02)\n\n- [-] https://f.example/1 | 가나랩 | 클라우드 백엔드 개발자 | PASS 3.7 | 마감 확인 2026-01-02\n")
+        path = os.path.join(TMP, "found.yaml")
+        with open(path, "w", encoding="utf-8") as f:
+            yaml.safe_dump([dict(url="https://g.example/1", company="(주)가나랩", title="클라우드 백엔드 개발자", source="jobkorea")], f, allow_unicode=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(scan.main(["--add", path]), 0)
+        self.assertIn("https://g.example/1", K.read_text(K.P["pipeline"]))
+
     def test_near_flag(self):
         """다른 사이트의 비슷한 공고는 거르지 않고 줄과 본문에 표시한다. "(주)" 만 같은 다른 회사는 표시도 안 한다 (#56)."""
         with open(K.P["pipeline"], "a", encoding="utf-8") as f:
@@ -95,6 +106,29 @@ class Add(unittest.TestCase):
             self.assertEqual(len(K.read_history()), 4)
             self.assertEqual(scan.main(["--recheck-dups"]), 0)
         self.assertEqual([r["url"] for r in K.read_history()], ["https://d.example/1", "https://d.example/3", "https://d.example/4"])
+
+    def test_recheck(self):
+        """판정한 적 없이 본 것으로만 남은 줄을 지운다: seeded, 그 중복, 지금 제목 필터를 통과하는 skipped_title."""
+        with open(K.P["sources"], "w", encoding="utf-8") as f:
+            yaml.safe_dump({"title_filter": {"positive": ["Backend", "Kafka"]}}, f)
+        K.append_history([
+            dict(url="https://e.example/1", company="가나페이", title="Backend Engineer", status="added"),
+            dict(url="https://e.example/2", company="가나페이", title="Backend Engineer", status="skipped_dup"),   # 1 번과 같은 공고
+            dict(url="https://e.example/3", company="다라뱅크", title="Backend Engineer (Platform)", status="seeded"),
+            dict(url="https://e.example/4", company="다라뱅크", title="Backend Engineer (Platform)", status="skipped_dup"),  # seeded 의 중복
+            dict(url="https://e.example/5", company="다라뱅크", title="Kafka Engineer", status="skipped_title"),
+            dict(url="https://e.example/6", company="다라뱅크", title="Designer", status="skipped_title"),
+            dict(url="https://e.example/7", company="다라뱅크", title="Designer", status="skipped_dup"),   # 6 번에서 이미 거름
+            dict(url="https://e.example/8", company="마바", title="Backend", status="seeded"),   # 대기함에서 판정함
+        ])
+        with open(K.P["pipeline"], "a", encoding="utf-8") as f:
+            f.write("- [x] https://e.example/8 | 마바 | Backend | FAIL 2.5\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(scan.main(["--recheck", "--dry-run"]), 0)
+            self.assertEqual(len(K.read_history()), 8)
+            self.assertEqual(scan.main(["--recheck"]), 0)
+        self.assertEqual([r["url"] for r in K.read_history()],
+                         ["https://e.example/1", "https://e.example/2", "https://e.example/6", "https://e.example/7", "https://e.example/8"])
 
 
 class Report(unittest.TestCase):

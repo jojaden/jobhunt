@@ -99,6 +99,7 @@ class Judgment(TypedDict, total=False):
     note: str
     judged: str
     draft: str                # score init 이 채운 stack 관문 초안 표시
+    same_as: str              # 다른 사이트의 같은 공고 주소 (그 판정 파일을 복사했을 때). 현황표가 한 줄로 합친다
     rule: str                 # golden set 정답만: 이 사례가 확인하는 규칙
     expect: str               # golden set 정답만: 기대 판정
 

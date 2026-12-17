@@ -186,6 +186,19 @@ def html_text(s: Optional[str]) -> str:
     return re.sub(r"\n\s*\n+", "\n\n", re.sub(r"[ \t\xa0]+", " ", s)).strip()
 
 
+IMAGE_BODY = "## 본문 이미지 (글자가 거의 없어 이미지를 읽어야 판정할 수 있음)"
+
+
+def html_body(s: Optional[str]) -> str:
+    """공고 본문 HTML → 글. 글자가 거의 없고 이미지만 있는 본문(사람인·나인하이어의 통이미지 공고)은
+    이미지 주소를 덧붙여, 빈 본문으로 보여 판정 없이 남지 않게 한다."""
+    text = html_text(re.sub(r"(?is)<(script|style|noscript)\b.*?</\1>", "", s or ""))
+    imgs = list(dict.fromkeys(re.findall(r"""(?i)<img\b[^>]*?\bsrc=["']([^"']+)["']""", s or "")))
+    if imgs and len(re.findall(r"[0-9A-Za-z가-힣]", text)) < 200:
+        text += "\n\n" + IMAGE_BODY + "\n" + "\n".join(html.unescape(u) for u in imgs)
+    return text
+
+
 # ── 공고 ──────────────────────────────────────────────
 @dataclass
 class Job:
@@ -396,9 +409,19 @@ class NearKey(NamedTuple):
     site: str             # 호스트 (점핏·사람인처럼 등록 도메인이 같아도 다른 사이트)
 
 
+_GENERIC_TAG = re.compile(r"경력|신입|채용|모집|전형|정규|계약|인턴|계열사|급구|긴급|공동체|\d")
+
+
 def near_key(company: str, title: str, url: str) -> NearKey:
+    """제목 맨 앞 [꼬리표]가 회사·브랜드 이름이면 회사 후보로 본다: 리멤버·사람인은 법인 이름 옆에 서비스·계열사 이름을
+    꼬리표로 붙인다 ("(주)비바리퍼블리카 | [토스뱅크] ML Backend Engineer" ↔ "토스뱅크 | ML Backend Engineer")."""
     cos = _companies(company)
-    return NearKey(cos, _title(_strip_tag(company, title, cos)), urlsplit(url).netloc.lower().removeprefix("www."))
+    t = _strip_tag(company, title, cos)
+    m = re.match(r"\s*\[([^\]]+)\]\s*", t)
+    if m and not _GENERIC_TAG.search(m.group(1)):
+        cos = cos | _companies(m.group(1))
+        t = t[m.end():]
+    return NearKey(cos, _title(t), urlsplit(url).netloc.lower().removeprefix("www."))
 
 
 def near_dup(a: NearKey, b: NearKey) -> float:
@@ -455,9 +478,11 @@ def pipeline_rows() -> List[tuple]:
     return [(r.url, r.company, r.title) for r in read_pipeline() if len(r.cells) > 2]
 
 
-def pipeline_keys() -> set:
-    """pipeline.md 체크리스트 줄의 (회사, 포지션). 다른 사이트에 같은 공고가 올라온 경우를 거른다."""
-    return {k for _, c, t in pipeline_rows() for k in dup_keys(c, t)}
+def pipeline_keys(open_only: bool = False) -> set:
+    """pipeline.md 체크리스트 줄의 (회사, 포지션). 다른 사이트에 같은 공고가 올라온 경우를 거른다.
+    open_only 면 "## 마감 확인" 줄은 빼서, 한 사이트에서 내려간 공고의 다른 사이트 사본이 걸러지지 않게 한다."""
+    return {k for r in read_pipeline() if len(r.cells) > 2 and not (open_only and r.section.startswith("## 마감 확인"))
+            for k in dup_keys(r.company, r.title)}
 
 
 def insert_under(md: str, header: str, lines: List[str], before: Optional[str] = None) -> str:

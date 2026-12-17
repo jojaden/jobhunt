@@ -1,10 +1,14 @@
 # -*- coding: utf-8 -*-
-"""카카오. /public/api/job-list?part=TECHNOLOGY. 공동체(S-) 공고는 자격요건이 비어 있음 — 외부 사이트 (2026-09-23)."""
+"""카카오. /public/api/job-list?part=TECHNOLOGY. 공동체(S-) 공고는 자격요건이 비어 있음 — 외부 사이트 (2026-09-23).
+마감: /public/api/job-detail?id={realId}&isAvailable=true — 열린 공고는 closeFlag, 내려간 공고는 404 (2026-12-17 실측)."""
+import json
+import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, get_json, html_text
+from jobkit import Job, ShapeError, get_json, html_text, http_get
 
 API = "https://careers.kakao.com/public/api/job-list?part=TECHNOLOGY&company=ALL&page={}"
+DETAIL = "https://careers.kakao.com/public/api/job-detail?id={}&isAvailable=true"
 
 
 def collect(cfg: dict) -> List[Job]:
@@ -33,8 +37,19 @@ def detail(job: Job) -> str:
 
 
 def handles(url: str) -> bool:
-    return False    # 개별 공고 상태 API 미확인 → scan 목록 대조로 판정
+    return "careers.kakao.com/jobs/" in url
 
 
 def alive(url: str) -> Optional[bool]:
-    return None
+    m = re.search(r"/jobs/([PS]-\d+)", url)
+    if not m:
+        return None
+    status, body = http_get(DETAIL.format(m.group(1)))
+    if status == 404:
+        return False
+    if status != 200:
+        return None
+    d = json.loads(body)
+    if not isinstance(d, dict) or "closeFlag" not in d:
+        raise ShapeError("카카오 공고 상세에 closeFlag 없음")
+    return not d["closeFlag"]

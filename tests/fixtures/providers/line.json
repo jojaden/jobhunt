@@ -14,7 +14,7 @@
       "https://careers.linecorp.com/page-data/ko/jobs/3001/page-data.json": {"json": {"result": {"data": {"strapiJobs": {
         "content": "<p>가상 메신저 서버를 만듭니다</p>", "publish": true}}}}},
       "https://careers.linecorp.com/page-data/ko/jobs/3005/page-data.json": {"status": 404},
-      "https://careers.linecorp.com/page-data/ko/jobs/3006/page-data.json": {"status": 500}
+      "https://careers.linecorp.com/page-data/ko/jobs/3006/page-data.json": {"status": 500}, "https://careers.linecorp.com/page-data/ko/jobs/3007/page-data.json": {"status": 403}
     },
     "jobs": [
       {"source": "line", "id": "3001", "url": "https://careers.linecorp.com/ko/jobs/3001", "company": "가상플러스", "title": "Server Engineer",
@@ -23,7 +23,7 @@
     ],
     "detail": {"3001": {"has": ["가상 메신저 서버를 만듭니다"]}},
     "alive": [["https://careers.linecorp.com/ko/jobs/3001", true], ["https://careers.linecorp.com/ko/jobs/3005", false],
-              ["https://careers.linecorp.com/ko/jobs/3006", null]]
+              ["https://careers.linecorp.com/ko/jobs/3006", null], ["https://careers.linecorp.com/ko/jobs/3007", false]]
   },
   {
     "name": "목록 형식 변경",

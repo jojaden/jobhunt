@@ -23,8 +23,9 @@
     ],
     "detail": {"111": {"has": ["가상 커머스 백엔드를 Go 로 만듭니다.", "자격요건: Go 3년 이상"], "lacks": ["<p>"]}},
     "alive": [["https://ganadalab.career.greetinghr.com/ko/o/111", true], ["https://ganadalab.career.greetinghr.com/ko/o/113", false],
-              ["https://ganadalab.career.greetinghr.com/ko/o/114", null]],
+              ["https://ganadalab.career.greetinghr.com/ko/o/114", null], ["https://ganadalab.career.greetinghr.com/o/111", true]],
     "handles": [["https://ganadalab.career.greetinghr.com/ko/o/111", true], ["https://career.ganadalab.co.kr/ko/o/5", true],
+                ["https://ganadalab.career.greetinghr.com/o/111", true],
                 ["https://ganadalab.career.greetinghr.com/ko/home", false]]
   },
   {

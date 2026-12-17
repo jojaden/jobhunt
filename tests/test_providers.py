@@ -145,6 +145,16 @@ class RememberCategories(unittest.TestCase):
         with replay({self.URL: self.page([161])}), self.assertRaisesRegex(ValueError, "직군 번호"):
             providers.remember.collect({"job_category_ids": [99999]})
 
+    def test_neighbor_categories(self):
+        """검색이 가까운 직군까지 넓혀 찾아, 찾은 직군이 없는 공고가 섞여도 첫 쪽의 절반 이상이 맞으면 받는다."""
+        def mixed(cats_list, pages):
+            return {"json": {"data": [{"id": i, "title": "백엔드", "job_category_ids": c, "organization": {"name": "가나다"}}
+                                      for i, c in cats_list], "meta": {"total_pages": pages}}}
+        first = mixed([(1, [326]), (2, [310]), (3, [323])], 2)
+        second = mixed([(4, [333])], 2)
+        with replay({self.URL: [first, second]}):
+            self.assertEqual(len(providers.remember.collect({"job_category_ids": [310, 323]})), 4)
+
     def test_partial_on_429(self):
         """429 가 나면 그 검색은 멈추고, 받은 공고와 멈춘 곳을 Partial 로 돌려준다 (형식 변경으로 보고하지 않음)."""
         first = {"json": dict(self.page([310])["json"], meta={"total_pages": 3})}

@@ -8,6 +8,7 @@
   python3 scripts/scan.py --seed          지금 열린 공고를 "본 것"으로만 기록 (대기함에 넣지 않음, 다음 실행부터 새 공고만)
   python3 scripts/scan.py --add 찾은공고.yaml   손으로 찾은 공고를 중복 확인·필터(제목 필터 빼고)에 넣고 기록 (채널 수집은 안 함)
   python3 scripts/scan.py --recheck-dups  예전 버전이 다른 회사 공고를 중복으로 잘못 거른 기록을 지움 (다음 수집에서 다시 받음)
+  python3 scripts/scan.py --recheck   판정한 적 없이 본 것으로 남은 기록(seeded, 그 중복, 지금은 제목 필터를 통과하는 것)을 지움
 
 결과
   data/search/pipeline.md   "## 새로 수집 (선별 전)" 섹션에 추가 → AI 에이전트가 brief.md 로 1차 선별
@@ -87,21 +88,54 @@ def _detail(mod: providers.Collector, j: K.Job) -> None:
         j.text = f"[본문 받기 실패: {type(e).__name__}: {e}]"
 
 
+def _drop_history(drop: dict, dry_run: bool) -> None:
+    """scan-history.tsv 에서 주소 → 이유 의 줄을 지운다. 지운 공고는 다음 수집에서 아직 열려 있으면 다시 받는다."""
+    rows = K.read_history()
+    for why in sorted(set(drop.values())):
+        n = sum(1 for v in drop.values() if v == why)
+        print(f"── {why} {n}건{' (dry-run: 파일 안 씀)' if dry_run else ''}")
+        for r in rows:
+            if drop.get(r["url"]) == why:
+                print(f"   {r['first_seen']} {r['company']} / {r['title']} — {r['url']}")
+    if drop and not dry_run:
+        lines = K.read_text(K.P["history"]).split("\n")
+        K.write_text(K.P["history"], "\n".join(lines[:1] + [l for l in lines[1:] if l.split("\t")[0] not in drop]))
+        print("   scan-history.tsv 에서 지움 → 다음 수집(jobhunt scan)에서 아직 열린 공고를 다시 받습니다")
+
+
 def recheck_dups(dry_run: bool) -> int:
     """v1.3.0 까지는 "(주)" 의 "주" 를 회사 이름으로 봐서, 제목만 같은 다른 (주)회사 공고를 skipped_dup 으로 기록했다 (#56).
     지금 기준으로 겹치는 공고가 없는 skipped_dup 줄을 scan-history.tsv 에서 지운다. 지운 공고는 다음 수집에서 다시 받는다."""
     rows = K.read_history()
     keep = {k for r in rows if r.get("status") != "skipped_dup" for k in K.dup_keys(r["company"], r["title"])}
     keep |= {k for r in K.read_tracker() for k in K.dup_keys(r["company"], r["role"])} | K.pipeline_keys()
-    drop = {r["url"] for r in rows if r.get("status") == "skipped_dup" and not K.dup_keys(r["company"], r["title"]) & keep}
-    print(f"── 중복으로 잘못 거른 기록 {len(drop)}건{' (dry-run: 파일 안 씀)' if dry_run else ''}")
+    _drop_history({r["url"]: "중복으로 잘못 거른 기록" for r in rows
+                   if r.get("status") == "skipped_dup" and not K.dup_keys(r["company"], r["title"]) & keep}, dry_run)
+    return 0
+
+
+def recheck(dry_run: bool) -> int:
+    """한 번도 판정하지 않은 채 "본 것"으로 남은 기록을 지워, 다음 수집에서 아직 열린 공고를 받아 선별하게 한다.
+    - seeded: --seed 로 본 것으로만 적고 대기함(pipeline.md)에도 없는 공고
+    - skipped_title 인데 지금 제목 필터는 통과하는 것 (title_filter 에 말을 더한 뒤)
+    - skipped_dup 인데 같은 공고가 남은 기록 어디에서도 판단받지 않은 것: 받거나(added) 필터로 거른 줄이 없고 대기함·지원 기록에도
+      없음 (seeded 공고의 중복으로 걸러진 공식 사이트 공고 등)"""
+    rows = K.read_history()
+    tf = (K.load_yaml(K.P["sources"]) or {}).get("title_filter") or {}
+    queued = {K.url_key(u) for u in K.pipeline_urls()}     # 대기함에 있으면 seeded 라도 판정을 받았다
+    drop = {}
     for r in rows:
-        if r["url"] in drop:
-            print(f"   {r['first_seen']} {r['company']} / {r['title']} — {r['url']}")
-    if drop and not dry_run:
-        lines = K.read_text(K.P["history"]).split("\n")
-        K.write_text(K.P["history"], "\n".join(lines[:1] + [l for l in lines[1:] if l.split("\t")[0] not in drop]))
-        print("   scan-history.tsv 에서 지움 → 다음 수집(jobhunt scan)에서 아직 열린 공고를 다시 받습니다")
+        if r.get("status") == "seeded" and K.url_key(r["url"]) not in queued:
+            drop[r["url"]] = "본 것으로만 적은 공고 (seeded)"
+        elif r.get("status") == "skipped_title" and not K.title_ok(r["title"], tf):
+            drop[r["url"]] = "지금 제목 필터는 통과하는 공고"
+    judged = {k for r in rows if r.get("status") != "skipped_dup" and r["url"] not in drop
+              for k in K.dup_keys(r["company"], r["title"])}
+    judged |= {k for r in K.read_tracker() for k in K.dup_keys(r["company"], r["role"])} | K.pipeline_keys()
+    for r in rows:
+        if r.get("status") == "skipped_dup" and not K.dup_keys(r["company"], r["title"]) & judged:
+            drop[r["url"]] = "판단받은 적 없는 공고의 중복으로 거른 공고"
+    _drop_history(drop, dry_run)
     return 0
 
 
@@ -113,9 +147,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--seed", action="store_true")
     ap.add_argument("--add", metavar="YAML", help="손으로 찾은 공고 목록 (형식은 added() 설명)")
     ap.add_argument("--recheck-dups", action="store_true", help="중복으로 잘못 거른 기록을 지움 (recheck_dups 설명)")
+    ap.add_argument("--recheck", action="store_true", help="판정한 적 없이 본 것으로 남은 기록을 지움 (recheck 설명)")
     a = ap.parse_args(argv)
     if a.recheck_dups:
         return recheck_dups(a.dry_run)
+    if a.recheck:
+        return recheck(a.dry_run)
     if a.seed:
         a.no_detail = True
 
@@ -127,7 +164,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     cf = sources.get("career_filter") or {}
 
     seen = {K.url_key(r["url"]) for r in K.read_history()} | {K.url_key(u) for u in K.pipeline_urls()}
-    tracked = {k for r in K.read_tracker() for k in K.dup_keys(r["company"], r["role"])} | K.pipeline_keys()
+    tracked = {k for r in K.read_tracker() for k in K.dup_keys(r["company"], r["role"])} | K.pipeline_keys(open_only=True)
     near = [(K.near_key(c, t, u), (u, c, t)) for u, c, t in K.pipeline_rows()]   # 거르지 않고 표시만 하는 비교 대상
     cool = K.cooldown_companies(int(targets.get("reapply_days", 183)))
     black = K.blacklist_companies()
