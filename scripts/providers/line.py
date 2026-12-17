@@ -4,6 +4,8 @@
 목록: /page-data/ko/jobs/page-data.json 의 result.data.allStrapiJobs.edges (전 세계 공고) → 한국 도시만
 본문: /page-data/ko/jobs/{id}/page-data.json 의 result.data.strapiJobs.content
 공고 URL: /ko/jobs/{id}
+마감: 내려간 공고의 page-data 는 404 가 아니라 403 (정적 저장소가 없는 파일에 403 을 줌, 2026-12-17 실측). 목록 page-data 가
+200 일 때만 403 을 마감으로 본다 (사이트 전체가 막힌 403 을 마감으로 읽지 않게).
 """
 import json
 from typing import List, Optional
@@ -52,6 +54,9 @@ def handles(url: str) -> bool:
 
 def alive(url: str) -> Optional[bool]:
     jid = url.rstrip("/").split("/jobs/")[-1].split("/")[0]
+    status, _ = http_get(f"{BASE}/page-data/ko/jobs/{jid}/page-data.json")
+    if status == 403:
+        return False if http_get(f"{BASE}/page-data/ko/jobs/page-data.json")[0] == 200 else None
     try:
         j = _page(f"jobs/{jid}").get("strapiJobs")
     except ShapeError:
