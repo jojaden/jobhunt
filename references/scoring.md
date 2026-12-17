@@ -52,6 +52,7 @@ domain_new: ""           # core domain of the team's product the user has never 
 signals: [self_service]
 priority: false          # priority company (sources.yaml priority: true)
 note: "한 줄 근거"
+same_as: ""             # url of the same opening on another site whose judgment this file copies (modes/scan.md step 4); the report shows one row
 ```
 
 `yes`/`no` may be quoted or not (the script normalizes them).
