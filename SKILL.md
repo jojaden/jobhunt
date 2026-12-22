@@ -113,7 +113,7 @@ After showing the report, end with this next step: ask which postings to prepare
 
 The report is one self-contained HTML file so any agent (Claude Code, Codex, Grok, …) and any browser can open it. How to put it in front of the user depends on the host, never the other way round:
 
-- Host that can publish HTML pages (e.g. Claude Artifacts): also write the skeleton-less version with `--fragment <path>` and publish that file; keep publishing to the same page so the link stays. Prepared postings add one full page each: the report prints them as `함께 올릴 쪽: prep/<name>.html ← <file>`; publish each alongside the report at that `prep/<name>.html` path so the row's "준비 자료" link opens it.
+- Host that can publish HTML pages (e.g. Claude Artifacts): also write the publish version with `--fragment <path>` (a complete document whose prep pages, in `prep-publish/` beside it, link back to the published page) and publish that file; keep publishing to the same page so the link stays. Prepared postings add one full page each: the report prints them as `함께 올릴 쪽: prep/<name>.html ← <file>`; publish each alongside the report at that `prep/<name>.html` path so the row's "준비 자료" link opens it.
 - Any other host: open `data/search/reports/postings.html` in the user's browser (`open` on macOS) or give the path.
 - Text-only fallback: `jobhunt tracker report --alive` prints the same rows as a Markdown table.
 

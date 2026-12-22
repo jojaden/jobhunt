@@ -113,13 +113,15 @@ class Prep(unittest.TestCase):
         self.assertEqual(report_html._tracker_url(a, ""), "https://example.com/jobs/77")
 
     def test_fragment_same_folder(self):
-        # 현황표와 뼈대 없는 판을 같은 폴더에 써도 현황표 쪽의 복귀 링크는 현황표 파일을 가리킨다
+        # 현황표와 올리는 판을 같은 폴더에 써도 현황표 쪽의 복귀 링크는 현황표 파일을 가리킨다
         name = prep_page.slug(prep_page.example()["posting"]["url"]) + ".html"
         with tempfile.TemporaryDirectory() as tmp:
             report_html.main(["--demo", "--today", "2026-10-27", "-o", os.path.join(tmp, "postings.html"),
                               "--fragment", os.path.join(tmp, "fragment.html")])
             full = open(os.path.join(tmp, "prep", name), encoding="utf-8").read()
             pub = open(os.path.join(tmp, "prep-publish", name), encoding="utf-8").read()
+            # 페이지를 올려 주는 곳(Artifact)은 완전한 문서 하나를 받는다
+            self.assertTrue(open(os.path.join(tmp, "fragment.html"), encoding="utf-8").read().startswith("<!doctype html>"))
         self.assertIn('href="../postings.html"', full)
         self.assertIn('href="../"', pub)
 

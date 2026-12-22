@@ -3,7 +3,7 @@
 """공고 현황표를 HTML 한 파일로 만든다 (디자인: .impeccable/surfaces/scripts-report-html-py.md, DESIGN.md).
 
   python3 scripts/report_html.py                      # data/search/reports/postings.html
-  python3 scripts/report_html.py --fragment <경로>     # 문서 뼈대(<html>·<head>·<body>) 없는 판 — HTML 페이지를 올려 주는 곳(예: Claude Artifact)에 올릴 때
+  python3 scripts/report_html.py --fragment <경로>     # 올리는 판 — HTML 페이지를 올려 주는 곳(예: Claude Artifact)에 올릴 때. 준비 쪽은 그 폴더의 prep-publish/
   python3 scripts/report_html.py --demo -o <경로>      # 가상 회사로 채운 견본 (디자인 확인·문서용, 개인 자료 없음)
 
 어느 AI 에이전트·브라우저에서도 열리도록 표준 라이브러리만 쓰고, 외부 자원은 제목 글꼴(Google Fonts) 하나뿐이다
@@ -359,6 +359,12 @@ a:hover { text-decoration-thickness: 2px; }
 .lg-cells a:hover .k, .lg-cells button:hover .k { background: var(--blue-soft); }
 .lg-cells button[aria-pressed="true"] .k { background: var(--ink); color: var(--paper); }
 .lg-cells button[aria-pressed="true"] .k small { color: var(--paper); }
+/* 넓은 화면에서는 한 줄: 칸이 늘어도 둘째 줄에 빈 결재 칸이 생기지 않게 */
+@media (min-width: 721px) {
+  .lg-cells { grid-template-columns: none; grid-template-rows: auto 1fr; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .lg-cells a, .lg-cells button { grid-row: span 2; grid-template-rows: subgrid; }   /* 칸마다 머리 높이를 맞춘다 */
+  .lg-cells .k small { text-wrap: balance; word-break: keep-all; }
+}
 
 /* 조회란 */
 .query { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-5); align-items: center; margin-top: var(--s-5); }
@@ -454,6 +460,7 @@ tr.att td { background: var(--cell-2); padding: var(--s-3) var(--s-4); }
 /* 관심 공고: 체크는 먹색만 쓴다. 바뀐 체크는 아래 명령 띠가 jobhunt pick 명령으로 보여 준다 (정적 파일이라 직접 저장하지 못함) */
 .pick { width: 1rem; height: 1rem; margin: var(--s-1) 0 0; accent-color: var(--ink); cursor: pointer; }
 .picks .st-live { color: var(--blue); font-weight: 600; }
+.picks .picked { display: block; margin-top: var(--s-1); color: var(--ink-2); font-size: .78rem; }
 .picks .gone .co, .picks .gone .title a { color: var(--ink-3); font-weight: 500; }
 .picks .gone .state { color: var(--ink-3); text-decoration: line-through; }
 .prep-none { display: inline-block; margin-top: var(--s-1); padding: 1px .45em; border: 1px dashed var(--ink-3); color: var(--ink-2);
@@ -510,11 +517,11 @@ tr.att td { background: var(--cell-2); padding: var(--s-3) var(--s-4); }
   .picks thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .picks table, .picks tbody { display: block; }
   .picks tr { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto auto;
-    grid-template-areas: "no co score seal" "no title title seal" "no due day day"; gap: var(--s-1) var(--s-3);
+    grid-template-areas: "no co score seal" "no title title seal" "no due due due"; gap: var(--s-1) var(--s-3);
     padding: var(--s-3); border-bottom: 1px solid var(--rule-2); }
   .picks tr > td { border: 0; padding: 0; width: auto; }
   .picks .p-no { grid-area: no; } .picks .p-co { grid-area: co; } .picks .p-title { grid-area: title; } .picks .p-score { grid-area: score; }
-  .picks .p-seal { grid-area: seal; } .picks .p-due { grid-area: due; } .picks .p-day { grid-area: day; font-size: .85rem; color: var(--ink-2); }
+  .picks .p-seal { grid-area: seal; } .picks .p-due { grid-area: due; }
   .manual thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .manual table, .manual tbody { display: block; }
   .manual tr { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto;
@@ -647,10 +654,11 @@ def _pick_box(url: str, on: bool, label: str) -> str:
 
 
 def _picks_band(picks: list, today: date) -> str:
+    todo = sum(1 for p in picks if not p["gone"] and not p.get("prep"))
     out = ['<section class="band picks" id="picks"><h2>관심 공고<span class="range">체크해 둔 공고 · 마감 가까운 순</span>'
-           f'<span class="n">{len(picks)}건</span></h2><div class="wrap"><table>'
+           f'<span class="n">{len(picks)}건 · 준비 전 {todo}</span></h2><div class="wrap"><table>'
            '<thead><tr><th class="c-no">번호</th><th class="c-co">회사</th><th>포지션</th><th class="c-score">점수</th>'
-           '<th class="c-seal">판정</th><th class="c-due">마감</th><th class="c-due">고른 날</th></tr></thead><tbody>']
+           '<th class="c-seal">판정</th><th class="c-due">마감</th></tr></thead><tbody>']
     for n, p in enumerate(picks, 1):
         due, due_cls, _ = ("—", "", False) if p["gone"] else _due(p["closes"], today)
         if p["verdict"]:
@@ -659,12 +667,13 @@ def _picks_band(picks: list, today: date) -> str:
             stamp = f'<span class="state{"" if p["gone"] else " st-live"}">{_e(p["state"])}</span>'
         score = f'{p["score"]:.1f}<small>/5</small>' if p["score"] is not None else "—"
         prep = _prep_link(p) or ("" if p["gone"] else '<span class="prep-none">준비 전</span>')
+        day = f'<span class="picked">{_e(p["picked"][5:].replace("-", "."))} 고름</span>' if p["picked"] else ""
         out.append(f'<tr class="{"gone" if p["gone"] else ""}"><td class="c-no p-no">{n}{_pick_box(p["url"], True, p["company"] + " " + p["title"])}</td>'
                    f'<td class="c-co p-co"><span class="co">{_e(p["company"])}</span></td>'
                    f'<td class="c-title p-title"><span class="title"><a href="{_e(p["href"])}" target="_blank" rel="noopener">{_e(p["title"])}</a></span>{prep}</td>'
                    f'<td class="c-score p-score"><span class="score">{score}</span></td>'
                    f'<td class="c-seal p-seal" style="--i:{min(n - 1, 12)};--r:{-9 + (n * 37) % 9 - 4}deg">{stamp}</td>'
-                   f'<td class="c-due p-due"><span class="{due_cls}">{_e(due)}</span></td><td class="c-due p-day">{_e(p["picked"]) or "—"}</td></tr>')
+                   f'<td class="c-due p-due"><span class="{due_cls}">{_e(due)}</span>{day}</td></tr>')
     out.append("</tbody></table></div></section>")
     return "\n".join(out)
 
@@ -708,9 +717,6 @@ def body(data: dict) -> str:
                      f'<span class="v">{len(by[k])}<small>건</small></span></a>')
     cells.append(f'<button type="button" id="soon" aria-pressed="false"><span class="k">마감 7일 이내<small>눌러서 이것만 보기</small></span>'
                  f'<span class="v">{soon_n}<small>건</small></span></button>')
-    if picks:
-        cells.append(f'<a href="#picks"><span class="k">관심 공고<small>준비 전 / 전체</small></span>'
-                     f'<span class="v">{sum(1 for p in picks if not p["gone"] and not p.get("prep"))}<small>/ {len(picks)}건</small></span></a>')
     cells.append(f'<a href="#apps"><span class="k">지원 기록<small>진행 중 / 전체</small></span>'
                  f'<span class="v">{len(live)}<small>/ {len(apps)}건</small></span></a>')
     if sites or leads:
@@ -809,19 +815,18 @@ def body(data: dict) -> str:
     return "\n".join(out)
 
 
+# 페이지를 올려 주는 곳(Claude Artifact)이 검색에 쓰는 설명. 누구나 읽으므로 개인 자료는 넣지 않는다
+SEARCH = ("공고 현황표: 대기 중인 채용 공고를 판정 구간(지원 권장·지원 고려·보류·확인 필요)별 괘선 대장으로 보여 주는 등본 서식 문서. "
+          "줄마다 점수와 판정 도장, 마감 D-일수, 항목별 점수 붙임이 있고, 체크 상자로 관심 공고를 골라 jobhunt pick 명령을 복사한다. "
+          "구직 공고 목록, 지원 현황표, 채용 대시보드.")
 FONT = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&amp;display=swap">'
-
-
-def fragment(data: dict) -> str:
-    """문서 뼈대 없는 판 (Artifact 가 뼈대를 씌운다)."""
-    return f"<title>공고 현황</title>\n{FONT}\n<style>{CSS}</style>\n{body(data)}\n<script>{JS}</script>\n"
 
 
 def document(data: dict) -> str:
     return ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
             f'<meta name="report-since" content="{_e(data["since"])}">\n<meta name="report-issued" content="{_e(data["today"])}">\n'
-            f'<title>공고 현황</title>\n{FONT}\n<style>{CSS}</style>\n</head>\n<body>\n{body(data)}\n<script>{JS}</script>\n</body>\n</html>\n')
+            f'<title>공고 현황</title>\n<meta name="claude:search" content="{SEARCH}">\n{FONT}\n<style>{CSS}</style>\n</head>\n<body>\n{body(data)}\n<script>{JS}</script>\n</body>\n</html>\n')
 
 
 def _since(out: str, today: date) -> str:
@@ -837,7 +842,7 @@ def _since(out: str, today: date) -> str:
 def main(argv=None):
     ap = argparse.ArgumentParser(description="공고 현황표 HTML")
     ap.add_argument("-o", "--out", default=os.path.join(K.DATA, "search", "reports", "postings.html"))
-    ap.add_argument("--fragment", help="문서 뼈대 없는 판도 이 경로에 쓴다 (Claude Artifact 등)")
+    ap.add_argument("--fragment", help="올리는 판도 이 경로에 쓴다 (Claude Artifact 등). 준비 쪽은 그 폴더의 prep-publish/ 에, 복귀 링크가 올린 곳 기준")
     ap.add_argument("--demo", action="store_true", help="가상 회사 견본으로 그린다")
     ap.add_argument("--today", help="기준일 YYYY-MM-DD (기본: 오늘)")
     ap.add_argument("--since", help="이 날 이후 처음 찾은 공고에 신규 표시 (기본: 지난번 현황표 발급일)")
@@ -856,8 +861,8 @@ def main(argv=None):
         print(f"준비 자료 쪽 {len(data['preps'])}개: {os.path.join(os.path.dirname(os.path.abspath(a.out)), 'prep')}")
     if a.fragment:
         os.makedirs(os.path.dirname(os.path.abspath(a.fragment)), exist_ok=True)
-        K.write_text(a.fragment, fragment(data))
-        print(f"뼈대 없는 판: {a.fragment}")
+        K.write_text(a.fragment, document(data))
+        print(f"올리는 판: {a.fragment}")
         # 페이지를 올리는 호스트는 이 폴더의 파일을 prep/<파일 이름> 경로로 함께 올린다.
         # 현황표와 같은 폴더여도 그 prep/ 쪽(복귀 링크가 현황표 파일)을 덮어쓰지 않게 따로 둔다
         for path in prep_page.write_pages(data["preps"], os.path.dirname(os.path.abspath(a.fragment)), back="", sub="prep-publish"):
