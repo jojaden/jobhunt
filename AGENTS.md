@@ -63,7 +63,8 @@ python3 scripts/scan.py --add <found.yaml>             # postings found by hand:
 python3 scripts/scan.py --recheck-dups [--dry-run]   # one-off: drop history rows an older version wrongly marked skipped_dup, so the next scan fetches them
 python3 scripts/scan.py --recheck [--dry-run]        # drop history rows never judged (seeded, skipped_dup of an unjudged or closed-only posting, skipped_title that now passes) so the next scan fetches the open ones
 python3 scripts/alive.py [--write] [--json]
-python3 scripts/weekly.py [--since YYYY-MM-DD]    # scan → alive --write → tracker report → data/search/reports/ (scripts/weekly.sh forwards here)
+python3 scripts/weekly.py [--since YYYY-MM-DD]    # scan → alive --write → picks → tracker report → data/search/reports/ (scripts/weekly.sh forwards here)
+python3 scripts/pick.py [<url>... | --remove <url>...]   # watch list (data/search/picks.yaml): add, remove, or list with state, deadline, prep
 
 # scoring / tracking / discovery
 python3 scripts/score.py init <body.md> -o <judgment.yaml>;  python3 scripts/score.py <judgment.yaml>...;  ... apply <judgment.yaml>...
@@ -91,7 +92,7 @@ Most scripts read and write real files under `data/`; use `--dry-run` where offe
 
 **Resume build:** `render.py` turns a resume yaml (schema: `references/yaml_schema.md`) plus personal info from `data/profile/profile.yaml` into HTML, prints A4 PDF with Playwright Chromium, renders PNGs, then runs `check.py`. `check.py` banned words, translationese, and symbol limits come from `references/style_rules.yaml`, so edit that file, not the code.
 
-**Data flow:** `scan.py` → `data/search/pipeline.md` ("## 새로 수집 (선별 전)") + `inbox/*.md` bodies + `scan-history.tsv` → the agent screens → `evaluate` writes `data/job_postings/*.eval.md` → `tracker.py` manages `data/applications/tracker.md` (setting 지원함 moves the pipeline entry to the re-apply cooldown). Markdown/TSV files are the source of truth, and scripts parse their section headings and table headers literally, so changing a heading in a mode file or script means changing the other side too.
+**Data flow:** `scan.py` → `data/search/pipeline.md` ("## 새로 수집 (선별 전)") + `inbox/*.md` bodies + `scan-history.tsv` → the agent screens → `evaluate` writes `data/job_postings/*.eval.md` → `tracker.py` manages `data/applications/tracker.md` (setting 지원함 moves the pipeline entry to the re-apply cooldown). Optionally the user ticks postings in the report into a watch list: the page copies `pick.py` lines that write `data/search/picks.yaml`, matched back to rows by `jobkit.url_key`. Markdown/TSV files are the source of truth, and scripts parse their section headings and table headers literally, so changing a heading in a mode file or script means changing the other side too.
 
 ## Conventions
 

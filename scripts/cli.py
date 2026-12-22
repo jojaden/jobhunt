@@ -23,6 +23,7 @@ COMMANDS = {
     "score": ("score.py", "판정 파일 점수 계산 · pipeline.md 반영"),
     "tracker": ("tracker.py", "지원 현황표"),
     "report": ("report_html.py", "공고 현황표 HTML"),
+    "pick": ("pick.py", "관심 공고: 넣기 · 빼기 · 목록 (현황표 체크가 복사해 주는 명령)"),
     "discover": ("discover.py", "회사 찾기"),
     "company": ("company.py", "회사 숫자: 원티드 회사 정보 → 준비 자료 YAML"),
     "keys": ("keys.py", "API 키 (공공데이터포털 · OpenDART): 상태 확인 · 발급 방법 · 저장"),

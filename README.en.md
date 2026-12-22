@@ -47,7 +47,7 @@
 
 ### Posting report (`jobhunt report`)
 
-A sample built from fictional companies (`jobhunt report --demo`). It is laid out like a Korean certificate form: a ruled ledger per verdict band, a red seal on recommended postings, D-day marks for deadlines, and an itemised-score attachment per row. It is one HTML file, so any browser or AI agent can open it; hosts that publish HTML pages (e.g. Claude Artifacts) get the `--fragment` version. Design rules live in [`DESIGN.md`](DESIGN.md). Prepared postings get a "준비 자료" button on their row that opens the posting's preparation page (what to prepare, stages and tests, likely questions, the role, company numbers with sources).
+A sample built from fictional companies (`jobhunt report --demo`). It is laid out like a Korean certificate form: a ruled ledger per verdict band, a red seal on recommended postings, D-day marks for deadlines, and an itemised-score attachment per row. It is one HTML file, so any browser or AI agent can open it; hosts that publish HTML pages (e.g. Claude Artifacts) get the `--fragment` version. Design rules live in [`DESIGN.md`](DESIGN.md). Prepared postings get a "준비 자료" button on their row that opens the posting's preparation page (what to prepare, stages and tests, likely questions, the role, company numbers with sources). Ticking the checkbox under a row number produces a `jobhunt pick …` line; run it or send it to the agent and the posting joins the "관심 공고" (watch list) band at the top of the next report, with prep status and deadline, and stays there after it closes.
 
 <p align="center"><img src="assets/report.ko.png" alt="Posting report sample: verdict ledger, recommended postings with seals, itemised score attachment" width="720"/></p>
 
@@ -236,7 +236,8 @@ Features that differ between agents, such as web search (Firecrawl, …) or publ
 |---|---|
 | "처음 설정해줘" (set me up) | Asks for target roles, salary, location and deal-breakers, and writes your criteria to `data/profile/` |
 | "공고 찾아줘" (find postings) | Runs `jobhunt weekly`, triages new postings against your criteria, shows the overview table |
-| (after the report) "A사, B사 준비해줘" (prepare these) | For each chosen posting: company research (leaders, culture, values, reviews, interview reports, 국민연금-based headcount and average salary, revenue and operating profit by year, recent issues) and role research, the hiring stages and test format, likely questions from your own record, and what you still need to prepare. The report row gets a "준비 자료" button, then it asks whether to tailor the resume |
+| (after the report) "이 공고 찜해줘" (watch this) / a `jobhunt pick …` line copied from the report | Adds it to the watch list shown at the top of the report; the weekly report (`jobhunt weekly`) also shows each watched posting's deadline and whether it closed |
+| (after the report) "A사, B사 준비해줘" (prepare these) / "관심 공고 준비해줘" (prepare my watch list) | For each chosen posting: company research (leaders, culture, values, reviews, interview reports, 국민연금-based headcount and average salary, revenue and operating profit by year, recent issues) and role research, the hiring stages and test format, likely questions from your own record, and what you still need to prepare. The report row gets a "준비 자료" button, then it asks whether to tailor the resume |
 | (paste a URL) "이 공고 어때?" (how is this one?) | Verdict and score, condition checks, requirements-vs-experience map, application strategy |
 | "이 공고용 이력서 만들어줘" (make a resume for it) | Writes the YAML from the plan → builds the PDF → checks → revises |
 | "자소서 써줘" (write the cover letter) | Drafts each application question with a fitting structure, checks character limits and style (`jobhunt cover-check`) |
@@ -253,6 +254,7 @@ jobhunt weekly                       # collect → liveness check → overview (
 jobhunt scan --dry-run               # see what would be collected without writing files
 jobhunt scan --add found.yaml        # put postings found by hand through dedup and filters into the queue (the agent uses it)
 jobhunt report                       # posting report as HTML (data/search/reports/postings.html)
+jobhunt pick                         # watch list (jobhunt pick <url>: add, --remove: remove)
 jobhunt company 가나다랩              # company numbers as prep-file YAML (Wanted company info; 국민연금 and DART too with keys)
 jobhunt keys                         # 공공데이터포털 / OpenDART key status and how to get them (jobhunt keys set dart: store one)
 jobhunt tracker report --alive       # the same rows as a text table
@@ -409,6 +411,7 @@ scripts/
   tracker.py                 Application tracker and combined overview
   report_html.py             Posting report as HTML (jobhunt report)
   prep_page.py               Preparation page per posting (built with the report)
+  pick.py                    Watch list: add, remove, list (jobhunt pick)
   cover_check.py             Cover-letter character counts and style checks
   eval_golden.py             Compare agent judgments with the golden set (after changing classification rules)
   weekly.py                  Weekly scan (scan → alive → report; weekly.sh keeps the old path working)

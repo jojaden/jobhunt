@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import jobkit as K  # noqa: E402
+import pick  # noqa: E402
 
 BANDS = [("권장", "지원 권장", "4.0 이상"), ("고려", "지원 고려", "3.5 – 3.9"), ("보류", "보류", "3.0 – 3.4"), ("확인", "확인 필요", "본문을 못 받음")]
 APPLIED = ("지원함", "서류합격", "면접", "합격", "불합격")
@@ -85,7 +86,43 @@ def collect(today: date, since: str) -> dict:
         apps.append(dict(no=a["num"], date=a["date"], company=a["company"], role=a["role"], state=a["state"],
                          memo=re.sub(r"\s+", " ", a["memo"]), url=_tracker_url(a, pipe)))
     sites, leads = _manual(pipe)
-    return dict(rows=merge_same(rows), apps=apps, sites=sites, leads=leads, today=today.isoformat(), since=since)
+    rows = merge_same(rows)
+    return dict(rows=rows, apps=apps, sites=sites, leads=leads, today=today.isoformat(), since=since,
+                picks=picked(rows, apps, pick.load(), K.read_pipeline(pipe), today))
+
+
+def picked(rows: list, apps: list, picks: list, pipe: list, today: date) -> list:
+    """관심 공고(pick.py)마다 지금 모습: 지원 기록 → 대기 줄(같은 공고의 다른 사이트 주소 포함) → 대기함의 다른 장 순으로 찾는다.
+    대기에서 빠진 공고(마감 확인·제외)도 사라지지 않고 gone 으로 남는다. 마감 가까운 순, 빠진 공고는 끝."""
+    out = []
+    for p in picks:
+        k = K.url_key(p["url"])
+        row = next((r for r in rows if k in {K.url_key(u) for u in [r["url"]] + [u for _, u in r.get("also") or []]}), None)
+        app = next((a for a in apps if a.get("url") and K.url_key(a["url"]) == k), None)
+        line = next((x for x in pipe if x.url and K.url_key(x.url) == k), None)
+        d = dict(url=p["url"], href=p["url"], company=p["company"], title=p["title"], picked=p["picked"],
+                 state="대기함에 없음", verdict="", score=None, closes="", gone=True, also=[])
+        if app:
+            d.update(company=app["company"], title=app["role"], state=app["state"], gone=app["state"] == "불합격")
+        elif row:
+            d.update(company=row["company"], title=row["title"], state=row["verdict"], verdict=row["verdict"], score=row["score"],
+                     closes=row["closes"], href=row["url"], gone=False, also=[("", row["url"])] + list(row.get("also") or []))
+        elif line:
+            sec = line.section.removeprefix("## ")
+            if sec == "대기" and line.mark != " ":       # 대기 장의 [-] 는 지원함, [x] 는 제외 (jobkit.PipelineRow)
+                sec = "지원 완료" if line.mark == "-" else "제외"
+            for head, state, gone in (("새로 수집", "선별 전", False), ("대기", "대기", False), ("마감", "마감 확인", True),
+                                      ("제외", "제외", True), ("지원 완료", "지원함", False)):
+                if sec.startswith(head):
+                    d.update(state=state, gone=gone)
+                    break
+            else:
+                d.update(state=sec.split(" (")[0])
+        d["soon"] = not d["gone"] and _due(d["closes"], today)[2]
+        out.append(d)
+    dated = lambda c: c if re.match(r"\d{4}-", c) else "9"  # noqa: E731
+    out.sort(key=lambda d: (d["gone"], dated(d["closes"]), -(d["score"] or 0)))
+    return out
 
 
 SITE_NAMES = {"wanted.co.kr": "원티드", "jumpit.saramin.co.kr": "점핏", "saramin.co.kr": "사람인", "kr.linkedin.com": "링크드인",
@@ -219,17 +256,22 @@ def demo(today: date) -> dict:
              dict(name="세모뱅크", url="https://example.com/jobs", how="firecrawl-markdown", result="대기함에 있음", checked=d(0),
                   memo="서버 개발자 1건 — 이미 대기함"),
              dict(name="네모소프트", url="https://example.com/jobs", how="html", result="맞는 공고 없음", checked=d(-9), memo="")]
+    picks = [pick.Pick(url=str(rows[i]["url"]), company=str(rows[i]["company"]), title=str(rows[i]["title"]), picked=d(-n))
+             for i, n in ((0, 2), (3, 6))]
+    picks.append(pick.Pick(url="https://example.com/jobs/closed", company="모모핀테크", title="Backend Engineer (송금)", picked=d(-12)))
+    gone = K.PipelineRow(f"## 마감 확인 ({d(-1)})", "-", picks[2]["url"], [picks[2]["url"], "모모핀테크", "Backend Engineer (송금)"], "")
     leads = [dict(company="하나게임즈", title="게임 서버 프로그래머", url="", where=f"직접 확인 {d(0)}", why="공고 주소나 본문을 못 얻음"),
              dict(company="별빛커머스", title="백엔드 개발자", url="https://example.com/jobs/9", where=f"saramin · {d(0)}",
                   why="선별 전 — 본문을 아직 판정하지 않음")]
-    return dict(rows=rows, apps=apps, sites=sites, leads=leads, today=today.isoformat(), since=today.isoformat(), demo=True)
+    return dict(rows=rows, apps=apps, sites=sites, leads=leads, today=today.isoformat(), since=today.isoformat(), demo=True,
+                picks=picked(rows, apps, picks, [gone], today))
 
 
 def attach(data: dict, preps) -> None:
     """준비 자료(modes/prep.md)가 있는 공고 줄과 지원 기록에 그 쪽 링크를 단다. 주소는 url_key 로 맞춘다."""
     import prep_page
     by = {K.url_key(d["posting"]["url"]): d for d in preps}
-    for r in data["rows"] + data["apps"]:
+    for r in data["rows"] + data["apps"] + data.get("picks", []):
         d = next((by[k] for u in [r.get("url") or ""] + [u for _, u in r.get("also") or []] if (k := K.url_key(u)) in by), None)
         r["prep"] = dict(href=f'prep/{prep_page.slug(d["posting"]["url"])}.html', left=prep_page.remaining(d),
                          total=len(d.get("prepare") or [])) if d else None
@@ -407,6 +449,25 @@ tr.att td { background: var(--cell-2); padding: var(--s-3) var(--s-4); }
 .manual .co a:hover { color: var(--blue); text-decoration-color: currentColor; }
 .todo { display: inline-block; padding: 0 .3em; border: 1px solid var(--ink); color: var(--ink); font-weight: 700; }
 
+/* 관심 공고: 체크는 먹색만 쓴다. 바뀐 체크는 아래 명령 띠가 jobhunt pick 명령으로 보여 준다 (정적 파일이라 직접 저장하지 못함) */
+.pick { width: 1rem; height: 1rem; margin: var(--s-1) 0 0; accent-color: var(--ink); cursor: pointer; }
+.picks .st-live { color: var(--blue); font-weight: 600; }
+.picks .gone .co, .picks .gone .title a { color: var(--ink-3); font-weight: 500; }
+.picks .gone .state { color: var(--ink-3); text-decoration: line-through; }
+.prep-none { display: inline-block; margin-top: var(--s-1); padding: 1px .45em; border: 1px dashed var(--ink-3); color: var(--ink-2);
+  font-size: .78rem; }
+.pick-bar { position: sticky; bottom: 0; z-index: 2; display: grid; gap: var(--s-2); margin-top: var(--s-5); padding: var(--s-3) var(--s-4);
+  background: var(--paper); border: 1px solid var(--rule); border-top: 3px double var(--rule); }
+.pick-bar p { margin: 0; font-size: .88rem; color: var(--ink-2); }
+.pick-bar b { color: var(--ink); }
+.pick-bar pre { margin: 0; padding: var(--s-2) var(--s-3); background: var(--cell-2); border: 1px solid var(--rule-2);
+  font: .82rem/1.5 var(--f-code); white-space: pre-wrap; word-break: break-all; user-select: all; }
+.pick-bar .acts { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; font-size: .85rem; color: var(--ink-2); }
+.pick-bar button { font: 600 .85rem var(--f-body); padding: var(--s-1) var(--s-3); border: 1px solid var(--ink); background: var(--paper);
+  color: var(--ink); cursor: pointer; }
+.pick-bar button:hover { background: var(--cell); }
+.pick-bar button.copy { background: var(--ink); color: var(--paper); }
+
 .empty { margin-top: var(--s-5); padding: var(--s-5); border: 1px dashed var(--rule-2); color: var(--ink-2); text-align: center; }
 .foot { margin-top: var(--s-6); padding-top: var(--s-4); border-top: 3px double var(--rule); display: flex; flex-wrap: wrap;
   gap: var(--s-3) var(--s-6); font-size: .8rem; color: var(--ink-2); }
@@ -444,6 +505,14 @@ tr.att td { background: var(--cell-2); padding: var(--s-3) var(--s-4); }
   .apps tr > td { border: 0; padding: 0; width: auto; }
   .apps .a-no { grid-area: no; } .apps .a-co { grid-area: co; } .apps .st { grid-area: st; }
   .apps .a-role { grid-area: role; } .apps .a-date { grid-area: date; font-size: .85rem; } .apps .a-memo { grid-area: memo; font-size: .88rem; }
+  .picks thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .picks table, .picks tbody { display: block; }
+  .picks tr { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+    grid-template-areas: "no co score seal" "no title title seal" "no due day day"; gap: var(--s-1) var(--s-3);
+    padding: var(--s-3); border-bottom: 1px solid var(--rule-2); }
+  .picks tr > td { border: 0; padding: 0; width: auto; }
+  .picks .p-no { grid-area: no; } .picks .p-co { grid-area: co; } .picks .p-title { grid-area: title; } .picks .p-score { grid-area: score; }
+  .picks .p-seal { grid-area: seal; } .picks .p-due { grid-area: due; } .picks .p-day { grid-area: day; font-size: .85rem; color: var(--ink-2); }
   .manual thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .manual table, .manual tbody { display: block; }
   .manual tr { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto;
@@ -489,6 +558,51 @@ JS = r"""
   });
   apply();
 })();
+(function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.pick')), bar = document.getElementById('pickbar');
+  if (!boxes.length || !bar) return;
+  var KEY = 'jobhunt-picks', cmd = document.getElementById('pickcmd'), msg = document.getElementById('pickmsg'),
+      n = document.getElementById('pickn'), init = {};
+  boxes.forEach(function (b) { init[b.getAttribute('data-url')] = b.getAttribute('data-init') === '1'; });
+  // Artifact 같은 샌드박스·file:// 에서는 저장소와 클립보드가 막혀 있을 수 있다
+  function read() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function write(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* 저장 못 해도 이번 화면에서는 동작 */ } }
+  function set(u, v) { boxes.forEach(function (b) { if (b.getAttribute('data-url') === u) b.checked = v; }); }
+  // 주소의 ? 와 & 를 셸이 해석하지 않게 작은따옴표로 감싼다
+  function q(u) { return "'" + u.replace(/'/g, "'\\''") + "'"; }
+  function render() {
+    var now = {}, add = [], rm = [], keep = {};
+    boxes.forEach(function (b) { now[b.getAttribute('data-url')] = b.checked; });
+    Object.keys(now).forEach(function (u) { if (now[u] !== init[u]) { keep[u] = now[u]; (now[u] ? add : rm).push(u); } });
+    write(keep);
+    var lines = [];
+    if (add.length) lines.push('jobhunt pick ' + add.map(q).join(' '));
+    if (rm.length) lines.push('jobhunt pick --remove ' + rm.map(q).join(' '));
+    cmd.textContent = lines.join('\n');
+    n.textContent = [add.length ? '넣을 공고 ' + add.length + '건' : '', rm.length ? '뺄 공고 ' + rm.length + '건' : ''].filter(Boolean).join(' · ');
+    bar.hidden = !lines.length;
+    msg.textContent = '';
+  }
+  var saved = read();
+  Object.keys(saved).forEach(function (u) { if (u in init) set(u, !!saved[u]); });
+  document.addEventListener('change', function (e) {
+    var b = e.target; if (!b.classList || !b.classList.contains('pick')) return;
+    set(b.getAttribute('data-url'), b.checked); render();
+  });
+  document.getElementById('pickcopy').addEventListener('click', function () {
+    function done(ok) { msg.textContent = ok ? '복사했습니다. 터미널에 붙이거나 에이전트에게 보내면 다음 현황표부터 반영됩니다.'
+                                             : '복사하지 못했습니다. 위 명령을 직접 선택해 복사하세요.'; }
+    function fallback() {
+      try { var r = document.createRange(), s = window.getSelection(); r.selectNodeContents(cmd); s.removeAllRanges(); s.addRange(r);
+            done(document.execCommand('copy')); } catch (e) { done(false); }
+    }
+    try { navigator.clipboard.writeText(cmd.textContent).then(function () { done(true); }, fallback); } catch (e) { fallback(); }
+  });
+  document.getElementById('pickreset').addEventListener('click', function () {
+    Object.keys(init).forEach(function (u) { set(u, init[u]); }); render();
+  });
+  render();
+})();
 """
 
 
@@ -525,6 +639,41 @@ def _stamp(verdict: str) -> str:
     return '<span class="stamp-check">확인 필요</span>'
 
 
+def _pick_box(url: str, on: bool, label: str) -> str:
+    return (f'<br><input type="checkbox" class="pick" data-url="{_e(url)}" data-init="{1 if on else 0}"{" checked" if on else ""} '
+            f'aria-label="관심 공고: {_e(label)}" title="관심 공고">')
+
+
+def _picks_band(picks: list, today: date) -> str:
+    out = ['<section class="band picks" id="picks"><h2>관심 공고<span class="range">체크해 둔 공고 · 마감 가까운 순</span>'
+           f'<span class="n">{len(picks)}건</span></h2><div class="wrap"><table>'
+           '<thead><tr><th class="c-no">번호</th><th class="c-co">회사</th><th>포지션</th><th class="c-score">점수</th>'
+           '<th class="c-seal">판정</th><th class="c-due">마감</th><th class="c-due">고른 날</th></tr></thead><tbody>']
+    for n, p in enumerate(picks, 1):
+        due, due_cls, _ = ("—", "", False) if p["gone"] else _due(p["closes"], today)
+        if p["verdict"]:
+            stamp = _stamp(p["verdict"])
+        else:
+            stamp = f'<span class="state{"" if p["gone"] else " st-live"}">{_e(p["state"])}</span>'
+        score = f'{p["score"]:.1f}<small>/5</small>' if p["score"] is not None else "—"
+        prep = _prep_link(p) or ("" if p["gone"] else '<span class="prep-none">준비 전</span>')
+        out.append(f'<tr class="{"gone" if p["gone"] else ""}"><td class="c-no p-no">{n}{_pick_box(p["url"], True, p["company"] + " " + p["title"])}</td>'
+                   f'<td class="c-co p-co"><span class="co">{_e(p["company"])}</span></td>'
+                   f'<td class="c-title p-title"><span class="title"><a href="{_e(p["href"])}" target="_blank" rel="noopener">{_e(p["title"])}</a></span>{prep}</td>'
+                   f'<td class="c-score p-score"><span class="score">{score}</span></td>'
+                   f'<td class="c-seal p-seal" style="--i:{min(n - 1, 12)};--r:{-9 + (n * 37) % 9 - 4}deg">{stamp}</td>'
+                   f'<td class="c-due p-due"><span class="{due_cls}">{_e(due)}</span></td><td class="c-due p-day">{_e(p["picked"]) or "—"}</td></tr>')
+    out.append("</tbody></table></div></section>")
+    return "\n".join(out)
+
+
+PICK_BAR = ('<div class="pick-bar" id="pickbar" role="region" aria-label="관심 공고 변경" hidden>'
+            '<p><b>관심 공고 변경</b> <span id="pickn"></span> — 현황표는 파일이라 체크를 직접 저장하지 못합니다. '
+            '아래 명령을 터미널에서 실행하거나 에이전트에게 보내세요.</p><pre id="pickcmd"></pre>'
+            '<div class="acts"><button type="button" class="copy" id="pickcopy">명령 복사</button>'
+            '<button type="button" id="pickreset">체크 되돌리기</button><span id="pickmsg" aria-live="polite"></span></div></div>')
+
+
 def body(data: dict) -> str:
     today = date.fromisoformat(data["today"])
     rows, apps = data["rows"], data["apps"]
@@ -540,6 +689,8 @@ def body(data: dict) -> str:
         st["todo"] = st["result"] in TODO or st["checked"] < stale
     sites.sort(key=lambda st: (not st["todo"], RESULTS.index(st["result"]) if st["result"] in RESULTS else len(RESULTS)))
     todo_n = sum(1 for st in sites if st["todo"])
+    picks = data.get("picks") or []
+    picked_url = {K.url_key(p["url"]): p["url"] for p in picks}
     out = []
     out.append('<main class="sheet">')
     out.append('<header class="head"><div><h1>공고 현황</h1>'
@@ -555,6 +706,9 @@ def body(data: dict) -> str:
                      f'<span class="v">{len(by[k])}<small>건</small></span></a>')
     cells.append(f'<button type="button" id="soon" aria-pressed="false"><span class="k">마감 7일 이내<small>눌러서 이것만 보기</small></span>'
                  f'<span class="v">{soon_n}<small>건</small></span></button>')
+    if picks:
+        cells.append(f'<a href="#picks"><span class="k">관심 공고<small>준비 전 / 전체</small></span>'
+                     f'<span class="v">{sum(1 for p in picks if not p["gone"] and not p.get("prep"))}<small>/ {len(picks)}건</small></span></a>')
     cells.append(f'<a href="#apps"><span class="k">지원 기록<small>진행 중 / 전체</small></span>'
                  f'<span class="v">{len(live)}<small>/ {len(apps)}건</small></span></a>')
     if sites or leads:
@@ -562,6 +716,8 @@ def body(data: dict) -> str:
                      f'<span class="v">{todo_n}<small>/ {len(sites)}곳</small></span></a>')
     out.append('<nav class="ledger" aria-label="판정별 건수"><div class="lg-title" aria-hidden="true">판정</div>'
                '<div class="lg-cells">' + "".join(cells) + "</div></nav>")
+    if picks:
+        out.append(_picks_band(picks, today))
     out.append('<div class="query"><label for="q">조회</label>'
                '<input id="q" type="search" placeholder="회사, 포지션, 근거로 찾기" autocomplete="off">'
                '<span class="count" id="count" aria-live="polite"></span></div>')
@@ -579,11 +735,13 @@ def body(data: dict) -> str:
             due, due_cls, soon = _due(r["closes"], today)
             att_id = f"att-{i}"
             text = " ".join([r["company"], r["title"], r["reason"], r["location"]]).lower()
+            pu = next((picked_url[k] for u in [r["url"]] + [u for _, u in r.get("also") or []] if (k := K.url_key(u)) in picked_url), None)
             score = f'{r["score"]:.1f}<small>/5</small>' if r["score"] is not None else "—"
             opener = (f'<br><button type="button" class="open" aria-expanded="false" aria-controls="{att_id}">항목별 점수</button>'
                       if r["parts"] else "")
             out.append(f'<tr data-row data-att="{att_id}" data-soon="{1 if soon else 0}" data-text="{_e(text)}">'
-                       f'<td class="c-no">{n}{"<br><span class=new>신규</span>" if r["new"] else ""}</td>'
+                       f'<td class="c-no">{n}{_pick_box(pu or r["url"], bool(pu), r["company"] + " " + r["title"])}'
+                       f'{"<br><span class=new>신규</span>" if r["new"] else ""}</td>'
                        f'<td class="c-co"><span class="co">{_e(r["company"])}</span></td>'
                        f'<td class="c-title"><span class="title"><a href="{_e(r["url"])}" target="_blank" rel="noopener">{_e(r["title"])}</a></span>{_also_links(r)}{_prep_link(r)}</td>'
                        f'<td class="c-loc">{_e(r["location"])}</td>'
@@ -638,11 +796,13 @@ def body(data: dict) -> str:
                        f'<td class="reason m-memo">{_e(l["why"])}</td></tr>')
         out.append("</tbody></table></div></section>")
 
+    out.append(PICK_BAR)
     out.append('<p class="closing">위와 같이 대기 중인 공고 현황을 발급합니다. 끝.</p>')
     out.append('<footer class="foot"><div class="legend"><span class="seal" style="animation:none">지원<br>권장</span>4.0 이상'
                '<span class="stamp-blue">지원<br>고려</span>3.5 – 3.9<span class="stamp-grey">보류</span>3.0 – 3.4</div>'
                '<p>점수는 공고 줄마다 매긴 판정을 <code>scripts/score.py</code>가 계산한 값입니다. '
-               '마감이 7일 안에 오면 마감 칸에 D-일수를 칸 테두리로 표시합니다. 발급: <code>scripts/report_html.py</code></p></footer>')
+               '마감이 7일 안에 오면 마감 칸에 D-일수를 칸 테두리로 표시합니다. '
+               '번호 아래 체크 상자로 관심 공고를 고르면 <code>jobhunt pick</code> 명령이 나오고, 실행하면 다음 현황표 맨 위에 모입니다. 발급: <code>scripts/report_html.py</code></p></footer>')
     out.append("</main>")
     return "\n".join(out)
 
