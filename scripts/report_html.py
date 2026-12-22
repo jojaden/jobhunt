@@ -457,8 +457,11 @@ tr.att td { background: var(--cell-2); padding: var(--s-3) var(--s-4); }
 .manual .co a:hover { color: var(--blue); text-decoration-color: currentColor; }
 .todo { display: inline-block; padding: 0 .3em; border: 1px solid var(--ink); color: var(--ink); font-weight: 700; }
 
-/* 관심 공고: 체크는 먹색만 쓴다. 바뀐 체크는 아래 명령 띠가 jobhunt pick 명령으로 보여 준다 (정적 파일이라 직접 저장하지 못함) */
-.pick { width: 1rem; height: 1rem; margin: var(--s-1) 0 0; accent-color: var(--ink); cursor: pointer; }
+/* 관심 공고: 회사 이름을 누르면 그 줄이 청색 음영으로 바뀐다. 바뀐 고름은 아래 명령 띠가 jobhunt pick 명령으로 보여 준다 (정적 파일이라 직접 저장하지 못함) */
+.pick { padding: 0; border: 0; background: none; color: var(--ink); font-family: inherit; font-size: inherit; line-height: inherit;
+  text-align: left; cursor: pointer; text-decoration: underline dotted var(--rule-2); text-underline-offset: 4px; }
+.pick:hover { text-decoration-color: currentColor; }
+tr.on > td { background: var(--blue-soft); }
 .picks .st-live { color: var(--blue); font-weight: 600; }
 .picks .picked { display: block; margin-top: var(--s-1); color: var(--ink-2); font-size: .78rem; }
 .picks .gone .co, .picks .gone .title a { color: var(--ink-3); font-weight: 500; }
@@ -568,7 +571,7 @@ JS = r"""
   apply();
 })();
 (function () {
-  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.pick')), bar = document.getElementById('pickbar');
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('button.pick')), bar = document.getElementById('pickbar');
   if (!boxes.length || !bar) return;
   var KEY = 'jobhunt-picks', cmd = document.getElementById('pickcmd'), msg = document.getElementById('pickmsg'),
       n = document.getElementById('pickn'), init = {};
@@ -576,12 +579,18 @@ JS = r"""
   // Artifact 같은 샌드박스·file:// 에서는 저장소와 클립보드가 막혀 있을 수 있다
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
   function write(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* 저장 못 해도 이번 화면에서는 동작 */ } }
-  function set(u, v) { boxes.forEach(function (b) { if (b.getAttribute('data-url') === u) b.checked = v; }); }
+  function on(b) { return b.getAttribute('aria-pressed') === 'true'; }
+  function set(u, v) {
+    boxes.forEach(function (b) {
+      if (b.getAttribute('data-url') !== u) return;
+      b.setAttribute('aria-pressed', v ? 'true' : 'false'); b.closest('tr').classList.toggle('on', v);
+    });
+  }
   // 주소의 ? 와 & 를 셸이 해석하지 않게 작은따옴표로 감싼다
   function q(u) { return "'" + u.replace(/'/g, "'\\''") + "'"; }
   function render() {
     var now = {}, add = [], rm = [], keep = {};
-    boxes.forEach(function (b) { now[b.getAttribute('data-url')] = b.checked; });
+    boxes.forEach(function (b) { now[b.getAttribute('data-url')] = on(b); });
     Object.keys(now).forEach(function (u) { if (now[u] !== init[u]) { keep[u] = now[u]; (now[u] ? add : rm).push(u); } });
     write(keep);
     var lines = [];
@@ -594,9 +603,9 @@ JS = r"""
   }
   var saved = read();
   Object.keys(saved).forEach(function (u) { if (u in init) set(u, !!saved[u]); });
-  document.addEventListener('change', function (e) {
-    var b = e.target; if (!b.classList || !b.classList.contains('pick')) return;
-    set(b.getAttribute('data-url'), b.checked); render();
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button.pick'); if (!b) return;
+    set(b.getAttribute('data-url'), !on(b)); render();
   });
   document.getElementById('pickcopy').addEventListener('click', function () {
     function done(ok) { msg.textContent = ok ? '복사했습니다. 터미널에 붙이거나 에이전트에게 보내면 다음 현황표부터 반영됩니다.'
@@ -648,14 +657,14 @@ def _stamp(verdict: str) -> str:
     return '<span class="stamp-check">확인 필요</span>'
 
 
-def _pick_box(url: str, on: bool, label: str) -> str:
-    return (f'<br><input type="checkbox" class="pick" data-url="{_e(url)}" data-init="{1 if on else 0}"{" checked" if on else ""} '
-            f'aria-label="관심 공고: {_e(label)}" title="관심 공고">')
+def _pick_name(url: str, on: bool, company: str) -> str:
+    return (f'<button type="button" class="co pick" data-url="{_e(url)}" data-init="{1 if on else 0}" aria-pressed="{"true" if on else "false"}" '
+            f'title="눌러서 관심 공고로 고르기·빼기">{_e(company)}</button>')
 
 
 def _picks_band(picks: list, today: date) -> str:
     todo = sum(1 for p in picks if not p["gone"] and not p.get("prep"))
-    out = ['<section class="band picks" id="picks"><h2>관심 공고<span class="range">체크해 둔 공고 · 마감 가까운 순</span>'
+    out = ['<section class="band picks" id="picks"><h2>관심 공고<span class="range">골라 둔 공고 · 마감 가까운 순</span>'
            f'<span class="n">{len(picks)}건 · 준비 전 {todo}</span></h2><div class="wrap"><table>'
            '<thead><tr><th class="c-no">번호</th><th class="c-co">회사</th><th>포지션</th><th class="c-score">점수</th>'
            '<th class="c-seal">판정</th><th class="c-due">마감</th></tr></thead><tbody>']
@@ -668,8 +677,8 @@ def _picks_band(picks: list, today: date) -> str:
         score = f'{p["score"]:.1f}<small>/5</small>' if p["score"] is not None else "—"
         prep = _prep_link(p) or ("" if p["gone"] else '<span class="prep-none">준비 전</span>')
         day = f'<span class="picked">{_e(p["picked"][5:].replace("-", "."))} 고름</span>' if p["picked"] else ""
-        out.append(f'<tr class="{"gone" if p["gone"] else ""}"><td class="c-no p-no">{n}{_pick_box(p["url"], True, p["company"] + " " + p["title"])}</td>'
-                   f'<td class="c-co p-co"><span class="co">{_e(p["company"])}</span></td>'
+        out.append(f'<tr class="{"gone " if p["gone"] else ""}on"><td class="c-no p-no">{n}</td>'
+                   f'<td class="c-co p-co">{_pick_name(p["url"], True, p["company"])}</td>'
                    f'<td class="c-title p-title"><span class="title"><a href="{_e(p["href"])}" target="_blank" rel="noopener">{_e(p["title"])}</a></span>{prep}</td>'
                    f'<td class="c-score p-score"><span class="score">{score}</span></td>'
                    f'<td class="c-seal p-seal" style="--i:{min(n - 1, 12)};--r:{-9 + (n * 37) % 9 - 4}deg">{stamp}</td>'
@@ -679,19 +688,23 @@ def _picks_band(picks: list, today: date) -> str:
 
 
 PICK_BAR = ('<div class="pick-bar" id="pickbar" role="region" aria-label="관심 공고 변경" hidden>'
-            '<p><b>관심 공고 변경</b> <span id="pickn"></span> — 현황표는 파일이라 체크를 직접 저장하지 못합니다. '
+            '<p><b>관심 공고 변경</b> <span id="pickn"></span> — 현황표는 파일이라 고른 것을 직접 저장하지 못합니다. '
             '아래 명령을 터미널에서 실행하거나 에이전트에게 보내세요.</p><pre id="pickcmd"></pre>'
             '<div class="acts"><button type="button" class="copy" id="pickcopy">명령 복사</button>'
-            '<button type="button" id="pickreset">체크 되돌리기</button><span id="pickmsg" aria-live="polite"></span></div></div>')
+            '<button type="button" id="pickreset">고른 것 되돌리기</button><span id="pickmsg" aria-live="polite"></span></div></div>')
 
 
 def body(data: dict) -> str:
     today = date.fromisoformat(data["today"])
     rows, apps = data["rows"], data["apps"]
-    by = {k: [r for r in rows if r["verdict"] == v] for k, v, _ in BANDS}
+    picks = data.get("picks") or []
+    picked_keys = {K.url_key(p["url"]) for p in picks}
+    # 관심 공고 띠로 올라간 공고는 판정 구간에 다시 싣지 않는다 (같은 공고의 다른 사이트 주소로 고른 경우 포함)
+    listed = [r for r in rows if not picked_keys & {K.url_key(u) for u in [r["url"]] + [u for _, u in r.get("also") or []]}]
+    by = {k: [r for r in listed if r["verdict"] == v] for k, v, _ in BANDS}
     for k in by:
         by[k].sort(key=lambda r: -(r["score"] or 0))
-    soon_n = sum(1 for r in rows if _due(r["closes"], today)[2])
+    soon_n = sum(1 for r in listed if _due(r["closes"], today)[2])
     new_n = sum(1 for r in rows if r["new"])
     live = [a for a in apps if a["state"] != "불합격"]
     sites, leads = data.get("sites") or [], data.get("leads") or []
@@ -700,8 +713,6 @@ def body(data: dict) -> str:
         st["todo"] = st["result"] in TODO or st["checked"] < stale
     sites.sort(key=lambda st: (not st["todo"], RESULTS.index(st["result"]) if st["result"] in RESULTS else len(RESULTS)))
     todo_n = sum(1 for st in sites if st["todo"])
-    picks = data.get("picks") or []
-    picked_url = {K.url_key(p["url"]): p["url"] for p in picks}
     out = []
     out.append('<main class="sheet">')
     out.append('<header class="head"><div><h1>공고 현황</h1>'
@@ -743,14 +754,12 @@ def body(data: dict) -> str:
             due, due_cls, soon = _due(r["closes"], today)
             att_id = f"att-{i}"
             text = " ".join([r["company"], r["title"], r["reason"], r["location"]]).lower()
-            pu = next((picked_url[k] for u in [r["url"]] + [u for _, u in r.get("also") or []] if (k := K.url_key(u)) in picked_url), None)
             score = f'{r["score"]:.1f}<small>/5</small>' if r["score"] is not None else "—"
             opener = (f'<br><button type="button" class="open" aria-expanded="false" aria-controls="{att_id}">항목별 점수</button>'
                       if r["parts"] else "")
             out.append(f'<tr data-row data-att="{att_id}" data-soon="{1 if soon else 0}" data-text="{_e(text)}">'
-                       f'<td class="c-no">{n}{_pick_box(pu or r["url"], bool(pu), r["company"] + " " + r["title"])}'
-                       f'{"<br><span class=new>신규</span>" if r["new"] else ""}</td>'
-                       f'<td class="c-co"><span class="co">{_e(r["company"])}</span></td>'
+                       f'<td class="c-no">{n}{"<br><span class=new>신규</span>" if r["new"] else ""}</td>'
+                       f'<td class="c-co">{_pick_name(r["url"], False, r["company"])}</td>'
                        f'<td class="c-title"><span class="title"><a href="{_e(r["url"])}" target="_blank" rel="noopener">{_e(r["title"])}</a></span>{_also_links(r)}{_prep_link(r)}</td>'
                        f'<td class="c-loc">{_e(r["location"])}</td>'
                        f'<td class="c-score"><span class="score">{score}</span>{opener}</td>'
@@ -810,14 +819,14 @@ def body(data: dict) -> str:
                '<span class="stamp-blue">지원<br>고려</span>3.5 – 3.9<span class="stamp-grey">보류</span>3.0 – 3.4</div>'
                '<p>점수는 공고 줄마다 매긴 판정을 <code>scripts/score.py</code>가 계산한 값입니다. '
                '마감이 7일 안에 오면 마감 칸에 D-일수를 칸 테두리로 표시합니다. '
-               '번호 아래 체크 상자로 관심 공고를 고르면 <code>jobhunt pick</code> 명령이 나오고, 실행하면 다음 현황표 맨 위에 모입니다. 발급: <code>scripts/report_html.py</code></p></footer>')
+               '회사 이름을 눌러 관심 공고를 고르면(줄이 청색으로 바뀜) <code>jobhunt pick</code> 명령이 나오고, 실행하면 다음 현황표 맨 위에 모입니다. 발급: <code>scripts/report_html.py</code></p></footer>')
     out.append("</main>")
     return "\n".join(out)
 
 
 # 페이지를 올려 주는 곳(Claude Artifact)이 검색에 쓰는 설명. 누구나 읽으므로 개인 자료는 넣지 않는다
 SEARCH = ("공고 현황표: 대기 중인 채용 공고를 판정 구간(지원 권장·지원 고려·보류·확인 필요)별 괘선 대장으로 보여 주는 등본 서식 문서. "
-          "줄마다 점수와 판정 도장, 마감 D-일수, 항목별 점수 붙임이 있고, 체크 상자로 관심 공고를 골라 jobhunt pick 명령을 복사한다. "
+          "줄마다 점수와 판정 도장, 마감 D-일수, 항목별 점수 붙임이 있고, 회사 이름을 눌러 관심 공고를 골라 jobhunt pick 명령을 복사한다. "
           "구직 공고 목록, 지원 현황표, 채용 대시보드.")
 FONT = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&amp;display=swap">'
 

@@ -117,7 +117,7 @@ The report is one self-contained HTML file so any agent (Claude Code, Codex, Gro
 - Any other host: open `data/search/reports/postings.html` in the user's browser (`open` on macOS) or give the path.
 - Text-only fallback: `jobhunt tracker report --alive` prints the same rows as a Markdown table.
 
-Each posting row has a checkbox for the user's watch list (관심 공고). The page is a static file, so a changed checkbox only produces a `jobhunt pick …` line for the user to run or paste to the agent; run a pasted line as is (`pick` row above), then regenerate the report. Picked postings sit in their own band at the top, including ones that have since closed.
+Clicking a company name on a posting row toggles it in the user's watch list (관심 공고) and tints the row. The page is a static file, so a changed pick only produces a `jobhunt pick …` line for the user to run or paste to the agent; run a pasted line as is (`pick` row above), then regenerate the report. Picked postings sit in their own band at the top, including ones that have since closed.
 
 Do not hand-write report HTML or restyle it per session; change `scripts/report_html.py` and `DESIGN.md` together when the design changes.
 

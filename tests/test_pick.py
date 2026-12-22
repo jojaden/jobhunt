@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""pick: 관심 공고 넣기·빼기, 현황표에서 대기 줄·같은 공고·마감된 공고와 잇기, 체크 상자 상태."""
+"""pick: 관심 공고 넣기·빼기, 현황표에서 대기 줄·같은 공고·마감된 공고와 잇기, 회사 이름 버튼 상태."""
 import contextlib
 import io
 import os
@@ -70,11 +70,13 @@ class Pick(unittest.TestCase):
         self.assertEqual(data["picks"][-1]["company"], "바사아")
         html = report_html.body(data)
         self.assertIn('id="picks"', html)
-        self.assertIn('data-url="https://example.com/jobs/1?gh_jid=7&amp;x=1" data-init="1" checked', html)
+        self.assertIn('data-url="https://example.com/jobs/1?gh_jid=7&amp;x=1" data-init="1" aria-pressed="true"', html)
+        # 관심 공고로 올라간 공고는 아래 판정 구간에서 빠진다
+        self.assertEqual(html.count('data-url="https://example.com/jobs/1?gh_jid=7&amp;x=1"'), 1)
         self.assertIn('data-url="https://www.linkedin.com/jobs/view/server-at-ganadalab-4100000001" data-init="0"', html)
 
     def test_merged_row(self):
-        # 고른 주소가 다른 사이트의 같은 공고로 합쳐져도(also) 그 줄에 체크가 남는다
+        # 고른 주소가 다른 사이트의 같은 공고로 합쳐져도(also) 그 줄에 고름이 남는다
         rows = [dict(url="https://example.com/jobs/1", company="다라마", title="백엔드", verdict="지원 권장", score=4.0, closes="",
                      also=[("원티드", "https://example.com/jobs/9")])]
         picks = [pick.Pick(url="https://example.com/jobs/9", company="다라마", title="백엔드", picked="2026-12-20")]
