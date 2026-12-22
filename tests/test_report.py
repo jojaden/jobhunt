@@ -78,6 +78,11 @@ class Prep(unittest.TestCase):
             [path] = prep_page.write_pages([d], tmp, back="postings.html")
             self.assertEqual(os.path.basename(path), prep_page.slug(d["posting"]["url"]) + ".html")
             page = open(path, encoding="utf-8").read()
+            # 준비 자료가 없어지거나 주소가 바뀐 옛 쪽은 다음에 쓸 때 지운다. 생성기 이름 형식이 아닌 파일은 둔다
+            for name in ("0123456789.html", "note.html"):
+                open(os.path.join(tmp, "prep", name), "w").close()
+            prep_page.write_pages([d], tmp, back="postings.html")
+            self.assertEqual(sorted(os.listdir(os.path.join(tmp, "prep"))), sorted([os.path.basename(path), "note.html"]))
         self.assertTrue(page.startswith("<!doctype html>"))
         self.assertIn('href="../postings.html"', page)
         self.assertNotIn("<script>같은", page)          # 글은 모두 이스케이프

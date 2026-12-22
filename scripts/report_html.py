@@ -374,7 +374,9 @@ a:hover { text-decoration-thickness: 2px; }
   font: 800 1.25rem/1.3 var(--f-title); letter-spacing: .04em; }
 .band h2 .range { font: 400 .85rem var(--f-body); color: var(--ink-2); letter-spacing: 0; }
 .band h2 .n { font: 500 .9rem var(--f-num); color: var(--ink-2); }
-.wrap { border: 1px solid var(--rule); }
+/* 괘선 틀은 감싸개가 아니라 표에 둔다: 칸 여백이 곧 틀 안쪽 여백이 되게.
+   separate 라야 마지막 줄의 가는 괘선이 틀(먹색)을 덮지 않는다 (collapse 에서는 칸 테두리가 표 테두리를 이긴다) */
+.wrap > table { border: 1px solid var(--rule); border-collapse: separate; border-spacing: 0; }
 table { border-collapse: collapse; width: 100%; }
 th, td { border-bottom: 1px solid var(--rule-2); border-right: 1px solid var(--rule-2); padding: var(--s-2) var(--s-3);
   text-align: left; vertical-align: top; }
