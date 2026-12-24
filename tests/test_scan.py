@@ -91,6 +91,21 @@ class Add(unittest.TestCase):
         self.assertEqual([(r["url"], r["status"]) for r in K.read_history()],
                          [("https://h.example/2", "skipped_title"), ("https://h.example/1", "added")])
 
+    def test_retitled_without_tags(self):
+        """태그가 섞인 제목으로 걸러진 점핏 공고는 태그 없는 제목이 필터를 통과하면 다시 받는다 (#99)."""
+        with open(K.P["sources"], "w", encoding="utf-8") as f:
+            f.write("title_filter: {positive: [백엔드 개발]}\n")
+        K.append_history([dict(url="https://h.example/3", company="타파하", title="<span>백엔드</span> 개발자", status="skipped_title")])
+        mod = SimpleNamespace(__name__="fake", detail=lambda j: "",
+                              collect=lambda cfg: [K.Job("fake", "3", "https://h.example/3", "타파하", "백엔드 개발자", location="서울")])
+        saved, scan.plan = scan.plan, lambda sources, only: ([("가짜", mod, {})], [])
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                scan.main(["--no-detail"])
+        finally:
+            scan.plan = saved
+        self.assertEqual([(r["title"], r["status"]) for r in K.read_history()], [("백엔드 개발자", "added")])
+
     def test_recheck_closed_copy(self):
         """같은 공고의 다른 사이트 사본이 마감 확인으로 갔으면, 그 중복으로 거른 공고를 다시 받게 지운다."""
         K.append_history([dict(url="https://l.example/1", company="타파하", title="백엔드", status="added"),

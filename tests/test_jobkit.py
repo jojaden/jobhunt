@@ -86,6 +86,7 @@ class Companies(unittest.TestCase):
         self.assertFalse(K.dup_keys("(주)가나소프트", "백엔드 개발자 채용") & K.dup_keys("다라테크(주)", "백엔드 개발자 채용"))
         self.assertFalse(K.dup_keys("가나소프트(유)", "백엔드 개발자") & K.dup_keys("(유)다라테크", "백엔드 개발자"))
         self.assertTrue(K.dup_keys("(주)가나소프트", "백엔드 개발(3년 이상)") & K.dup_keys("가나소프트", "백엔드 개발자(3년 이상)"))
+        self.assertEqual(K.dup_keys("가나소프트", "<span>백엔드</span> 개발자"), K.dup_keys("가나소프트", "백엔드 개발자"))   # #99
 
     def test_near_dup(self):
         near = lambda a, b: K.near_dup(K.near_key(*a), K.near_key(*b))  # noqa: E731
