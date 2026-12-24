@@ -284,13 +284,17 @@ def document(d: Dict[str, Any], back: str = "../postings.html") -> str:
 
 
 def write_pages(preps: List[Dict[str, Any]], folder: str, back: str, sub: str = "prep") -> List[str]:
-    """준비 자료마다 folder/<sub>/<열쇠>.html 을 쓴다. back 은 현황표 파일 이름(같은 폴더, 비우면 그 폴더 자체). 쓴 파일 경로 목록."""
+    """준비 자료마다 folder/<sub>/<열쇠>.html 을 쓴다. back 은 현황표 파일 이름(같은 폴더, 비우면 그 폴더 자체). 쓴 파일 경로 목록.
+    이번에 쓰지 않은 <열쇠>.html 은 지운다: 공고 주소가 바뀌거나 준비 자료를 지우면 옛 쪽이 연결 없이 남는다."""
     out = []
     os.makedirs(os.path.join(folder, sub), exist_ok=True)
     for d in preps:
         path = os.path.join(folder, sub, slug(d["posting"]["url"]) + ".html")
         K.write_text(path, document(d, "../" + back))
         out.append(path)
+    for old in glob.glob(os.path.join(folder, sub, "[0-9a-f]" * 10 + ".html")):
+        if old not in out:
+            os.remove(old)
     return out
 
 

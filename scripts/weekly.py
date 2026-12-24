@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""주간 스캔의 LLM 없는 부분: 수집 → 마감 확인 → 통합 보고표.
+"""주간 스캔의 LLM 없는 부분: 수집 → 마감 확인 → 관심 공고 → 통합 보고표.
 1차 선별(brief.md 기준)과 평가는 AI 에이전트가 이어서 한다 (modes/scan.md 4단계부터).
 
   jobhunt weekly [--since YYYY-MM-DD]      (기본: 7일 전. 저장소에서는 bash scripts/weekly.sh 와 같다)
@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import alive  # noqa: E402
 import jobkit as K  # noqa: E402
+import pick  # noqa: E402
 import scan  # noqa: E402
 import tracker  # noqa: E402
 
@@ -45,6 +46,8 @@ def main(argv=None):
         _run(scan.main, [])
         print()
         _run(alive.main, ["--write"])
+        print()
+        _run(pick.main, [])          # 마감 확인 다음이라 내려간 관심 공고가 여기서 보인다
         print("```\n")
         _run(tracker.main, ["report", "--since", a.since])
         print()

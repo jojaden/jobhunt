@@ -160,18 +160,19 @@ class Weekly(unittest.TestCase):
             calls.append(("scan", argv))
             sys.exit("data/search/sources.yaml 이 없습니다.")
 
-        saved = weekly.scan.main, weekly.alive.main, weekly.tracker.main
+        saved = weekly.scan.main, weekly.alive.main, weekly.tracker.main, weekly.pick.main
         weekly.scan.main = stop
         weekly.alive.main = lambda argv: (calls.append(("alive", argv)), print("── 마감 확인"))
         weekly.tracker.main = lambda argv: (calls.append(("tracker", argv)), print("## 공고 현황"))
+        weekly.pick.main = lambda argv: (calls.append(("pick", argv)), print("── 관심 공고"))
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(weekly.main(["--since", "2026-10-01"]), 0)
         finally:
-            weekly.scan.main, weekly.alive.main, weekly.tracker.main = saved
-        self.assertEqual(calls, [("scan", []), ("alive", ["--write"]), ("tracker", ["report", "--since", "2026-10-01"])])
+            weekly.scan.main, weekly.alive.main, weekly.tracker.main, weekly.pick.main = saved
+        self.assertEqual(calls, [("scan", []), ("alive", ["--write"]), ("pick", []), ("tracker", ["report", "--since", "2026-10-01"])])
         text = K.read_text(os.path.join(K.P["reports"], f"{K.TODAY}.md"))
-        for s in ("sources.yaml 이 없습니다", "── 마감 확인", "## 공고 현황"):
+        for s in ("sources.yaml 이 없습니다", "── 마감 확인", "── 관심 공고", "## 공고 현황"):
             self.assertIn(s, text)
 
 

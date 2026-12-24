@@ -3,7 +3,7 @@
 """공고 현황표를 HTML 한 파일로 만든다 (디자인: .impeccable/surfaces/scripts-report-html-py.md, DESIGN.md).
 
   python3 scripts/report_html.py                      # data/search/reports/postings.html
-  python3 scripts/report_html.py --fragment <경로>     # 문서 뼈대(<html>·<head>·<body>) 없는 판 — HTML 페이지를 올려 주는 곳(예: Claude Artifact)에 올릴 때
+  python3 scripts/report_html.py --fragment <경로>     # 올리는 판 — HTML 페이지를 올려 주는 곳(예: Claude Artifact)에 올릴 때. 준비 쪽은 그 폴더의 prep-publish/
   python3 scripts/report_html.py --demo -o <경로>      # 가상 회사로 채운 견본 (디자인 확인·문서용, 개인 자료 없음)
 
 어느 AI 에이전트·브라우저에서도 열리도록 표준 라이브러리만 쓰고, 외부 자원은 제목 글꼴(Google Fonts) 하나뿐이다
@@ -19,9 +19,11 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import jobkit as K  # noqa: E402
+import pick  # noqa: E402
 
 BANDS = [("권장", "지원 권장", "4.0 이상"), ("고려", "지원 고려", "3.5 – 3.9"), ("보류", "보류", "3.0 – 3.4"), ("확인", "확인 필요", "본문을 못 받음")]
-APPLIED = ("지원함", "서류합격", "면접", "합격", "불합격")
+APPLIED = ("지원함", "서류합격", "면접", "최종합격", "입사", "불합격")
+ENDED = ("최종합격", "입사", "불합격", "포기", "제외")      # 더 준비할 것이 없는 지원 상태 (jobkit.STATES)
 PART_NAMES = [("work", "업무"), ("required", "필수"), ("preferred", "우대"), ("direction", "방향")]
 # 직접 확인 결과 (data/search/manual-checks.yaml result). 앞의 넷은 다시 손봐야 하는 상태라 먼저 보인다.
 RESULTS = ["못 봄", "주소 깨짐", "일부만 확인", "확인 기록 없음", "새 공고", "대기함에 있음", "맞는 공고 없음"]
@@ -78,14 +80,51 @@ def collect(today: date, since: str) -> dict:
             score=total, verdict=next(v for lim, v, _ in S.VERDICTS if total >= lim) if total is not None else "확인 필요",
             reason=f"평가함 ({a['date']} 평가, 이력서 PDF {a['pdf']}) — 아직 지원 전", parts={}, bonus=0, caps=[], band="",
             closes="", seen=a["date"], new=False, judgment=""))
-    apps = []
+    tracked = []
     for a in K.read_tracker():
-        if a["state"] not in APPLIED:
+        if a["state"] == "평가함":
             continue
-        apps.append(dict(no=a["num"], date=a["date"], company=a["company"], role=a["role"], state=a["state"],
+        tracked.append(dict(no=a["num"], date=a["date"], company=a["company"], role=a["role"], state=a["state"],
                          memo=re.sub(r"\s+", " ", a["memo"]), url=_tracker_url(a, pipe)))
+    apps = [a for a in tracked if a["state"] in APPLIED]
     sites, leads = _manual(pipe)
-    return dict(rows=merge_same(rows), apps=apps, sites=sites, leads=leads, today=today.isoformat(), since=since)
+    rows = merge_same(rows)
+    return dict(rows=rows, apps=apps, sites=sites, leads=leads, today=today.isoformat(), since=since,
+                picks=picked(rows, tracked, pick.load(), K.read_pipeline(pipe), today))
+
+
+def picked(rows: list, apps: list, picks: list, pipe: list, today: date) -> list:
+    """관심 공고(pick.py)마다 지금 모습: 지원 기록 → 대기 줄(같은 공고의 다른 사이트 주소 포함) → 대기함의 다른 장 순으로 찾는다.
+    대기에서 빠진 공고(마감 확인·제외)도 사라지지 않고 gone 으로 남는다. 마감 가까운 순, 빠진 공고는 끝."""
+    out = []
+    for p in picks:
+        k = K.url_key(p["url"])
+        row = next((r for r in rows if k in {K.url_key(u) for u in [r["url"]] + [u for _, u in r.get("also") or []]}), None)
+        app = next((a for a in apps if a.get("url") and K.url_key(a["url"]) == k), None)
+        line = next((x for x in pipe if x.url and K.url_key(x.url) == k), None)
+        d = dict(url=p["url"], href=p["url"], company=p["company"], title=p["title"], picked=p["picked"],
+                 state="대기함에 없음", verdict="", score=None, closes="", gone=True, also=[])
+        if app:
+            d.update(company=app["company"], title=app["role"], state=app["state"], gone=app["state"] in ENDED)
+        elif row:
+            d.update(company=row["company"], title=row["title"], state=row["verdict"], verdict=row["verdict"], score=row["score"],
+                     closes=row["closes"], href=row["url"], gone=False, also=[("", row["url"])] + list(row.get("also") or []))
+        elif line:
+            sec = line.section.removeprefix("## ")
+            if sec == "대기" and line.mark != " ":       # 대기 장의 [-] 는 지원함, [x] 는 제외 (jobkit.PipelineRow)
+                sec = "지원 완료" if line.mark == "-" else "제외"
+            for head, state, gone in (("새로 수집", "선별 전", False), ("대기", "대기", False), ("마감", "마감 확인", True),
+                                      ("제외", "제외", True), ("지원 완료", "지원함", False)):
+                if sec.startswith(head):
+                    d.update(state=state, gone=gone)
+                    break
+            else:
+                d.update(state=sec.split(" (")[0])
+        d["soon"] = not d["gone"] and _due(d["closes"], today)[2]
+        out.append(d)
+    dated = lambda c: c if re.match(r"\d{4}-", c) else "9"  # noqa: E731
+    out.sort(key=lambda d: (d["gone"], dated(d["closes"]), -(d["score"] or 0)))
+    return out
 
 
 SITE_NAMES = {"wanted.co.kr": "원티드", "jumpit.saramin.co.kr": "점핏", "saramin.co.kr": "사람인", "kr.linkedin.com": "링크드인",
@@ -219,17 +258,22 @@ def demo(today: date) -> dict:
              dict(name="세모뱅크", url="https://example.com/jobs", how="firecrawl-markdown", result="대기함에 있음", checked=d(0),
                   memo="서버 개발자 1건 — 이미 대기함"),
              dict(name="네모소프트", url="https://example.com/jobs", how="html", result="맞는 공고 없음", checked=d(-9), memo="")]
+    picks = [pick.Pick(url=str(rows[i]["url"]), company=str(rows[i]["company"]), title=str(rows[i]["title"]), picked=d(-n))
+             for i, n in ((0, 2), (3, 6))]
+    picks.append(pick.Pick(url="https://example.com/jobs/closed", company="모모핀테크", title="Backend Engineer (송금)", picked=d(-12)))
+    gone = K.PipelineRow(f"## 마감 확인 ({d(-1)})", "-", picks[2]["url"], [picks[2]["url"], "모모핀테크", "Backend Engineer (송금)"], "")
     leads = [dict(company="하나게임즈", title="게임 서버 프로그래머", url="", where=f"직접 확인 {d(0)}", why="공고 주소나 본문을 못 얻음"),
              dict(company="별빛커머스", title="백엔드 개발자", url="https://example.com/jobs/9", where=f"saramin · {d(0)}",
                   why="선별 전 — 본문을 아직 판정하지 않음")]
-    return dict(rows=rows, apps=apps, sites=sites, leads=leads, today=today.isoformat(), since=today.isoformat(), demo=True)
+    return dict(rows=rows, apps=apps, sites=sites, leads=leads, today=today.isoformat(), since=today.isoformat(), demo=True,
+                picks=picked(rows, apps, picks, [gone], today))
 
 
 def attach(data: dict, preps) -> None:
     """준비 자료(modes/prep.md)가 있는 공고 줄과 지원 기록에 그 쪽 링크를 단다. 주소는 url_key 로 맞춘다."""
     import prep_page
     by = {K.url_key(d["posting"]["url"]): d for d in preps}
-    for r in data["rows"] + data["apps"]:
+    for r in data["rows"] + data["apps"] + data.get("picks", []):
         d = next((by[k] for u in [r.get("url") or ""] + [u for _, u in r.get("also") or []] if (k := K.url_key(u)) in by), None)
         r["prep"] = dict(href=f'prep/{prep_page.slug(d["posting"]["url"])}.html', left=prep_page.remaining(d),
                          total=len(d.get("prepare") or [])) if d else None
@@ -317,6 +361,12 @@ a:hover { text-decoration-thickness: 2px; }
 .lg-cells a:hover .k, .lg-cells button:hover .k { background: var(--blue-soft); }
 .lg-cells button[aria-pressed="true"] .k { background: var(--ink); color: var(--paper); }
 .lg-cells button[aria-pressed="true"] .k small { color: var(--paper); }
+/* 넓은 화면에서는 한 줄: 칸이 늘어도 둘째 줄에 빈 결재 칸이 생기지 않게 */
+@media (min-width: 721px) {
+  .lg-cells { grid-template-columns: none; grid-template-rows: auto 1fr; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .lg-cells a, .lg-cells button { grid-row: span 2; grid-template-rows: subgrid; }   /* 칸마다 머리 높이를 맞춘다 */
+  .lg-cells .k small { text-wrap: balance; word-break: keep-all; }
+}
 
 /* 조회란 */
 .query { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-5); align-items: center; margin-top: var(--s-5); }
@@ -332,7 +382,9 @@ a:hover { text-decoration-thickness: 2px; }
   font: 800 1.25rem/1.3 var(--f-title); letter-spacing: .04em; }
 .band h2 .range { font: 400 .85rem var(--f-body); color: var(--ink-2); letter-spacing: 0; }
 .band h2 .n { font: 500 .9rem var(--f-num); color: var(--ink-2); }
-.wrap { border: 1px solid var(--rule); }
+/* 괘선 틀은 감싸개가 아니라 표에 둔다: 칸 여백이 곧 틀 안쪽 여백이 되게.
+   separate 라야 마지막 줄의 가는 괘선이 틀(먹색)을 덮지 않는다 (collapse 에서는 칸 테두리가 표 테두리를 이긴다) */
+.wrap > table { border: 1px solid var(--rule); border-collapse: separate; border-spacing: 0; }
 table { border-collapse: collapse; width: 100%; }
 th, td { border-bottom: 1px solid var(--rule-2); border-right: 1px solid var(--rule-2); padding: var(--s-2) var(--s-3);
   text-align: left; vertical-align: top; }
@@ -407,6 +459,29 @@ tr.att td { background: var(--cell-2); padding: var(--s-3) var(--s-4); }
 .manual .co a:hover { color: var(--blue); text-decoration-color: currentColor; }
 .todo { display: inline-block; padding: 0 .3em; border: 1px solid var(--ink); color: var(--ink); font-weight: 700; }
 
+/* 관심 공고: 회사 이름을 누르면 그 줄이 청색 음영으로 바뀐다. 바뀐 고름은 아래 명령 띠가 jobhunt pick 명령으로 보여 준다 (정적 파일이라 직접 저장하지 못함) */
+.pick { padding: 0; border: 0; background: none; color: var(--ink); font-family: inherit; font-size: inherit; line-height: inherit;
+  text-align: left; cursor: pointer; text-decoration: underline dotted var(--rule-2); text-underline-offset: 4px; }
+.pick:hover { text-decoration-color: currentColor; }
+tr.on > td { background: var(--blue-soft); }
+.picks .st-live { color: var(--blue); font-weight: 600; }
+.picks .picked { display: block; margin-top: var(--s-1); color: var(--ink-2); font-size: .78rem; }
+.picks .gone .co, .picks .gone .title a { color: var(--ink-3); font-weight: 500; }
+.picks .gone .state { color: var(--ink-3); text-decoration: line-through; }
+.prep-none { display: inline-block; margin-top: var(--s-1); padding: 1px .45em; border: 1px dashed var(--ink-3); color: var(--ink-2);
+  font-size: .78rem; }
+.pick-bar { position: sticky; bottom: 0; z-index: 2; display: grid; gap: var(--s-2); margin-top: var(--s-5); padding: var(--s-3) var(--s-4);
+  background: var(--paper); border: 1px solid var(--rule); border-top: 3px double var(--rule); }
+.pick-bar p { margin: 0; font-size: .88rem; color: var(--ink-2); }
+.pick-bar b { color: var(--ink); }
+.pick-bar pre { margin: 0; padding: var(--s-2) var(--s-3); background: var(--cell-2); border: 1px solid var(--rule-2);
+  font: .82rem/1.5 var(--f-code); white-space: pre-wrap; word-break: break-all; user-select: all; }
+.pick-bar .acts { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; font-size: .85rem; color: var(--ink-2); }
+.pick-bar button { font: 600 .85rem var(--f-body); padding: var(--s-1) var(--s-3); border: 1px solid var(--ink); background: var(--paper);
+  color: var(--ink); cursor: pointer; }
+.pick-bar button:hover { background: var(--cell); }
+.pick-bar button.copy { background: var(--ink); color: var(--paper); }
+
 .empty { margin-top: var(--s-5); padding: var(--s-5); border: 1px dashed var(--rule-2); color: var(--ink-2); text-align: center; }
 .foot { margin-top: var(--s-6); padding-top: var(--s-4); border-top: 3px double var(--rule); display: flex; flex-wrap: wrap;
   gap: var(--s-3) var(--s-6); font-size: .8rem; color: var(--ink-2); }
@@ -444,6 +519,14 @@ tr.att td { background: var(--cell-2); padding: var(--s-3) var(--s-4); }
   .apps tr > td { border: 0; padding: 0; width: auto; }
   .apps .a-no { grid-area: no; } .apps .a-co { grid-area: co; } .apps .st { grid-area: st; }
   .apps .a-role { grid-area: role; } .apps .a-date { grid-area: date; font-size: .85rem; } .apps .a-memo { grid-area: memo; font-size: .88rem; }
+  .picks thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .picks table, .picks tbody { display: block; }
+  .picks tr { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+    grid-template-areas: "no co score seal" "no title title seal" "no due due due"; gap: var(--s-1) var(--s-3);
+    padding: var(--s-3); border-bottom: 1px solid var(--rule-2); }
+  .picks tr > td { border: 0; padding: 0; width: auto; }
+  .picks .p-no { grid-area: no; } .picks .p-co { grid-area: co; } .picks .p-title { grid-area: title; } .picks .p-score { grid-area: score; }
+  .picks .p-seal { grid-area: seal; } .picks .p-due { grid-area: due; }
   .manual thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .manual table, .manual tbody { display: block; }
   .manual tr { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto;
@@ -489,6 +572,59 @@ JS = r"""
   });
   apply();
 })();
+(function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('button.pick')), bar = document.getElementById('pickbar');
+  if (!boxes.length || !bar) return;
+  var KEY = 'jobhunt-picks', cmd = document.getElementById('pickcmd'), msg = document.getElementById('pickmsg'),
+      n = document.getElementById('pickn'), init = {}, url = {};
+  // 고른 상태는 data-key(jobkit.url_key)로 잇고, 명령에는 수집한 주소를 쓴다: LinkedIn 은 같은 공고의 주소 조각을 바꾼다
+  function key(b) { return b.getAttribute('data-key'); }
+  boxes.forEach(function (b) { init[key(b)] = b.getAttribute('data-init') === '1'; url[key(b)] = b.getAttribute('data-url'); });
+  // Artifact 같은 샌드박스·file:// 에서는 저장소와 클립보드가 막혀 있을 수 있다
+  function read() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function write(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* 저장 못 해도 이번 화면에서는 동작 */ } }
+  function on(b) { return b.getAttribute('aria-pressed') === 'true'; }
+  function set(k, v) {
+    boxes.forEach(function (b) {
+      if (key(b) !== k) return;
+      b.setAttribute('aria-pressed', v ? 'true' : 'false'); b.closest('tr').classList.toggle('on', v);
+    });
+  }
+  // 주소의 ? 와 & 를 셸이 해석하지 않게 작은따옴표로 감싼다
+  function q(u) { return "'" + u.replace(/'/g, "'\\''") + "'"; }
+  function render() {
+    var now = {}, add = [], rm = [], keep = {};
+    boxes.forEach(function (b) { now[key(b)] = on(b); });
+    Object.keys(now).forEach(function (k) { if (now[k] !== init[k]) { keep[k] = now[k]; (now[k] ? add : rm).push(url[k]); } });
+    write(keep);
+    var lines = [];
+    if (add.length) lines.push('jobhunt pick ' + add.map(q).join(' '));
+    if (rm.length) lines.push('jobhunt pick --remove ' + rm.map(q).join(' '));
+    cmd.textContent = lines.join('\n');
+    n.textContent = [add.length ? '넣을 공고 ' + add.length + '건' : '', rm.length ? '뺄 공고 ' + rm.length + '건' : ''].filter(Boolean).join(' · ');
+    bar.hidden = !lines.length;
+    msg.textContent = '';
+  }
+  var saved = read();
+  Object.keys(saved).forEach(function (k) { if (k in init) set(k, !!saved[k]); });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button.pick'); if (!b) return;
+    set(key(b), !on(b)); render();
+  });
+  document.getElementById('pickcopy').addEventListener('click', function () {
+    function done(ok) { msg.textContent = ok ? '복사했습니다. 터미널에 붙이거나 에이전트에게 보내면 다음 현황표부터 반영됩니다.'
+                                             : '복사하지 못했습니다. 위 명령을 직접 선택해 복사하세요.'; }
+    function fallback() {
+      try { var r = document.createRange(), s = window.getSelection(); r.selectNodeContents(cmd); s.removeAllRanges(); s.addRange(r);
+            done(document.execCommand('copy')); } catch (e) { done(false); }
+    }
+    try { navigator.clipboard.writeText(cmd.textContent).then(function () { done(true); }, fallback); } catch (e) { fallback(); }
+  });
+  document.getElementById('pickreset').addEventListener('click', function () {
+    Object.keys(init).forEach(function (k) { set(k, init[k]); }); render();
+  });
+  render();
+})();
 """
 
 
@@ -525,13 +661,54 @@ def _stamp(verdict: str) -> str:
     return '<span class="stamp-check">확인 필요</span>'
 
 
+def _pick_name(url: str, on: bool, company: str) -> str:
+    return (f'<button type="button" class="co pick" data-url="{_e(url)}" data-key="{_e(K.url_key(url))}" data-init="{1 if on else 0}" aria-pressed="{"true" if on else "false"}" '
+            f'title="눌러서 관심 공고로 고르기·빼기">{_e(company)}</button>')
+
+
+def _picks_band(picks: list, today: date) -> str:
+    todo = sum(1 for p in picks if not p["gone"] and not p.get("prep"))
+    out = ['<section class="band picks" id="picks"><h2>관심 공고<span class="range">골라 둔 공고 · 마감 가까운 순</span>'
+           f'<span class="n">{len(picks)}건 · 준비 전 {todo}</span></h2><div class="wrap"><table>'
+           '<thead><tr><th class="c-no">번호</th><th class="c-co">회사</th><th>포지션</th><th class="c-score">점수</th>'
+           '<th class="c-seal">판정</th><th class="c-due">마감</th></tr></thead><tbody>']
+    for n, p in enumerate(picks, 1):
+        due, due_cls, _ = ("—", "", False) if p["gone"] else _due(p["closes"], today)
+        if p["verdict"]:
+            stamp = _stamp(p["verdict"])
+        else:
+            stamp = f'<span class="state{"" if p["gone"] else " st-live"}">{_e(p["state"])}</span>'
+        score = f'{p["score"]:.1f}<small>/5</small>' if p["score"] is not None else "—"
+        prep = _prep_link(p) or ("" if p["gone"] else '<span class="prep-none">준비 전</span>')
+        day = f'<span class="picked">{_e(p["picked"][5:].replace("-", "."))} 고름</span>' if p["picked"] else ""
+        out.append(f'<tr class="{"gone " if p["gone"] else ""}on"><td class="c-no p-no">{n}</td>'
+                   f'<td class="c-co p-co">{_pick_name(p["url"], True, p["company"])}</td>'
+                   f'<td class="c-title p-title"><span class="title"><a href="{_e(p["href"])}" target="_blank" rel="noopener">{_e(p["title"])}</a></span>{prep}</td>'
+                   f'<td class="c-score p-score"><span class="score">{score}</span></td>'
+                   f'<td class="c-seal p-seal" style="--i:{min(n - 1, 12)};--r:{-9 + (n * 37) % 9 - 4}deg">{stamp}</td>'
+                   f'<td class="c-due p-due"><span class="{due_cls}">{_e(due)}</span>{day}</td></tr>')
+    out.append("</tbody></table></div></section>")
+    return "\n".join(out)
+
+
+PICK_BAR = ('<div class="pick-bar" id="pickbar" role="region" aria-label="관심 공고 변경" hidden>'
+            '<p><b>관심 공고 변경</b> <span id="pickn"></span> — 현황표는 파일이라 고른 것을 직접 저장하지 못합니다. '
+            '아래 명령을 터미널에서 실행하거나 에이전트에게 보내세요.</p><pre id="pickcmd"></pre>'
+            '<div class="acts"><button type="button" class="copy" id="pickcopy">명령 복사</button>'
+            '<button type="button" id="pickreset">고른 것 되돌리기</button><span id="pickmsg" aria-live="polite"></span></div></div>')
+
+
 def body(data: dict) -> str:
     today = date.fromisoformat(data["today"])
     rows, apps = data["rows"], data["apps"]
-    by = {k: [r for r in rows if r["verdict"] == v] for k, v, _ in BANDS}
+    picks = data.get("picks") or []
+    picked_keys = {K.url_key(p["url"]) for p in picks}
+    # 관심 공고 띠로 올라간 공고는 판정 구간에 다시 싣지 않는다 (같은 공고의 다른 사이트 주소로 고른 경우 포함)
+    listed = [r for r in rows if not picked_keys & {K.url_key(u) for u in [r["url"]] + [u for _, u in r.get("also") or []]}]
+    by = {k: [r for r in listed if r["verdict"] == v] for k, v, _ in BANDS}
     for k in by:
         by[k].sort(key=lambda r: -(r["score"] or 0))
-    soon_n = sum(1 for r in rows if _due(r["closes"], today)[2])
+    soon_n = sum(1 for r in listed if _due(r["closes"], today)[2])
     new_n = sum(1 for r in rows if r["new"])
     live = [a for a in apps if a["state"] != "불합격"]
     sites, leads = data.get("sites") or [], data.get("leads") or []
@@ -562,6 +739,8 @@ def body(data: dict) -> str:
                      f'<span class="v">{todo_n}<small>/ {len(sites)}곳</small></span></a>')
     out.append('<nav class="ledger" aria-label="판정별 건수"><div class="lg-title" aria-hidden="true">판정</div>'
                '<div class="lg-cells">' + "".join(cells) + "</div></nav>")
+    if picks:
+        out.append(_picks_band(picks, today))
     out.append('<div class="query"><label for="q">조회</label>'
                '<input id="q" type="search" placeholder="회사, 포지션, 근거로 찾기" autocomplete="off">'
                '<span class="count" id="count" aria-live="polite"></span></div>')
@@ -584,7 +763,7 @@ def body(data: dict) -> str:
                       if r["parts"] else "")
             out.append(f'<tr data-row data-att="{att_id}" data-soon="{1 if soon else 0}" data-text="{_e(text)}">'
                        f'<td class="c-no">{n}{"<br><span class=new>신규</span>" if r["new"] else ""}</td>'
-                       f'<td class="c-co"><span class="co">{_e(r["company"])}</span></td>'
+                       f'<td class="c-co">{_pick_name(r["url"], False, r["company"])}</td>'
                        f'<td class="c-title"><span class="title"><a href="{_e(r["url"])}" target="_blank" rel="noopener">{_e(r["title"])}</a></span>{_also_links(r)}{_prep_link(r)}</td>'
                        f'<td class="c-loc">{_e(r["location"])}</td>'
                        f'<td class="c-score"><span class="score">{score}</span>{opener}</td>'
@@ -638,28 +817,29 @@ def body(data: dict) -> str:
                        f'<td class="reason m-memo">{_e(l["why"])}</td></tr>')
         out.append("</tbody></table></div></section>")
 
+    out.append(PICK_BAR)
     out.append('<p class="closing">위와 같이 대기 중인 공고 현황을 발급합니다. 끝.</p>')
     out.append('<footer class="foot"><div class="legend"><span class="seal" style="animation:none">지원<br>권장</span>4.0 이상'
                '<span class="stamp-blue">지원<br>고려</span>3.5 – 3.9<span class="stamp-grey">보류</span>3.0 – 3.4</div>'
                '<p>점수는 공고 줄마다 매긴 판정을 <code>scripts/score.py</code>가 계산한 값입니다. '
-               '마감이 7일 안에 오면 마감 칸에 D-일수를 칸 테두리로 표시합니다. 발급: <code>scripts/report_html.py</code></p></footer>')
+               '마감이 7일 안에 오면 마감 칸에 D-일수를 칸 테두리로 표시합니다. '
+               '회사 이름을 눌러 관심 공고를 고르면(줄이 청색으로 바뀜) <code>jobhunt pick</code> 명령이 나오고, 실행하면 다음 현황표 맨 위에 모입니다. 발급: <code>scripts/report_html.py</code></p></footer>')
     out.append("</main>")
     return "\n".join(out)
 
 
+# 페이지를 올려 주는 곳(Claude Artifact)이 검색에 쓰는 설명. 누구나 읽으므로 개인 자료는 넣지 않는다
+SEARCH = ("공고 현황표: 대기 중인 채용 공고를 판정 구간(지원 권장·지원 고려·보류·확인 필요)별 괘선 대장으로 보여 주는 등본 서식 문서. "
+          "줄마다 점수와 판정 도장, 마감 D-일수, 항목별 점수 붙임이 있고, 회사 이름을 눌러 관심 공고를 골라 jobhunt pick 명령을 복사한다. "
+          "구직 공고 목록, 지원 현황표, 채용 대시보드.")
 FONT = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&amp;display=swap">'
-
-
-def fragment(data: dict) -> str:
-    """문서 뼈대 없는 판 (Artifact 가 뼈대를 씌운다)."""
-    return f"<title>공고 현황</title>\n{FONT}\n<style>{CSS}</style>\n{body(data)}\n<script>{JS}</script>\n"
 
 
 def document(data: dict) -> str:
     return ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
             f'<meta name="report-since" content="{_e(data["since"])}">\n<meta name="report-issued" content="{_e(data["today"])}">\n'
-            f'<title>공고 현황</title>\n{FONT}\n<style>{CSS}</style>\n</head>\n<body>\n{body(data)}\n<script>{JS}</script>\n</body>\n</html>\n')
+            f'<title>공고 현황</title>\n<meta name="claude:search" content="{SEARCH}">\n{FONT}\n<style>{CSS}</style>\n</head>\n<body>\n{body(data)}\n<script>{JS}</script>\n</body>\n</html>\n')
 
 
 def _since(out: str, today: date) -> str:
@@ -675,7 +855,7 @@ def _since(out: str, today: date) -> str:
 def main(argv=None):
     ap = argparse.ArgumentParser(description="공고 현황표 HTML")
     ap.add_argument("-o", "--out", default=os.path.join(K.DATA, "search", "reports", "postings.html"))
-    ap.add_argument("--fragment", help="문서 뼈대 없는 판도 이 경로에 쓴다 (Claude Artifact 등)")
+    ap.add_argument("--fragment", help="올리는 판도 이 경로에 쓴다 (Claude Artifact 등). 준비 쪽은 그 폴더의 prep-publish/ 에, 복귀 링크가 올린 곳 기준")
     ap.add_argument("--demo", action="store_true", help="가상 회사 견본으로 그린다")
     ap.add_argument("--today", help="기준일 YYYY-MM-DD (기본: 오늘)")
     ap.add_argument("--since", help="이 날 이후 처음 찾은 공고에 신규 표시 (기본: 지난번 현황표 발급일)")
@@ -694,8 +874,8 @@ def main(argv=None):
         print(f"준비 자료 쪽 {len(data['preps'])}개: {os.path.join(os.path.dirname(os.path.abspath(a.out)), 'prep')}")
     if a.fragment:
         os.makedirs(os.path.dirname(os.path.abspath(a.fragment)), exist_ok=True)
-        K.write_text(a.fragment, fragment(data))
-        print(f"뼈대 없는 판: {a.fragment}")
+        K.write_text(a.fragment, document(data))
+        print(f"올리는 판: {a.fragment}")
         # 페이지를 올리는 호스트는 이 폴더의 파일을 prep/<파일 이름> 경로로 함께 올린다.
         # 현황표와 같은 폴더여도 그 prep/ 쪽(복귀 링크가 현황표 파일)을 덮어쓰지 않게 따로 둔다
         for path in prep_page.write_pages(data["preps"], os.path.dirname(os.path.abspath(a.fragment)), back="", sub="prep-publish"):
