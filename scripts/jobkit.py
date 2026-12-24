@@ -384,8 +384,9 @@ def _companies(company: str) -> set:
 
 
 def _title(t: str) -> str:
-    """비교용 포지션. 기호·공백과 '채용·모집·영입'을 떼고 '개발자'는 '개발'로 ("백엔드 개발(3년)" ↔ "백엔드 개발자(3년)")."""
-    return re.sub(r"[^0-9a-z가-힣]", "", re.sub(r"채용|모집|영입", "", (t or "").lower())).replace("개발자", "개발")
+    """비교용 포지션. 기호·공백과 '채용·모집·영입'을 떼고 '개발자'는 '개발'로 ("백엔드 개발(3년)" ↔ "백엔드 개발자(3년)").
+    <span> 은 예전에 받은 점핏 제목에 남아 있다 (#99)."""
+    return re.sub(r"[^0-9a-z가-힣]", "", re.sub(r"</?span[^>]*>|채용|모집|영입", "", (t or "").lower())).replace("개발자", "개발")
 
 
 def _strip_tag(company: str, title: str, cos: set) -> str:

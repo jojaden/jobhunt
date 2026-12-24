@@ -22,8 +22,10 @@ def collect(cfg: dict) -> List[Job]:
                 if p["id"] in seen:
                     continue
                 seen.add(p["id"])
+                # 검색어와 맞는 말을 <span> 으로 감싸서 준다 (highlight=false 를 붙여도 같음, 2026-12-24)
+                title = re.sub(r"</?span[^>]*>", "", p["title"])
                 jobs.append(Job("jumpit", str(p["id"]), f"https://jumpit.saramin.co.kr/position/{p['id']}",
-                                p["companyName"], p["title"], location=" ".join(p.get("locations") or []),
+                                p["companyName"], title, location=" ".join(p.get("locations") or []),
                                 extra=dict(career=(p.get("minCareer"), p.get("maxCareer")), newcomer=p.get("newcomer"))))
             if len(ps) < 16:
                 break
