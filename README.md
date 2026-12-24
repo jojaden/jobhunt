@@ -99,11 +99,11 @@ git·curl이 없으면 Ubuntu는 apt로 설치하고, macOS는 `xcode-select --i
 | 설정 | 설명 |
 |---|---|
 | `JOBHUNT_HOME=경로` | 개인 자료 폴더를 묻지 않고 정할 때 (기억해 두므로 셸 설정은 필요 없음. 기본은 처음 설치 때 화면에서 고름) |
-| `JOBHUNT_REF=v1.4.0` | 버전(태그)이나 브랜치 고정 |
+| `JOBHUNT_REF=v1.5.0` | 버전(태그)이나 브랜치 고정 |
 | `JOBHUNT_REPO=주소` | fork한 저장소에서 받을 때 |
 | `… \| bash -s -- --no-skill` | 뒤 인자는 `jobhunt setup`으로 넘어갑니다 (아래 옵션) |
 
-예: `curl -fsSL https://raw.githubusercontent.com/jojaden/jobhunt/main/install.sh | JOBHUNT_REF=v1.4.0 bash`
+예: `curl -fsSL https://raw.githubusercontent.com/jojaden/jobhunt/main/install.sh | JOBHUNT_REF=v1.5.0 bash`
 
 <details>
 <summary>예전에 git clone으로 설치했다면</summary>
@@ -214,9 +214,9 @@ codex plugin add jobhunt@jobhunt
 jobhunt update
 ```
 
-개인 자료 폴더·스킬 연결·빌드 환경은 그대로 두고 도구만 새 버전으로 바꿉니다(설치할 때 쓴 저장소에서 다시 받음, `JOBHUNT_REF=v1.4.0`으로 버전 고정). 저장소를 clone해 그 폴더에서 쓰고 있다면 `main` 브랜치에서 `python3 scripts/cli.py update`가 `git pull`을 하고, 의존성이 바뀌었으면 빌드 환경까지 맞춥니다. `jobhunt update`가 없는 예전 설치는 설치 명령을 한 번 다시 실행하면 됩니다.
+개인 자료 폴더·스킬 연결·빌드 환경은 그대로 두고 도구만 새 버전으로 바꿉니다(설치할 때 쓴 저장소에서 다시 받음, `JOBHUNT_REF=v1.5.0`으로 버전 고정). 저장소를 clone해 그 폴더에서 쓰고 있다면 `main` 브랜치에서 `python3 scripts/cli.py update`가 `git pull`을 하고, 의존성이 바뀌었으면 빌드 환경까지 맞춥니다. `jobhunt update`가 없는 예전 설치는 설치 명령을 한 번 다시 실행하면 됩니다.
 
-버전은 `v1.4.0`처럼 태그로 붙입니다. 업데이트하면 그 사이 바뀐 점을 보여 주고, 나중에도 `jobhunt changes <이전 버전>`으로 볼 수 있습니다([`CHANGELOG.md`](CHANGELOG.md), [Releases](https://github.com/jojaden/jobhunt/releases)). `data/` 형식이 바뀐 버전은 옮기는 방법을 함께 적습니다. 지금 버전은 `jobhunt --version`.
+버전은 `v1.5.0`처럼 태그로 붙입니다. 업데이트하면 그 사이 바뀐 점을 보여 주고, 나중에도 `jobhunt changes <이전 버전>`으로 볼 수 있습니다([`CHANGELOG.md`](CHANGELOG.md), [Releases](https://github.com/jojaden/jobhunt/releases)). `data/` 형식이 바뀐 버전은 옮기는 방법을 함께 적습니다. 지금 버전은 `jobhunt --version`.
 
 에이전트별로 시작하는 법:
 
