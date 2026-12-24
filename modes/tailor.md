@@ -19,6 +19,7 @@ Ask each step 1–4 questions at a time (the host's choice UI if it has one, oth
 
 ### 1. Material collection (multiple choice)
 
+- Start from what first setup already put in `data/experience/`; collect only what this posting still needs.
 - A document summarizing experience / a local git repository (author-filtered commit log) / GitLab / an existing resume (pdf, py, docx).
   - git: `jobhunt git-log <repo> "<email|name>" [since] [until]` → `data/experience/git_<repo>.md`. Revert, downgrade, and abandoned commits (marked ⟲) are trial-and-error story candidates.
   - GitLab: if a GitLab tool is connected, read MRs and commits by author. Otherwise ask the user for an exported list.

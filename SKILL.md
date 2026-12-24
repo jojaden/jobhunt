@@ -39,6 +39,7 @@ jobhunt check               page count · orphaned headings · links · placehol
 jobhunt check-links         link reachability
 jobhunt git-log             author-filtered commit log from a local git repository
 jobhunt setup               skill link into installed agents (~/.claude/skills, ~/.codex/skills, or SKILLS_DIR) + Playwright Chromium, fonts (Pretendard, Noto Sans/Serif CJK KR), poppler; on an installed tool it also prepares the home folder
+jobhunt status              setup state per personalization file and the next thing to do
 jobhunt scan                posting collection (Wanted · Jumpit · LinkedIn · Saramin · Remember · Greenhouse · Lever · Toss · NHN · Kakao · Naver · Baemin · LINE · greetinghr · ninehire · plain-HTML career pages) → filters → pipeline.md; `--add` for postings found by hand
 jobhunt alive               closing check for tracked postings
 jobhunt tracker             application log (add/set) and combined report table (report)
@@ -71,7 +72,7 @@ data/                       user data, in the jobhunt home (never in git; only t
 
 1. Run `jobhunt where` (in a repository clone, `python3 scripts/cli.py where`) and work from the jobhunt home it prints. If `jobhunt` is missing, ask the user to install it with the one-line installer in the README ("설치"). If this environment cannot reach the user's machine (a cloud workspace, say), ask the user to connect the home folder.
 2. Read `modes/_shared.md`.
-3. Run the session-start check in `modes/onboard.md`. Tell the user about any missing personalization file.
+3. Run the session-start check in `modes/onboard.md` (`jobhunt status`).
 4. Read `data/preferences/standing.md`. Anything already decided there is settled; use it without asking again.
 5. If the host attaches project files to this session (e.g. a Claude project, a Codex workspace), also check the finalized yaml and guide documents there.
 
@@ -82,7 +83,7 @@ This skill is one router over several modes; they share `data/`, so one entry po
 | Argument | Example request | Mode |
 |---|---|---|
 | (none), `menu` | "뭐 할 수 있어?", "메뉴" | show the menu below |
-| `onboard` | "처음 설정", "내 조건 바꿀래", "목표 역할 추가" | `modes/onboard.md` |
+| `onboard` | "처음 설정", "내 조건 바꿀래", "목표 역할 추가", a request `jobhunt status` suggested ("선별 요약 만들어줘", "수집 조건 맞춰줘") | `modes/onboard.md` |
 | `scan` | "공고 찾아줘", "새 공고 있어?", "주간 스캔" | `modes/scan.md` (run `jobhunt weekly` first) |
 | `scan discover` | "회사 더 찾아줘", "수집 회사 넓혀줘" | `modes/scan.md` step 0 (`jobhunt discover`) |
 | `scan triage` | "새로 수집한 공고 선별해줘" | `modes/scan.md` from step 4 |

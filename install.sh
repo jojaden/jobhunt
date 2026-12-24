@@ -165,7 +165,7 @@ main() {
 
 ✓ 설치 끝 (jobhunt $new). 개인 자료: $HOME_DIR/data
   시작: cd $HOME_DIR && claude   (Codex 는 codex, 그 밖의 에이전트는 이 폴더에서 열고 "AGENTS.md 를 읽고 시작해줘")
-  처음이면 에이전트에게 "처음 설정해줘" 라고 하면 목표·조건을 묻고 data/ 를 함께 채웁니다.
+  처음이면 에이전트에게 이력서를 주고 "처음 설정해줘" 라고 하세요. 어디까지 됐는지는 jobhunt status
   업데이트: jobhunt update
 EOF
 }

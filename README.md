@@ -232,7 +232,7 @@ jobhunt update
 
 | 말하기 | 일어나는 일 |
 |---|---|
-| "처음 설정해줘" | 목표 역할·연봉·근무지·제외 조건을 묻고 `data/profile/`에 기준을 만듭니다 |
+| "처음 설정해줘" | 이력서나 경력 글을 받아 프로필·경험 목록 초안을 만들고, 이력서에 없는 것(목표 역할·연봉 하한·근무지·제외 조건)만 묻습니다. 어디까지 됐는지는 `jobhunt status` |
 | "공고 찾아줘" | `jobhunt weekly`로 수집한 뒤, 새 공고를 내 기준으로 1차 선별해 현황표로 보여 줍니다 |
 | (현황표를 보고) "A사, B사 준비해줘" | 고른 공고마다 회사(경영진·문화·인재상·평판·면접 후기·국민연금 기반 인원과 평균연봉·매출과 영업이익 추세·이슈)와 직무를 조사하고, 전형과 시험 형식, 내 이력에서 나올 예상 질문, 더 준비할 것을 정리합니다. 현황표의 그 공고 줄에 "준비 자료" 버튼이 생기고, 끝나면 이력서를 맞출지 묻습니다 |
 | (공고 URL을 붙여넣고) "이 공고 어때?" | 판정과 점수, 조건 확인, 요건과 내 경험 대응표, 지원 전략 |
@@ -247,6 +247,7 @@ jobhunt update
 ### 3. 명령만 따로 쓰기
 
 ```bash
+jobhunt status                       # 설정이 어디까지 됐는지와 다음 할 일
 jobhunt weekly                       # 수집 → 마감 확인 → 현황표 (LLM 없이, cron·launchd 가능)
 jobhunt scan --dry-run               # 파일을 쓰지 않고 수집 결과만 보기
 jobhunt scan --add found.yaml        # 손으로 찾은 공고를 중복 확인·필터를 거쳐 대기함에 (에이전트가 씀)
@@ -401,6 +402,7 @@ scripts/
   discover.py                회사 찾기 (채용 사이트·채용 시스템 판별 → 수집 대상 추가)
   company.py                 회사 숫자 (원티드 회사 정보 → 준비 자료 YAML, jobhunt company)
   nps.py · dart.py           국민연금 가입 사업장 내역 · OpenDART (사용자 키가 있을 때 company 가 부름)
+  setup_status.py            설정 상태와 다음 할 일 (jobhunt status)
   keys.py                    API 키 상태 · 발급 방법 · 저장 (jobhunt keys)
   alive.py                   마감 확인
   score.py                   판정 파일 → 점수 계산, 대기함 반영 (score init 은 판정 뼈대)
