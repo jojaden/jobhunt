@@ -8,6 +8,8 @@ The step after the posting report: the user picks postings from it ("A사, B사 
 
 Work through the chosen postings one at a time and tell the user which one is in progress.
 
+"관심 공고 준비해줘" means the watch list: run `jobhunt pick`, take the lines marked "준비 전" (skip 마감 or 제외 ones and say so), earliest deadline first, and confirm the list with the user before starting.
+
 **Keys for company numbers (once, before the first posting).** `jobhunt company` reads the Wanted company page without a key; with the user's own keys it adds 국민연금 가입 사업장 내역 (공공데이터포털: headcount a year apart, an average salary estimated from the month's contributions, hires and leavers over 12 months) and OpenDART (CEO, revenue and operating profit by year from 사업보고서, or for other companies from the 손익계산서 of their last two 감사보고서). Run `jobhunt keys`: it tests the keys it finds and prints how to get the missing ones. If a key is missing and `data/preferences/standing.md` records no choice, ask the user in Korean which way to go, showing the printed steps (both are free; a DART key comes at once, a 공공데이터포털 key can take an hour or two to start working):
 - "키 없이 진행": Wanted and public pages only (headcount and salary only where Wanted shows them, no yearly finance for unlisted companies).
 - "키 발급 후 진행": the user follows the steps and stores each key with `jobhunt keys set <data_go_kr|dart>` in their own terminal (hidden input, saved to `~/.config/jobhunt/keys` with mode 600). Wait, then run `jobhunt keys` again.

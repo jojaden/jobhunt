@@ -1,7 +1,7 @@
 ---
 name: jobhunt
 description: Korean developer job search, end to end — finds postings (Wanted, Jumpit, LinkedIn, Saramin, JobKorea, company career sites), scores them against the user's experience, builds a tailored resume A4 PDF, writes cover-letter answers, researches the company, prepares and drills interviews, and logs results. Use for finding or evaluating postings, a company-specific resume or cover letter, interview prep or mock interviews, and application status.
-argument-hint: "[menu | onboard | scan | report | prep | evaluate <url> | tailor | cover | interview [plan|practice|debrief] | track | outcome]"
+argument-hint: "[menu | onboard | scan | report | pick | prep | evaluate <url> | tailor | cover | interview [plan|practice|debrief] | track | outcome]"
 ---
 
 # Find postings → evaluate → apply → interview — router
@@ -88,7 +88,8 @@ This skill is one router over several modes; they share `data/`, so one entry po
 | `scan discover` | "회사 더 찾아줘", "수집 회사 넓혀줘" | `modes/scan.md` step 0 (`jobhunt discover`) |
 | `scan triage` | "새로 수집한 공고 선별해줘" | `modes/scan.md` from step 4 |
 | `report` | "공고 현황 보여줘", "표로 보여줘" | `jobhunt report`, then "Showing the posting report" below |
-| `prep` | "A사, B사 준비해줘", "이 공고 준비하자", "면접 대비 자료 만들어줘" | `modes/prep.md` |
+| `pick` | "이 공고 찜해줘", "관심 공고에서 빼줘", "관심 공고 보여줘", a `jobhunt pick …` line copied from the report | run it: `jobhunt pick <url>…`, `jobhunt pick --remove <url>…`, or `jobhunt pick` to list; then `jobhunt report` and show it |
+| `prep` | "A사, B사 준비해줘", "관심 공고 준비해줘", "이 공고 준비하자", "면접 대비 자료 만들어줘" | `modes/prep.md` |
 | `evaluate` | a posting URL or body, "이 공고 어때?" | `modes/evaluate.md`, then the auto flow below |
 | `tailor` | "이 공고용 이력서 만들어줘", "이력서 고쳐줘", "다시 빌드" | `modes/tailor.md` (no evaluation yet → offer evaluate first) |
 | `cover` | "자소서 써줘", "지원서 문항 답 써줘" | `modes/cover.md` |
@@ -101,11 +102,11 @@ This skill is one router over several modes; they share `data/`, so one entry po
 
 ### Menu
 
-Shown in Korean when no mode is given: one line per mode with its argument and an example request, grouped as 공고 찾기 (`scan`, `report`) · 지원 준비 (`prep`, `evaluate`, `tailor`, `cover`) · 면접 (`interview plan|practice|debrief`) · 기록·학습 (`track`, `outcome`, `onboard`). End with the next step that fits the user's current state (e.g. new postings waiting to be screened, an interview scheduled in the tracker memo).
+Shown in Korean when no mode is given: one line per mode with its argument and an example request, grouped as 공고 찾기 (`scan`, `report`, `pick`) · 지원 준비 (`prep`, `evaluate`, `tailor`, `cover`) · 면접 (`interview plan|practice|debrief`) · 기록·학습 (`track`, `outcome`, `onboard`). End with the next step that fits the user's current state (e.g. new postings waiting to be screened, an interview scheduled in the tracker memo).
 
 ### The flow
 
-scan → report → **the user picks postings** → prep for each (evaluate first if needed; the report gets a "준비 자료" page per posting) → ask "이 공고에 맞춰 이력서를 준비할까요?" → on request tailor, then cover if the form has questions → track `지원함` → (document pass) interview plan from the prep file → interview practice → debrief after each stage.
+scan → report → **the user picks postings** (by name, or by ticking them into the watch list with `pick`) → prep for each (evaluate first if needed; the report gets a "준비 자료" page per posting) → ask "이 공고에 맞춰 이력서를 준비할까요?" → on request tailor, then cover if the form has questions → track `지원함` → (document pass) interview plan from the prep file → interview practice → debrief after each stage.
 
 After showing the report, end with this next step: ask which postings to prepare. Given a single posting URL or body with no other instruction, start at evaluate and continue with prep. Confirm with the user between steps; never submit anything on the user's behalf.
 
@@ -113,9 +114,11 @@ After showing the report, end with this next step: ask which postings to prepare
 
 The report is one self-contained HTML file so any agent (Claude Code, Codex, Grok, …) and any browser can open it. How to put it in front of the user depends on the host, never the other way round:
 
-- Host that can publish HTML pages (e.g. Claude Artifacts): also write the skeleton-less version with `--fragment <path>` and publish that file; keep publishing to the same page so the link stays. Prepared postings add one full page each: the report prints them as `함께 올릴 쪽: prep/<name>.html ← <file>`; publish each alongside the report at that `prep/<name>.html` path so the row's "준비 자료" link opens it.
+- Host that can publish HTML pages (e.g. Claude Artifacts): also write the publish version with `--fragment <path>` (a complete document whose prep pages, in `prep-publish/` beside it, link back to the published page) and publish that file; keep publishing to the same page so the link stays. Prepared postings add one full page each: the report prints them as `함께 올릴 쪽: prep/<name>.html ← <file>`; publish each alongside the report at that `prep/<name>.html` path so the row's "준비 자료" link opens it.
 - Any other host: open `data/search/reports/postings.html` in the user's browser (`open` on macOS) or give the path.
 - Text-only fallback: `jobhunt tracker report --alive` prints the same rows as a Markdown table.
+
+Clicking a company name on a posting row toggles it in the user's watch list (관심 공고) and tints the row. The page is a static file, so a changed pick only produces a `jobhunt pick …` line for the user to run or paste to the agent; run a pasted line as is (`pick` row above), then regenerate the report. Picked postings sit in their own band at the top, including ones that have since closed.
 
 Do not hand-write report HTML or restyle it per session; change `scripts/report_html.py` and `DESIGN.md` together when the design changes.
 
