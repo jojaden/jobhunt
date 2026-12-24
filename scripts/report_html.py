@@ -22,7 +22,8 @@ import jobkit as K  # noqa: E402
 import pick  # noqa: E402
 
 BANDS = [("권장", "지원 권장", "4.0 이상"), ("고려", "지원 고려", "3.5 – 3.9"), ("보류", "보류", "3.0 – 3.4"), ("확인", "확인 필요", "본문을 못 받음")]
-APPLIED = ("지원함", "서류합격", "면접", "합격", "불합격")
+APPLIED = ("지원함", "서류합격", "면접", "최종합격", "입사", "불합격")
+ENDED = ("최종합격", "입사", "불합격", "포기", "제외")      # 더 준비할 것이 없는 지원 상태 (jobkit.STATES)
 PART_NAMES = [("work", "업무"), ("required", "필수"), ("preferred", "우대"), ("direction", "방향")]
 # 직접 확인 결과 (data/search/manual-checks.yaml result). 앞의 넷은 다시 손봐야 하는 상태라 먼저 보인다.
 RESULTS = ["못 봄", "주소 깨짐", "일부만 확인", "확인 기록 없음", "새 공고", "대기함에 있음", "맞는 공고 없음"]
@@ -79,16 +80,17 @@ def collect(today: date, since: str) -> dict:
             score=total, verdict=next(v for lim, v, _ in S.VERDICTS if total >= lim) if total is not None else "확인 필요",
             reason=f"평가함 ({a['date']} 평가, 이력서 PDF {a['pdf']}) — 아직 지원 전", parts={}, bonus=0, caps=[], band="",
             closes="", seen=a["date"], new=False, judgment=""))
-    apps = []
+    tracked = []
     for a in K.read_tracker():
-        if a["state"] not in APPLIED:
+        if a["state"] == "평가함":
             continue
-        apps.append(dict(no=a["num"], date=a["date"], company=a["company"], role=a["role"], state=a["state"],
+        tracked.append(dict(no=a["num"], date=a["date"], company=a["company"], role=a["role"], state=a["state"],
                          memo=re.sub(r"\s+", " ", a["memo"]), url=_tracker_url(a, pipe)))
+    apps = [a for a in tracked if a["state"] in APPLIED]
     sites, leads = _manual(pipe)
     rows = merge_same(rows)
     return dict(rows=rows, apps=apps, sites=sites, leads=leads, today=today.isoformat(), since=since,
-                picks=picked(rows, apps, pick.load(), K.read_pipeline(pipe), today))
+                picks=picked(rows, tracked, pick.load(), K.read_pipeline(pipe), today))
 
 
 def picked(rows: list, apps: list, picks: list, pipe: list, today: date) -> list:
@@ -103,7 +105,7 @@ def picked(rows: list, apps: list, picks: list, pipe: list, today: date) -> list
         d = dict(url=p["url"], href=p["url"], company=p["company"], title=p["title"], picked=p["picked"],
                  state="대기함에 없음", verdict="", score=None, closes="", gone=True, also=[])
         if app:
-            d.update(company=app["company"], title=app["role"], state=app["state"], gone=app["state"] == "불합격")
+            d.update(company=app["company"], title=app["role"], state=app["state"], gone=app["state"] in ENDED)
         elif row:
             d.update(company=row["company"], title=row["title"], state=row["verdict"], verdict=row["verdict"], score=row["score"],
                      closes=row["closes"], href=row["url"], gone=False, also=[("", row["url"])] + list(row.get("also") or []))
@@ -574,15 +576,17 @@ JS = r"""
   var boxes = Array.prototype.slice.call(document.querySelectorAll('button.pick')), bar = document.getElementById('pickbar');
   if (!boxes.length || !bar) return;
   var KEY = 'jobhunt-picks', cmd = document.getElementById('pickcmd'), msg = document.getElementById('pickmsg'),
-      n = document.getElementById('pickn'), init = {};
-  boxes.forEach(function (b) { init[b.getAttribute('data-url')] = b.getAttribute('data-init') === '1'; });
+      n = document.getElementById('pickn'), init = {}, url = {};
+  // 고른 상태는 data-key(jobkit.url_key)로 잇고, 명령에는 수집한 주소를 쓴다: LinkedIn 은 같은 공고의 주소 조각을 바꾼다
+  function key(b) { return b.getAttribute('data-key'); }
+  boxes.forEach(function (b) { init[key(b)] = b.getAttribute('data-init') === '1'; url[key(b)] = b.getAttribute('data-url'); });
   // Artifact 같은 샌드박스·file:// 에서는 저장소와 클립보드가 막혀 있을 수 있다
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
   function write(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* 저장 못 해도 이번 화면에서는 동작 */ } }
   function on(b) { return b.getAttribute('aria-pressed') === 'true'; }
-  function set(u, v) {
+  function set(k, v) {
     boxes.forEach(function (b) {
-      if (b.getAttribute('data-url') !== u) return;
+      if (key(b) !== k) return;
       b.setAttribute('aria-pressed', v ? 'true' : 'false'); b.closest('tr').classList.toggle('on', v);
     });
   }
@@ -590,8 +594,8 @@ JS = r"""
   function q(u) { return "'" + u.replace(/'/g, "'\\''") + "'"; }
   function render() {
     var now = {}, add = [], rm = [], keep = {};
-    boxes.forEach(function (b) { now[b.getAttribute('data-url')] = on(b); });
-    Object.keys(now).forEach(function (u) { if (now[u] !== init[u]) { keep[u] = now[u]; (now[u] ? add : rm).push(u); } });
+    boxes.forEach(function (b) { now[key(b)] = on(b); });
+    Object.keys(now).forEach(function (k) { if (now[k] !== init[k]) { keep[k] = now[k]; (now[k] ? add : rm).push(url[k]); } });
     write(keep);
     var lines = [];
     if (add.length) lines.push('jobhunt pick ' + add.map(q).join(' '));
@@ -602,10 +606,10 @@ JS = r"""
     msg.textContent = '';
   }
   var saved = read();
-  Object.keys(saved).forEach(function (u) { if (u in init) set(u, !!saved[u]); });
+  Object.keys(saved).forEach(function (k) { if (k in init) set(k, !!saved[k]); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button.pick'); if (!b) return;
-    set(b.getAttribute('data-url'), !on(b)); render();
+    set(key(b), !on(b)); render();
   });
   document.getElementById('pickcopy').addEventListener('click', function () {
     function done(ok) { msg.textContent = ok ? '복사했습니다. 터미널에 붙이거나 에이전트에게 보내면 다음 현황표부터 반영됩니다.'
@@ -617,7 +621,7 @@ JS = r"""
     try { navigator.clipboard.writeText(cmd.textContent).then(function () { done(true); }, fallback); } catch (e) { fallback(); }
   });
   document.getElementById('pickreset').addEventListener('click', function () {
-    Object.keys(init).forEach(function (u) { set(u, init[u]); }); render();
+    Object.keys(init).forEach(function (k) { set(k, init[k]); }); render();
   });
   render();
 })();
@@ -658,7 +662,7 @@ def _stamp(verdict: str) -> str:
 
 
 def _pick_name(url: str, on: bool, company: str) -> str:
-    return (f'<button type="button" class="co pick" data-url="{_e(url)}" data-init="{1 if on else 0}" aria-pressed="{"true" if on else "false"}" '
+    return (f'<button type="button" class="co pick" data-url="{_e(url)}" data-key="{_e(K.url_key(url))}" data-init="{1 if on else 0}" aria-pressed="{"true" if on else "false"}" '
             f'title="눌러서 관심 공고로 고르기·빼기">{_e(company)}</button>')
 
 

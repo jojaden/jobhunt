@@ -70,10 +70,10 @@ class Pick(unittest.TestCase):
         self.assertEqual(data["picks"][-1]["company"], "바사아")
         html = report_html.body(data)
         self.assertIn('id="picks"', html)
-        self.assertIn('data-url="https://example.com/jobs/1?gh_jid=7&amp;x=1" data-init="1" aria-pressed="true"', html)
+        self.assertIn('data-url="https://example.com/jobs/1?gh_jid=7&amp;x=1" data-key="https://example.com/jobs/1?gh_jid=7&amp;x=1" data-init="1" aria-pressed="true"', html)
         # 관심 공고로 올라간 공고는 아래 판정 구간에서 빠진다
         self.assertEqual(html.count('data-url="https://example.com/jobs/1?gh_jid=7&amp;x=1"'), 1)
-        self.assertIn('data-url="https://www.linkedin.com/jobs/view/server-at-ganadalab-4100000001" data-init="0"', html)
+        self.assertIn('data-url="https://www.linkedin.com/jobs/view/server-at-ganadalab-4100000001" data-key="linkedin:4100000001" data-init="0"', html)
 
     def test_merged_row(self):
         # 고른 주소가 다른 사이트의 같은 공고로 합쳐져도(also) 그 줄에 고름이 남는다
@@ -82,6 +82,19 @@ class Pick(unittest.TestCase):
         picks = [pick.Pick(url="https://example.com/jobs/9", company="다라마", title="백엔드", picked="2026-12-20")]
         [p] = report_html.picked(rows, [], picks, [], date(2026, 12, 22))
         self.assertEqual((p["gone"], p["href"]), (False, "https://example.com/jobs/1"))
+
+    def test_tracker_states(self):
+        """지원 상태는 끝난 것(포기·입사 등)까지 그대로 보이고, 지원 기록 장에는 최종합격·입사도 남는다."""
+        url = "https://example.com/jobs/1?gh_jid=7&x=1"
+        quiet(pick.main, [url])
+        self.addCleanup(lambda: os.path.exists(K.P["tracker"]) and os.remove(K.P["tracker"]))
+        for state, gone, listed in (("지원함", False, True), ("최종합격", True, True), ("입사", True, True),
+                                    ("포기", True, False), ("제외", True, False)):
+            K.write_text(K.P["tracker"], f"{K.TRACKER_HEAD}\n|---|---|---|---|---|---|---|---|---|\n"
+                                         f"| 1 | 2026-12-20 | 다라마 | 백엔드 개발자 | 4.0/5 | {state} | ❌ | | {url} |\n")
+            data = report_html.collect(date(2026, 12, 22), "2026-12-15")
+            [p] = data["picks"]
+            self.assertEqual((p["state"], p["gone"], bool(data["apps"])), (state, gone, listed))
 
     def test_no_picks(self):
         out = io.StringIO()
