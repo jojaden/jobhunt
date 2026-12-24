@@ -26,6 +26,7 @@ from typing import Dict, List, Optional, Sequence, Tuple, TypedDict, TypeVar, Un
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import jobkit as K  # noqa: E402
+import setup_status  # noqa: E402
 
 FIT = {"done": 5.0, "adjacent": 3.5, "new": 1.5}            # 주요 업무: 해 본 일 / 비슷한 일 / 처음
 REQ = {"yes": 5.0, "partial": 3.5}                          # 필수: 못 채우면 gap 종류로
@@ -386,6 +387,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("-o", "--out")
     a = ap.parse_args(argv)
     if a.files[0] == "apply":
+        setup_status.warn("targets", out=sys.stderr)
         print(apply(a.files[1:]))
         return 0
     if a.files[0] == "init":
@@ -397,6 +399,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             else:
                 print(s)
         return 0
+    setup_status.warn("targets", out=sys.stderr)      # 표준 출력은 표 · JSON
     cfg = config()
     if not a.json:
         print("| 회사 | 포지션 | 점수 | 판정 | 항목별 | 근거 |\n|---|---|---|---|---|---|")

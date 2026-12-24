@@ -234,7 +234,7 @@ Features that differ between agents, such as web search (Firecrawl, …) or publ
 
 | Say | What happens |
 |---|---|
-| "처음 설정해줘" (set me up) | Asks for target roles, salary, location and deal-breakers, and writes your criteria to `data/profile/` |
+| "처음 설정해줘" (set me up) | Takes your resume or a written work history, drafts your profile and project list, and asks only what a resume can't say (target roles, salary floor, location, deal-breakers). `jobhunt status` shows how far you are |
 | "공고 찾아줘" (find postings) | Runs `jobhunt weekly`, triages new postings against your criteria, shows the overview table |
 | (after the report) "이 공고 찜해줘" (watch this) / a `jobhunt pick …` line copied from the report | Adds it to the watch list shown at the top of the report; the weekly report (`jobhunt weekly`) also shows each watched posting's deadline and whether it closed |
 | (after the report) "A사, B사 준비해줘" (prepare these) / "관심 공고 준비해줘" (prepare my watch list) | For each chosen posting: company research (leaders, culture, values, reviews, interview reports, 국민연금-based headcount and average salary, revenue and operating profit by year, recent issues) and role research, the hiring stages and test format, likely questions from your own record, and what you still need to prepare. The report row gets a "준비 자료" button, then it asks whether to tailor the resume |
@@ -250,6 +250,7 @@ Features that differ between agents, such as web search (Firecrawl, …) or publ
 ### 3. Use the commands on their own
 
 ```bash
+jobhunt status                       # how far setup is and what to do next
 jobhunt weekly                       # collect → liveness check → overview (no LLM, cron/launchd friendly)
 jobhunt scan --dry-run               # see what would be collected without writing files
 jobhunt scan --add found.yaml        # put postings found by hand through dedup and filters into the queue (the agent uses it)
@@ -405,6 +406,7 @@ scripts/
   discover.py                Company discovery (find career sites and hiring systems, add them to the scan)
   company.py                 Company numbers (Wanted company info → prep-file YAML, jobhunt company)
   nps.py · dart.py           국민연금 workplace records · OpenDART (called by company when the user has keys)
+  setup_status.py            Setup state and the next step (jobhunt status)
   keys.py                    API key status, how to get keys, storing them (jobhunt keys)
   alive.py                   Open/closed check
   score.py                   Judgment file → score, applied to the queue (score init drafts a judgment)

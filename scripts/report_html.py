@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import jobkit as K  # noqa: E402
 import pick  # noqa: E402
+import setup_status  # noqa: E402
 
 BANDS = [("권장", "지원 권장", "4.0 이상"), ("고려", "지원 고려", "3.5 – 3.9"), ("보류", "보류", "3.0 – 3.4"), ("확인", "확인 필요", "본문을 못 받음")]
 APPLIED = ("지원함", "서류합격", "면접", "최종합격", "입사", "불합격")
@@ -870,6 +871,8 @@ def main(argv=None):
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     K.write_text(a.out, document(data))
     print(f"공고 현황표: {a.out} ({len(data['rows'])}건)")
+    if not a.demo:
+        setup_status.warn("projects", "targets", "brief", "sources")
     if prep_page.write_pages(data["preps"], os.path.dirname(os.path.abspath(a.out)), back=os.path.basename(a.out)):
         print(f"준비 자료 쪽 {len(data['preps'])}개: {os.path.join(os.path.dirname(os.path.abspath(a.out)), 'prep')}")
     if a.fragment:

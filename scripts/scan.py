@@ -34,6 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import jobkit as K  # noqa: E402
 import providers  # noqa: E402
+import setup_status  # noqa: E402
 
 NEW_HEADER = "## 새로 수집 (선별 전)"
 Run = Tuple[str, providers.Collector, dict]   # (출처 이름, 모듈, sources.yaml 설정)
@@ -159,7 +160,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     sources = K.load_yaml(K.P["sources"])
     if not sources:
-        sys.exit("data/search/sources.yaml 이 없습니다. sources.example.yaml 을 복사해 만드세요 (modes/onboard.md).")
+        sys.exit("수집 조건(data/search/sources.yaml)이 없습니다. 에이전트에게 \"처음 설정해줘\"라고 하세요. 확인: jobhunt status")
+    setup_status.warn("sources")
     targets = K.load_yaml(K.P["targets"])
     tf, lf = sources.get("title_filter") or {}, sources.get("location_filter") or {}
     cf = sources.get("career_filter") or {}

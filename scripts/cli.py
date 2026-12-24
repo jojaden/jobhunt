@@ -17,6 +17,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMANDS = {
+    "status": ("setup_status.py", "설정 상태와 다음 할 일"),
     "scan": ("scan.py", "공고 수집"),
     "alive": ("alive.py", "마감 확인"),
     "weekly": ("weekly.py", "주간 스캔: 수집 → 마감 확인 → 보고표"),

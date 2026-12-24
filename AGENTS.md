@@ -55,6 +55,8 @@ python3 scripts/check_links.py <url>... | --pdf <pdf>
 # the same scripts as one command (installed with uv tool, or `python3 scripts/cli.py` in the repo)
 jobhunt --help;  jobhunt where    # where it reads personal data: JOBHUNT_HOME > the repo root when run from a checkout > the folder picked at install (~/.config/jobhunt/home) > ~/jobhunt
 
+python3 scripts/cli.py status       # setup state per personalization file and the next step (scan, score and report warn from the same check)
+
 # posting collection
 python3 scripts/scan.py --dry-run                 # no file writes
 python3 scripts/scan.py --only toss,wanted        # filter by provider module name or sources.yaml board/company name
