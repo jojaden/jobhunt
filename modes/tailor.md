@@ -19,7 +19,7 @@ When rules disagree, the higher one wins: this list → the user's requests for 
 
 ## Steps
 
-Ask a few questions at a time. When `data/` already holds an answer, show it as the recommendation. When nobody can answer (an unattended run), go with your recommendation, leave out what you would have to infer, skip files that only record the user's answers, and list your assumptions at the end.
+Ask a few questions at a time. When `data/` already holds an answer, show it as the recommendation. When nobody can answer (an unattended run), go with your recommendation, leave out what you would have to infer, skip files that only record the user's answers, and list your assumptions at the end. Such a run stops with a draft, before the hand-over (step 6.3).
 
 ### 0. Direction
 
