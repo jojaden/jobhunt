@@ -2,7 +2,7 @@ name: 홍길동
 role: Backend Developer   # 이력서 이름 아래 직무명. 공고마다 바꾸려면 이력서 yaml 의 header.role
 email: gildong@example.com
 phone: 010-0000-0000
-education:            # 렌더링하지 않음. 지원서 양식에 적을 때 참고
+education:            # 저절로 들어가지 않음. 이력서에 넣으려면 이력서 yaml 의 extra_sections 에 적는다
   school: 한국대학교
   major: 컴퓨터공학과
   degree: 학사 졸업

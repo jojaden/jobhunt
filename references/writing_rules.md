@@ -18,7 +18,7 @@ For resumes and cover letters. `jobhunt check` and `jobhunt cover-check` catch w
 
 ## Readers outside the company
 
-Rewrite a name that means something only in-house (function, type, field, service, module) as what the thing does. A count needs to say what is counted ("모듈 17개" alone tells an outsider nothing).
+Rewrite a name that means something only in-house (function, type, field, service, module) as what the thing does. A client's name stays out unless the user decides otherwise. A count needs to say what is counted ("모듈 17개" alone tells an outsider nothing).
 
 | Before | After |
 |---|---|
@@ -29,7 +29,7 @@ Public names (`react-query`, Airflow, GitHub) and the precise terms of the user'
 
 ## Handling what the check reports
 
-An error is fixed. A warning is a question: keep the word when it is the exact term, change it when a plainer one says the same. Parentheses stay when they add meaning (`결제 모듈(PG사 SDK)`), and go when they repeat the Korean in English (`점검 시간(maintenance window)`).
+An error is fixed, except when it hits a proper noun or an exact term (an award, a department, a metric's name): leave the word as it is and tell the user which error remains and why. A warning is a question: keep the word when it is the exact term, change it when a plainer one says the same. Parentheses stay when they add meaning (`결제 모듈(PG사 SDK)`), and go when they repeat the Korean in English (`점검 시간(maintenance window)`).
 
 Show the user each reworded sentence before and after:
 

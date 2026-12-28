@@ -6,19 +6,20 @@ Read `modes/_shared.md` first. The resume is a yaml file that `jobhunt render` b
 
 ## What always holds
 
-When rules disagree, the higher one wins: this list → the user's requests for this posting → `data/preferences/standing.md` → resume advice in the posting itself → the writing guide (step 4).
+When rules disagree, the higher one wins: this list → the user's requests for this posting → `data/preferences/standing.md` → the posting's own resume advice ("이력서 작성 추천사항") → the writing guide (step 4). The posting's advice decides emphasis and order and never adds a fact; where the user asked for something else, the user's request wins and you tell them about the clash.
+
+**No posting** (a base resume): the target role stands in for it, here and in the writing guide. Its measure is what postings for that role commonly ask for, and the reader check gets the role instead of a posting.
 
 - **Facts only.** Every line stands on the user's material (`_shared.md` "Facts and evidence"). A sentence filled in by inference starts with `[확인 필요]`. Once the user confirms it, remove the tag and write the fact to `data/experience/facts.md`; if it is wrong, fix or drop it.
 - **Own part, told apart from the team's.** For shared work, say what the team did and which part was this person's; solo work says it was solo. The verb claims no more than the evidence shows: 설계, 주도, 구현 and 참여 are different claims. Titles and the SUMMARY lead are held to the project text below them: one phone checked is not "모든 기기", one project is not "해 왔습니다", 3 cases left is not "없앰".
 - **Results as they are.** A number comes with its before and the change that produced it, and only when confirmed; a figure from real use beats one from the user's own test. When there is no number, say what can be seen or done now that could not before. Never press the user for an estimate. The result answers the problem the project opens with: if the material does not say how that turned out, open with something it does answer. Resumes for different companies may tell different parts, but the same result keeps the same causes.
-- **The posting's own advice is followed.** When it says how to write the resume ("이력서 작성 추천사항"), it decides emphasis and order. It never adds a fact. If it clashes with something the user asked for, tell the user.
 - **Lessons learned** appear only when the material holds a confirmed one and the posting asks for it or it shapes the story.
-- **Nothing internal.** In-house names are rewritten as what the thing does (`references/writing_rules.md`). Client names stay out unless the user decides otherwise.
+- **Nothing internal.** In-house and client names follow `references/writing_rules.md`.
 - **Only technologies the user has used**, without proficiency marks. A motivation statement goes in only when the company asks for one.
 
 ## Steps
 
-Ask a few questions at a time. When `data/` already holds an answer, show it as the recommendation.
+Ask a few questions at a time. When `data/` already holds an answer, show it as the recommendation. When nobody can answer (an unattended run), go with your recommendation, leave out what you would have to infer, skip files that only record the user's answers, and list your assumptions at the end.
 
 ### 0. Direction
 
@@ -40,7 +41,7 @@ Save the candidates to `data/experience/project_index.yaml`, each with its evide
 
 ### 2. Requests
 
-Ask what to emphasize or leave out, the page count (`meta.target_pages`, default 2–3; 1–2 suits a short career), which sections to add or drop, and how to show years of experience, if any. Someone without company experience drops `experience` with `meta.omit_sections`. Education (from `data/profile/profile.yaml`), certificates or awards go in `extra_sections` when the user is a newcomer, the posting asks for them, or the user wants them. What applies to this posting goes to `data/preferences/<posting>_requests.md`, what applies from now on to `data/preferences/standing.md`, dated. When unclear, ask which.
+Ask what to emphasize or leave out, the page count (`meta.target_pages`, default 2–3; 1–2 suits a short career), which sections to add or drop, and how to show years of experience, if any. Someone without company experience drops `experience` with `meta.omit_sections`. Education (from `data/profile/profile.yaml`), certificates or awards go in `extra_sections` when the posting asks for them or accepts newcomers, when there is little work experience to judge by, or when the user wants them. A school or graduation project earns a place the way any project does: by answering the posting better than the work it would push out. What applies to this posting goes to `data/preferences/<posting>_requests.md`, what applies from now on to `data/preferences/standing.md`, dated. When unclear, ask which.
 
 ### 3. Portfolio
 
@@ -55,13 +56,13 @@ Read exactly one writing guide, chosen by the model you run on (not the version 
 | Claude Fable 5.2 or later, any other Claude 5.6 or later, GPT 6.3 or later | `references/resume_guide_goal.md` |
 | Anything else: an older version, another vendor's model, or you can't tell | `references/resume_guide_detailed.md` |
 
-Write `data/resumes/<회사>_<포지션>.yaml` in the format of `references/yaml_schema.md`, with sentences per `references/writing_rules.md`. First line: `# yaml-language-server: $schema=../../references/resume.schema.json`.
+Write `data/resumes/<회사>_<포지션>.yaml` (`base_<포지션>.yaml` without a posting) in the format of `references/yaml_schema.md`, with sentences per `references/writing_rules.md`. First line: `# yaml-language-server: $schema=../../references/resume.schema.json`.
 
 ### 5. Build and check
 
 1. **Build:** `jobhunt render data/resumes/<file>.yaml` writes `data/output/이름_직무_버전.pdf`, `_p1.png …` and `.html`, then runs the checks (`jobhunt check <yaml> <pdf>` runs them alone). `--design A|C` changes the design on request, `--offline` skips the link check.
    - Without a build environment, run `jobhunt setup`. If the user's machine still can't build, upload only `scripts/`, `references/`, the yaml and the profile to a cloud workspace, build there, and bring the PDF and PNGs back to `data/output/`.
-2. **Machine checks:** fix until there are 0 errors; show warnings and let the user decide. Page overflow and orphaned headings are solved by cutting or reordering content; the CSS stays as is. When a link comes back "확인 불가", run `jobhunt check-links --pdf <pdf>` on the user's machine or open it in a browser, and record the result in `last_link_check` of `data/portfolio/portfolio.yaml`.
+2. **Machine checks:** fix until there are 0 errors, apart from names `references/writing_rules.md` lets stand; show warnings and let the user decide. Page overflow and orphaned headings are solved by cutting or reordering content; the CSS stays as is. When a link comes back "확인 불가", run `jobhunt check-links --pdf <pdf>` on the user's machine or open it in a browser, and record the result in `last_link_check` of `data/portfolio/portfolio.yaml`.
 3. **Reader check**, for what a machine can't see. Give the resume text and the posting, and nothing else, to a reader who has not seen the material: a fresh subagent when the host has one, otherwise reread it yourself as the hiring team. For each project the reader answers from the text alone:
    - What was this person responsible for, as opposed to the team, if there was one?
    - What did they decide, and why?
