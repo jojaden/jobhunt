@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """지침 파일 사이의 연결: 모델에 따라 고르는 이력서 지침, 문서가 가리키는 파일, 문서 속 yaml 견본."""
+import fnmatch
 import glob
 import os
 import re
@@ -37,14 +38,23 @@ class Instructions(unittest.TestCase):
         for path in chosen:
             self.assertNotIn("resume_guide_", read(path))
 
-    def test_guides_are_packaged(self):
-        toml = read("pyproject.toml")
-        self.assertIn('"references/**"', toml)
-        self.assertIn('"references" = "jobhunt/references"', toml)
+    def test_guides_are_in_the_wheel_file_list(self):
+        """pyproject.toml 의 include 가 두 지침을 고르고 exclude 가 빼지 않는다 (tomllib 은 3.11 부터라 직접 읽는다)."""
+        toml = read("pyproject.toml").split("[tool.hatch.build.targets.wheel]", 1)[1].split("\n[", 1)[0]
+        lists = {k: re.findall(r'"([^"]+)"', v) for k, v in re.findall(r"^(include|exclude) = \[(.*?)\]", toml, re.M | re.S)}
+        for path in glob.glob(os.path.join(REPO, "references", "resume_guide_*.md")):
+            name = "references/" + os.path.basename(path)
+            with self.subTest(path=name):
+                self.assertTrue(any(fnmatch.fnmatch(name, p) for p in lists["include"]))
+                self.assertFalse(any(fnmatch.fnmatch(name, p) for p in lists["exclude"]))
 
     def test_model_versions_in_one_place(self):
         """기준 버전은 tailor.md 에만 있다. 새 모델이 나오면 한 곳만 고친다."""
-        version = re.compile(r"\b(?:Claude|Fable|Opus|Sonnet|Haiku|GPT)[ -]?(?:[A-Z][a-z]+ )?\d+[.-]\d+")
+        version = re.compile(r"\b(?:claude|fable|opus|sonnet|haiku|gpt|codex)[^\n|.\d]{0,12}\d{1,2}[.-]\d{1,2}(?!\.?\d)", re.I)
+        for text in ("gpt-6.3-codex", "Codex 6.3", "Claude는 5.6 이상", "claude-opus-5-6", "Claude Fable 5.2"):
+            self.assertRegex(text, version)
+        for text in ("Claude Code 2.1.275 이상", "Codex 2026-12-28", "GPT 모델 3개"):
+            self.assertNotRegex(text, version)
         self.assertEqual([p for p in documents() if version.search(read(p))], [TAILOR])
 
     def test_named_files_exist(self):
