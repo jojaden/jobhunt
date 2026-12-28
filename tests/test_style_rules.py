@@ -69,6 +69,18 @@ class StyleRules(unittest.TestCase):
             ("스터디 참여자 12명 모집", []),
         ])
 
+    def test_public_names_of_any_field_pass(self):
+        """널리 아는 공개 이름은 분야와 상관없이 사내 이름으로 보지 않는다."""
+        self.check_table([
+            ("WebView로 띄우던 결제 화면을 앱 화면으로 바꿈", []),
+            ("ViewModel에 남던 입력값을 DataStore로 옮김", []),
+            ("DataFrame을 나눠 읽어 메모리 부족을 없앰", []),
+            ("GitOps로 배포 기록을 남김", []),
+            ("AppStore 심사 반려 사유를 정리", []),
+            ("MonoBehaviour에 몰린 전투 계산을 분리", []),
+            ("OrderSyncHelper를 고쳐 중복 전송을 막음", [("warn", "사내 고유 이름")]),
+        ])
+
     def test_terms_of_the_field_pass(self):
         """분야마다 정확한 용어로 쓰는 말은 걸리지 않는다."""
         self.check_table([

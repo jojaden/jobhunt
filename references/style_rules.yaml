@@ -57,10 +57,19 @@ internal_names:
     - "(?<![A-Za-z0-9_])[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+(?![A-Za-z0-9_])"
     - "`[A-Za-z_]\\w*`"
   allow: [GitLab, GitHub, OpenStack, WebSocket, WaitGroup, ConfigMap, OpenShift, JavaScript, TypeScript, PowerShell,
-          StatefulSet, DaemonSet, CloudWatch, CloudFront, CloudFormation, OpenTelemetry, OpenSearch, PagerDuty,
-          BigQuery, ClickHouse, PySpark, PyTorch, TensorFlow, NumPy, LangChain, SageMaker, MyBatis, WebFlux,
-          RxSwift, RxJava, CocoaPods, CoreData, TestFlight, RecyclerView, LiveData, StateFlow,
-          TestRail, BrowserStack, SonarQube, LinkedIn, YouTube]
+          DevOps, DevSecOps, GitOps, FinOps, DataOps, FullStack, BackEnd, FrontEnd,
+          StatefulSet, DaemonSet, CloudWatch, CloudFront, CloudFormation, CloudTrail, EventBridge, CodePipeline, CodeBuild,
+          CodeDeploy, OpenTelemetry, OpenSearch, PagerDuty, VictoriaMetrics, FluentBit, HashiCorp, TeamCity, VirtualBox,
+          BigQuery, ClickHouse, DeltaLake, StarRocks, QuickSight, PySpark, PyTorch, TensorFlow, NumPy, DataFrame,
+          LangChain, LangGraph, LlamaIndex, HuggingFace, SageMaker,
+          MyBatis, WebFlux, WebClient, RestTemplate, MockMvc, EntityManager,
+          WebView, WebAssembly, ServiceWorker, LocalStorage, StyledComponents,
+          ViewModel, LiveData, StateFlow, DataStore, DataBinding, ViewBinding, WorkManager, RecyclerView, LazyColumn,
+          ExoPlayer, OkHttp, LeakCanary, RxSwift, RxJava, AppKit, AutoLayout, CoreData, SwiftData, SwiftLint, RealmSwift,
+          CocoaPods, TestFlight, AppStore, PlayStore, CodePush, RevenueCat, AppsFlyer, OneSignal,
+          GameObject, ScriptableObject, MonoBehaviour, UnrealEngine,
+          TestRail, BrowserStack, SonarQube, SonarCloud, PyCharm, JetBrains,
+          KakaoTalk, KakaoPay, NaverPay, TossPayments, LinkedIn, YouTube]
   hint: "하는 일로 풀어 쓰기 (예: '결제 화면', '매출 집계 표', '알림 서비스')"
 
 # 쓸데없는 괄호 풀이: 경고. 한국어 뒤에 같은 뜻 영어를 괄호로 붙이지 않는다 (2026-09-30)
