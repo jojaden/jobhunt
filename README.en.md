@@ -341,8 +341,11 @@ Store each key in a terminal with `jobhunt keys set data_go_kr` and `jobhunt key
 | 1. Material | Gathers project candidates with evidence from docs, local git logs (`jobhunt git-log`), GitLab MRs and old resumes |
 | 2. Requests | Records what to emphasize, what to leave out and the page count, for this posting or for good |
 | 3. Portfolio | GitHub/blog links, related posts per project, link checks |
-| 4. Write & build | Writes the YAML (inferred sentences tagged `[확인 필요]`), builds PDF + PNG with `render.py` |
-| 5. Review | Check results, before/after rewrites, and confirmation of every tagged fact, repeated until final |
+| 4. Write | Writes the YAML so each project shows what you were responsible for, what you decided and why, and what changed (inferred sentences tagged `[확인 필요]`) |
+| 5. Build & check | Builds PDF + PNG with `render.py` and runs the automatic checks, then checks that a reader with only the resume can answer those three questions and finds no line this company would not care about |
+| 6. Review | Check results, before/after rewrites, and confirmation of every tagged fact, repeated until final |
+
+The agent reads one writing guide, depending on the model it runs on. Newer models get the goal and the checks and decide the structure themselves; earlier ones follow the detailed guide with fixed parts and order. The rule for choosing is in [`modes/tailor.md`](modes/tailor.md) step 4, and the agent applies it by itself.
 
 **Build options** (`jobhunt render <yaml>`)
 
@@ -428,9 +431,9 @@ references/
   company_seed.yaml          Known companies used by company discovery
   scoring.md · judgment.md   Posting classification and scoring · score review and searching beyond the scripts
   yaml_schema.md · resume.schema.json   Resume YAML format (guide · schema for checks and editor autocomplete)
-  writing_rules.md           Writing rules and how to check them
+  resume_guide_goal.md · resume_guide_detailed.md   Resume writing guides (one is read, depending on the model)
+  writing_rules.md           Sentence rules for resumes and cover letters
   style_rules.yaml           Banned words, translationese, symbol limits
-  resume_guide.md            General resume rules
   cover_letter.md            Cover letter and application-question writing
   interview_questions.md     How interviewers ask: question styles, follow-ups, answer shapes
 docs/ROADMAP.md              Design and phases

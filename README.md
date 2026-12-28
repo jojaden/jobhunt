@@ -339,8 +339,11 @@ AI 에이전트가 공고를 한 줄씩 분류하면(해 본 일인지, 필수 �
 | 1. 자료 수집 | 경험 문서, 로컬 git 로그(`jobhunt git-log`), GitLab MR, 기존 이력서에서 근거와 함께 프로젝트 후보를 모읍니다 |
 | 2. 추가 요구사항 | 강조할 점, 뺄 내용, 페이지 수를 이번 공고용 또는 계속 쓸 설정으로 저장합니다 |
 | 3. 포트폴리오 | GitHub·블로그 링크와 프로젝트별 관련 글, 링크 접속 확인 |
-| 4. 작성과 빌드 | yaml 작성(추론 문장은 `[확인 필요]`), `render.py`로 PDF·PNG 빌드 |
-| 5. 검수와 수정 | 검사 결과, 수정 전·후 문장, 태그 붙은 사실 확인을 확정할 때까지 반복합니다 |
+| 4. 작성 | 프로젝트마다 맡은 일, 판단과 이유, 달라진 것이 드러나게 yaml을 씁니다(추론 문장은 `[확인 필요]`) |
+| 5. 빌드와 확인 | `render.py`로 PDF·PNG를 만들고 자동 검사를 돌립니다. 이어서 이력서만 읽고도 맡은 일·판단·변화를 답할 수 있는지, 이 회사가 궁금해하지 않을 줄은 없는지 봅니다 |
+| 6. 검수와 확정 | 검사 결과, 수정 전·후 문장, 태그 붙은 사실 확인을 확정할 때까지 반복합니다 |
+
+글쓰기 지침은 쓰는 모델에 따라 하나만 읽습니다. 새 모델은 목표와 확인 방법만 받아 구성을 스스로 정하고, 이전 모델은 칸과 순서가 정해진 자세한 지침을 따릅니다. 고르는 기준은 [`modes/tailor.md`](modes/tailor.md) 4단계에 있고, 에이전트가 스스로 판단합니다.
 
 **빌드 옵션** (`jobhunt render <yaml>`)
 
@@ -426,9 +429,9 @@ references/
   company_seed.yaml          회사 찾기에 쓰는 알려진 회사 목록
   scoring.md · judgment.md   공고 분류·점수 기준 · 점수 검토와 스크립트 밖 검색
   yaml_schema.md · resume.schema.json   이력서 yaml 형식 (설명 · 검사와 편집기 자동완성용 스키마)
-  writing_rules.md           문장 규칙과 점검 방법
+  resume_guide_goal.md · resume_guide_detailed.md   이력서 글쓰기 지침 (모델에 따라 하나만 읽음)
+  writing_rules.md           이력서·자소서 문장 규칙
   style_rules.yaml           금지어 · 번역투 · 기호 한도
-  resume_guide.md            이력서 일반 규칙
   cover_letter.md            자기소개서·지원서 문항 작성법
   interview_questions.md     면접 질문 방식·꼬리질문 패턴·답변 구조
 docs/ROADMAP.md              설계와 단계

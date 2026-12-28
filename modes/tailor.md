@@ -1,126 +1,81 @@
 # Mode: tailor — resume tailored to a posting
 
-Write a resume yaml tailored to one posting and build it into a PDF. Read `modes/_shared.md` first.
-If the posting went through evaluation (`modes/evaluate.md`), use the requirement map and emphasis in `data/job_postings/<posting>.eval.md` as is. If it was prepared (`modes/prep.md`), also read `<posting>.prep.yaml`: `role.wants` (what the team asks for and the user's gaps) sets emphasis and terms, `questions` shows which resume lines will be probed (only claim what the user can defend two follow-ups deep), and `fit` and `company` shape the SUMMARY lead.
+**Goal:** someone at the hiring company who reads only this resume can tell, for every project, what this person was responsible for, what they decided and why, and what changed, and finds no line this company would not care about.
+
+Read `modes/_shared.md` first. The resume is a yaml file that `jobhunt render` builds into a PDF. To revise or rebuild an existing resume, start at step 4 with the parts the request touches.
+
+## What always holds
+
+When rules disagree, the higher one wins: this list → the user's requests for this posting → `data/preferences/standing.md` → resume advice in the posting itself → the writing guide (step 4).
+
+- **Facts only.** Every line stands on the user's material (`_shared.md` "Facts and evidence"). A sentence filled in by inference starts with `[확인 필요]`. Once the user confirms it, remove the tag and write the fact to `data/experience/facts.md`; if it is wrong, fix or drop it.
+- **Own part, told apart from the team's.** For shared work, say what the team did and which part was this person's; solo work says it was solo. The verb claims no more than the evidence shows: 설계, 주도, 구현 and 참여 are different claims. Titles and the SUMMARY lead are held to the project text below them: one phone checked is not "모든 기기", one project is not "해 왔습니다", 3 cases left is not "없앰".
+- **Results as they are.** A number comes with its before and the change that produced it, and only when confirmed; a figure from real use beats one from the user's own test. When there is no number, say what can be seen or done now that could not before. Never press the user for an estimate. The result answers the problem the project opens with: if the material does not say how that turned out, open with something it does answer. Resumes for different companies may tell different parts, but the same result keeps the same causes.
+- **The posting's own advice is followed.** When it says how to write the resume ("이력서 작성 추천사항"), it decides emphasis and order. It never adds a fact. If it clashes with something the user asked for, tell the user.
+- **Lessons learned** appear only when the material holds a confirmed one and the posting asks for it or it shapes the story.
+- **Nothing internal.** In-house names are rewritten as what the thing does (`references/writing_rules.md`). Client names stay out.
+- **Only technologies the user has used**, without proficiency marks. A motivation statement goes in only when the company asks for one.
 
 ## Steps
 
-Ask each step 1–4 questions at a time (the host's choice UI if it has one, otherwise plain text). If `data/` already holds an answer, show that value first as the recommendation.
+Ask a few questions at a time. When `data/` already holds an answer, show it as the recommendation.
 
 ### 0. Direction
 
-- Target position: one of `roles` in `data/profile/targets.yaml` / enter manually.
-- Job title under the name (`header.role`): recommend the title from the evaluation's "지원 전략", or else the posting's position name or the chosen target role, and let the user settle the wording. Once they pick a usual wording, write it to `role` in `data/profile/profile.yaml`.
-- Whether there is a posting link or body.
-  - If `data/job_postings/<posting>.eval.md` exists, show its requirement map, projects to emphasize, and gap handling as the recommendation. Reuse them as they are.
-  - With no evaluation, extract 3–5 key requirements from the posting and show them. Use that list to set project order, SKILLS (overlap with the posting), and terms.
-  - Save the posting to `data/job_postings/<YYYY-MM-DD>_<회사>_<포지션>.md` with the link, full text, requirements, and term map.
-- If base versions (`data/resumes/base_*.yaml`) exist, copy the closest one to start. `cp base_service.yaml 회사_service.yaml`
+- **Posting.** With an evaluation (`data/job_postings/<posting>.eval.md`), take its requirement map, project order and gap handling as the recommendation. Without one, extract the 3–5 key requirements and show them. Save the posting to `data/job_postings/<YYYY-MM-DD>_<회사>_<포지션>.md` with the link, full text, requirements, and a term map (the posting's word for something the user has done, same meaning only).
+- **Preparation**, if there is `<posting>.prep.yaml`: `role.wants` sets emphasis and terms, `fit` and `company` shape the SUMMARY lead, and `questions` shows which lines will be probed. Claim only what the user can defend two follow-ups deep.
+- **Target position:** one of `roles` in `data/profile/targets.yaml`, or typed in.
+- **Job title under the name** (`header.role`): recommend the evaluation's title, else the posting's, and let the user settle the wording. Write their usual wording to `role` in `data/profile/profile.yaml`.
+- **Base:** if `data/resumes/base_*.yaml` exists, copy the closest one.
 
-### 1. Material collection (multiple choice)
+### 1. Material
 
-- Start from what first setup already put in `data/experience/`; collect only what this posting still needs.
-- A document summarizing experience / a local git repository (author-filtered commit log) / GitLab / an existing resume (pdf, py, docx).
-  - git: `jobhunt git-log <repo> "<email|name>" [since] [until]` → `data/experience/git_<repo>.md`. Revert, downgrade, and abandoned commits (marked ⟲) are trial-and-error story candidates.
-  - GitLab: if a GitLab tool is connected, read MRs and commits by author. Otherwise ask the user for an exported list.
-  - Existing resume: move its wording into yaml. For a py build script, pull wording from function arguments and constants.
-- If there is nothing, take it as direct input, asking in this order:
-  1. Company, period, role (most recent first if several companies)
-  2. Per project: problem → cause (how it was found) → options (alternatives considered and why they were dropped) → execution → result numbers (before/after)
-- When collection is done, build a list of project candidates, each with a one-line evidence note (document location, commit or MR, source of the number). Save to `data/experience/project_index.yaml`.
-- At most 5 projects go in. Show a recommendation first (with order) based on overlap with the posting's requirements, then let the user pick (multiSelect). Keep dropped candidates worth one line as OTHER candidates.
+Start from `data/experience/` and collect only what this posting still needs.
 
-### 2. Extra requirements
+- Documents and earlier resumes: move the wording over, then check it against facts.
+- Git, when there is a repository: `jobhunt git-log <repo> "<email|name>" [since] [until]` → `data/experience/git_<repo>.md`. Reverts, downgrades and abandoned commits (marked ⟲) are trial-and-error stories. Why something was done, when read from a diff, is inference. Merge requests on GitHub or GitLab: read them by author with a connected tool, or ask for an exported list.
+- **Nothing to read:** ask for companies, periods and positions (most recent first), and for side, school, bootcamp or open-source projects, which carry a newcomer's resume. Then per project: what was wrong or needed and why it mattered, what they were responsible for next to the team, how they found the cause, what they weighed and chose, what they did, and what changed (before and after).
 
-- Strengths to emphasize, content to leave out, target page count (default 2–3), sections to add or remove, how to show years (e.g. "N년차", "N년 M개월", none).
-- Write what applies only to this posting to `data/preferences/<posting>_requests.md`, and what applies from now on to `data/preferences/standing.md`, with the date. When it's unclear which, ask.
+Save the candidates to `data/experience/project_index.yaml`, each with its evidence (document, commit or MR, source of the number). Recommend which projects to use and in what order for this posting, and let the user pick (at most 5). One far from the posting becomes an OTHER line or stays out.
 
-### 3. Personal portfolio
+### 2. Requests
 
-- Ask whether there is a GitHub, blog, etc.
-- If so, put it in `portfolio.items` (goes into the header contact line and the PORTFOLIO box).
-- Read the post list, propose 1–2 related posts per project, and put only the user-confirmed ones in `links`.
-- Check that every link actually opens ("Link check" below).
-- If none, leave `portfolio` empty → the PORTFOLIO box is dropped.
-- Save the result to `data/portfolio/portfolio.yaml` (post list, chosen posts, check date).
+Ask what to emphasize or leave out, the page count (`meta.target_pages`, default 2–3; 1–2 suits a short career), which sections to add or drop, and how to show years of experience, if any. Someone without company experience drops `experience` with `meta.omit_sections`. Education (from `data/profile/profile.yaml`), certificates or awards go in `extra_sections` when the user is a newcomer, the posting asks for them, or the user wants them. What applies to this posting goes to `data/preferences/<posting>_requests.md`, what applies from now on to `data/preferences/standing.md`, dated. When unclear, ask which.
 
-### 4. Write and build
+### 3. Portfolio
 
-1. Write the yaml following "Structure and design" and "Sentence rules" below. File: `data/resumes/<회사>_<포지션>.yaml`. First line: `# yaml-language-server: $schema=../../references/resume.schema.json`.
-2. Prefix every sentence filled by inference with `[확인 필요]`.
-3. Build:
-   ```
-   jobhunt render data/resumes/<file>.yaml
-   ```
-   `--design A|C` for the other designs, `--offline` to skip link reachability checks.
-   Output: `data/output/이름_직무_버전.pdf`, `_p1.png …`, `.html`. The filename is profile `name`, yaml `meta.job` (if empty, the header job title), `meta.version`.
-4. Without a build environment, start with `jobhunt setup`. If building fails in the user's local shell, upload only `scripts/`, `references/`, the yaml, and the profile to a cloud workspace, build there, and bring the PDF and PNGs back into `data/output/`.
+Ask about GitHub, a blog and the like. Links go in `portfolio.items`; leave it empty when there are none. From the post list, propose 1–2 related posts per project and put only the confirmed ones in `links`. Save the list, choices and check date to `data/portfolio/portfolio.yaml`.
 
-### 5. Review and revise
+### 4. Write
 
-1. Summarize and show the post-build check results ("Post-build checks" below).
-2. Show the style self-check results. Show every flagged sentence before and after, side by side, and get confirmation.
-3. Collect the `[확인 필요]` sentences and confirm them one by one. Once confirmed, remove the tag and write the fact to `data/experience/facts.md`.
-4. Show the PNG previews page by page and take revision requests. Repeat steps 4–5 until final.
-5. When final:
-   - Put the final PDF in the connected folder (default `data/output/`).
-   - Put the final yaml in `data/resumes/`, and if the host has a connected project space (e.g. a Claude project), save it there too.
-   - Write the yaml name used into the posting file in `data/job_postings/`.
-   - Update the PDF cell and memo of the row in `data/applications/tracker.md`. The user submits; when they say they did, change the state per `modes/track.md`.
+Read exactly one writing guide, chosen by the model you run on (not the version of the tool that runs it). Decide it yourself, without asking the user.
 
-## Structure and design
+| Your model | Guide |
+|---|---|
+| Claude Fable 5.2 or later, any other Claude 5.6 or later, GPT 6.3 or later | `references/resume_guide_goal.md` |
+| Anything else: an older version, another vendor's model, or you can't tell | `references/resume_guide_detailed.md` |
 
-- Default design is B (Swiss grid, cobalt). A (editorial, serif + green) and C (dark masthead, copper) on request. yaml `meta.design`.
-- Section order: header → PORTFOLIO → SUMMARY → SKILLS → EXPERIENCE → PROJECTS → OTHER. User-added sections go in `extra_sections`.
-- No EDUCATION section. Education stays in profile for reference only.
-- Header: one job-title line under the name, no subtitle after it. `header.role` for this resume, else profile `role`; with neither, the line is dropped.
-- Project block: number and title / period · role · tech chips / summary bar / problem / root cause / options (adopted marked) / execution / result KPIs / related posts. Format in `references/yaml_schema.md`.
-- At most 5 projects. Page 1 should show SUMMARY, SKILLS, and the start of the lead project.
+Write `data/resumes/<회사>_<포지션>.yaml` in the format of `references/yaml_schema.md`, with sentences per `references/writing_rules.md`. First line: `# yaml-language-server: $schema=../../references/resume.schema.json`.
 
-## Sentence rules
+### 5. Build and check
 
-- SUMMARY first paragraph in `~합니다` style.
-  - Before: "Kotlin 백엔드 개발자 4년차. … 주문·정산 서버 개발을 담당."
-  - After: "Kotlin 백엔드 개발자 4년차입니다. … 주문·정산 서버 개발을 담당하고 있습니다."
-- SUMMARY bullets and project text in clipped style (noun endings, `~함`).
-- Write like a person, not like AI.
-  - `—`, `·`, `→` at most once each per bullet. `→` only for before/after numbers.
-  - Where plain Korean exists, use it over English concept words and translationese: fence, durable claim, 성립, 봉인, 격리, 일원 관리 …
-  - Keep precise technical terms: CAS, gRPC, context …
-  - Banned clichés: 고도화, 극대화, 체계적, 효율적, 원활한, 다양한, 핵심, 혁신, 견고한, 선제적, 확보, ~을 통해, ~기반으로, 단순히 ~가 아니라
-  - One modifier per phrase; vary list lengths instead of always three; vary bullet length and structure.
-  - Test: is it a word the user would actually say when explaining this aloud in an interview?
-- Action verb + method + result. End on what was done, not on "참여/담당/노력/기여" (except "담당하고 있습니다" in the SUMMARY first paragraph).
-- After writing, self-check against the list above. Items the automatic check (`check.py`) cannot catch (stacked modifiers, lists of three, repeated structure) need a direct read and judgment. Show flagged sentences before and after.
-- Fact rules
-  - No number or fact that isn't in the material.
-  - Mark sentences filled by inference with `[확인 필요]` and finalize only after the user confirms.
+1. **Build:** `jobhunt render data/resumes/<file>.yaml` writes `data/output/이름_직무_버전.pdf`, `_p1.png …` and `.html`, then runs the checks (`jobhunt check <yaml> <pdf>` runs them alone). `--design A|C` changes the design on request, `--offline` skips the link check.
+   - Without a build environment, run `jobhunt setup`. If the user's machine still can't build, upload only `scripts/`, `references/`, the yaml and the profile to a cloud workspace, build there, and bring the PDF and PNGs back to `data/output/`.
+2. **Machine checks:** fix until there are 0 errors; show warnings and let the user decide. Page overflow and orphaned headings are solved by cutting or reordering content; the CSS stays as is. When a link comes back "확인 불가", run `jobhunt check-links --pdf <pdf>` on the user's machine or open it in a browser, and record the result in `last_link_check` of `data/portfolio/portfolio.yaml`.
+3. **Reader check**, for what a machine can't see. Give the resume text and the posting, and nothing else, to a reader who has not seen the material: a fresh subagent when the host has one, otherwise reread it yourself as the hiring team. For each project the reader answers from the text alone:
+   - What was this person responsible for, as opposed to the team, if there was one?
+   - What did they decide, and why?
+   - What changed because of it?
 
-## General resume rules (summary; details in references/resume_guide.md)
+   Then the reader quotes every line this company would not care about, and every claim larger than the text supports. Fill a missing answer from the material, or ask the user; when there is none, leave it out and tell the user. Cut a quoted line unless you can name what in the posting it answers, and bring a claim down to what the material shows. Done when every project gives its three answers, or the user knows which one the material lacks, and no quoted line is left undecided.
 
-- At most 5 projects. Ones far from the posting become a single OTHER line.
-- Write numbers as before/after with the cause. Leave out unconfirmed numbers.
-- Options: acknowledge the rejected option's strength before rejecting it on its weakness; for the adopted one, give the reasoning and how its weakness is controlled.
-- Tech stack: 8–12 items overlapping with the posting, no proficiency markers, only technologies actually used.
-- 1–2 links per project.
-- No motivation statement. Write a separate 5–7 lines only when asked.
-- Ship with every placeholder resolved.
-- When this file and a references document conflict, follow this file.
+### 6. Review and hand over
 
-## Post-build checks
+1. Show the user the check results, the PNG pages, what the reader check cut, and every reworded sentence before and after. Confirm `[확인 필요]` sentences one by one.
+2. Repeat steps 4–5 until the user calls it final.
+3. Then:
+   - the PDF in `data/output/` and the yaml in `data/resumes/` (also in the host's connected project space, if any)
+   - the yaml name in the posting file in `data/job_postings/`
+   - the PDF cell and memo of its row in `data/applications/tracker.md`
 
-`render.py` calls `check.py` at the end. To run it alone: `jobhunt check <yaml> <pdf>`
-
-| Item | Criterion | Level |
-|---|---|---|
-| Page count | `meta.target_pages` (default 2–3) | error |
-| Orphaned heading | fewer than 3 body lines after a section, project, or subheading on the same page (last page excepted) | error |
-| Links | every link in the PDF reachable | unreachable = error, uncheckable = warning |
-| Placeholders | 【 】, TODO, TBD, N건, `[확인 필요]` … | error |
-| Banned words · symbols | `references/style_rules.yaml` | error |
-| Translationese · concept words | `translationese` in the same file | warning |
-| SUMMARY tone | every sentence of the first paragraph ends in `~니다` | error |
-
-- Fix until errors are 0. Show warnings to the user and let them decide.
-- Resolve orphaned headings and page overflow by cutting content (merge bullets, demote a project to OTHER) or reordering. Keep the CSS as is.
-- Link check: cloud environments may block outbound access and report "확인 불가". Then run `jobhunt check-links --pdf <pdf>` on the user's machine or open the links in a browser. Record the result in `last_link_check` of `data/portfolio/portfolio.yaml`.
+The user submits; when they say they did, change the state per `modes/track.md`.
