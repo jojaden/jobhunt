@@ -7,7 +7,7 @@ Step-by-step writing guidance: a project block with fixed parts, and a target fo
 - A 15-second scan document. Page 1 must show the summary, skills, and the start of the lead project.
 - At most 5 projects; pick, don't include everything. Ones far from the posting drop to one OTHER line.
 - With company experience, the EXPERIENCE timeline runs without a long blank stretch (up to 3–4 lines per year). Without it, side, school or open-source projects lead.
-- Tech stack: 8–12 items overlapping with the posting.
+- Tech stack: what overlaps with the posting, up to 8–12 items. Someone who has used fewer lists fewer.
 
 ## Project block
 
@@ -23,7 +23,7 @@ Step-by-step writing guidance: a project block with fixed parts, and a target fo
 ↳ 관련 글  1~2개
 ```
 
-- Write each part from the material. A part the material says nothing about is left out, not filled.
+- Write each part from the material. A part the material says nothing about, or that would repeat the part before it, is left out, not filled.
 - Interviewers look at "why that choice" more than execution. The options row matters most.
 - Keep each paragraph within 3 lines and each bullet within one and a half; split a 5–7 line project paragraph.
 

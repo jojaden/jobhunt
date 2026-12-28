@@ -13,7 +13,7 @@ When rules disagree, the higher one wins: this list → the user's requests for 
 - **Results as they are.** A number comes with its before and the change that produced it, and only when confirmed; a figure from real use beats one from the user's own test. When there is no number, say what can be seen or done now that could not before. Never press the user for an estimate. The result answers the problem the project opens with: if the material does not say how that turned out, open with something it does answer. Resumes for different companies may tell different parts, but the same result keeps the same causes.
 - **The posting's own advice is followed.** When it says how to write the resume ("이력서 작성 추천사항"), it decides emphasis and order. It never adds a fact. If it clashes with something the user asked for, tell the user.
 - **Lessons learned** appear only when the material holds a confirmed one and the posting asks for it or it shapes the story.
-- **Nothing internal.** In-house names are rewritten as what the thing does (`references/writing_rules.md`). Client names stay out.
+- **Nothing internal.** In-house names are rewritten as what the thing does (`references/writing_rules.md`). Client names stay out unless the user decides otherwise.
 - **Only technologies the user has used**, without proficiency marks. A motivation statement goes in only when the company asks for one.
 
 ## Steps
@@ -67,7 +67,7 @@ Write `data/resumes/<회사>_<포지션>.yaml` in the format of `references/yaml
    - What did they decide, and why?
    - What changed because of it?
 
-   Then the reader quotes every line this company would not care about, and every claim larger than the text supports. Fill a missing answer from the material, or ask the user; when there is none, leave it out and tell the user. Cut a quoted line unless you can name what in the posting it answers, and bring a claim down to what the material shows. Done when every project gives its three answers, or the user knows which one the material lacks, and no quoted line is left undecided.
+   Then the reader quotes every line this company would not care about, every claim larger than the text supports, and every phrase they had to guess at, and says whether the posting's advice on writing the resume, if it has any, was followed. Fill a missing answer from the material, or ask the user; when there is none, leave it out and tell the user. Cut a line the company would not care about unless you can name what in the posting it answers, bring a claim down to what the material shows, and put a guessed phrase in plain words. Done when every project gives its three answers, or the user knows which one the material lacks, and no quoted line is left undecided.
 
 ### 6. Review and hand over
 
