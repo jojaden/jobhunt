@@ -50,10 +50,10 @@ class Instructions(unittest.TestCase):
 
     def test_model_versions_in_one_place(self):
         """기준 버전은 tailor.md 에만 있다. 새 모델이 나오면 한 곳만 고친다."""
-        version = re.compile(r"\b(?:claude|fable|opus|sonnet|haiku|gpt|codex)[^\n|.\d]{0,12}\d{1,2}[.-]\d{1,2}(?!\.?\d)", re.I)
+        version = re.compile(r"\b(?:claude(?! code)|fable|opus|sonnet|haiku|gpt|codex(?! cli))[^\n|.\d]{0,12}\d{1,2}[.-]\d{1,2}(?!\.?\d)", re.I)
         for text in ("gpt-6.3-codex", "Codex 6.3", "Claude는 5.6 이상", "claude-opus-5-6", "Claude Fable 5.2"):
             self.assertRegex(text, version)
-        for text in ("Claude Code 2.1.275 이상", "Codex 2026-12-28", "GPT 모델 3개"):
+        for text in ("Claude Code 2.1.275 이상", "Claude Code 2.1 이상", "Codex 2026-12-28", "GPT 모델 3개"):
             self.assertNotRegex(text, version)
         self.assertEqual([p for p in documents() if version.search(read(p))], [TAILOR])
 
