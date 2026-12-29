@@ -232,10 +232,26 @@ CAREERS = ("신입", "경력", "전체")
 
 def board_career(cfg: dict, board: str) -> str:
     """sources.yaml boards.<board>.career. 없으면 경력."""
-    v = cfg.get("career") or "경력"
+    v = cfg.get("career", "경력")
     if v not in CAREERS:
-        raise ValueError(f"sources.yaml boards.{board}.career 는 {' | '.join(CAREERS)} 중 하나: {v}")
+        raise ValueError(f"sources.yaml boards.{board}.career 는 {' | '.join(CAREERS)} 중 하나: {v!r}")
     return v
+
+
+def max_pages(cfg: dict, where: str, default: int) -> int:
+    """sources.yaml 의 <where>.max_pages. 없으면 default."""
+    v = cfg.get("max_pages", default)
+    if type(v) is not int or v < 1:          # true 는 int 의 하위 타입이라 type 으로 본다
+        raise ValueError(f"sources.yaml {where}.max_pages 는 1 이상의 정수여야 함: {v!r}")
+    return v
+
+
+def config_list(cfg: dict, key: str, default: Sequence = ()) -> list:
+    """sources.yaml 의 목록 값. 하나만 적은 값(keywords: 백엔드, job_ids: 678)은 글자마다 돌지 않게 한 칸짜리 목록으로 본다."""
+    v = cfg.get(key)
+    if v is None:
+        return list(default)
+    return [v] if isinstance(v, (str, int)) else list(v)
 
 
 def html_text(s: Optional[str]) -> str:

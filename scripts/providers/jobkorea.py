@@ -16,7 +16,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
 
-from jobkit import JOBKOREA_ID, Job, ShapeError, board_career, cut_note, html_body, http_get, partial, status_error
+from jobkit import JOBKOREA_ID, Job, ShapeError, board_career, cut_note, html_body, http_get, partial, status_error, config_list, max_pages
 
 SEARCH = "https://www.jobkorea.co.kr/Search/?stext={}{}&Page_No={}"
 CAREER = {"신입": "&careerType=1,4", "경력": "&careerType=2,4", "전체": ""}
@@ -80,17 +80,18 @@ def _job(item: dict, areas: Dict[str, str]) -> Job:
 
 
 def collect(cfg: dict) -> List[Job]:
-    keywords = cfg.get("keywords")
+    keywords = config_list(cfg, "keywords")
     if not keywords:
         raise ValueError("잡코리아 검색어가 없음: sources.yaml boards.jobkorea.keywords 를 적어야 함")
     career = CAREER[board_career(cfg, "jobkorea")]
+    last = max_pages(cfg, "boards.jobkorea", 5)
     jobs: Dict[str, Job] = {}
     cuts = []
     failed: Optional[Exception] = None
     try:
         for kw in keywords:
             got = 0
-            for page in range(1, max(cfg.get("max_pages", 5), 1) + 1):
+            for page in range(1, last + 1):
                 flight = _flight(_get(SEARCH.format(quote(kw), career, page), "검색"))
                 found = _list(flight)
                 areas = {code: name.replace(">", " ") for code, name in re.findall(

@@ -6,7 +6,7 @@ import urllib.parse
 from datetime import datetime
 from typing import List, Optional, Set
 
-from jobkit import Job, ShapeError, cut_note, get_json, partial
+from jobkit import Job, ShapeError, cut_note, get_json, partial, config_list, max_pages
 
 API = "https://jumpit-api.saramin.co.kr/api"
 PAGE = 16
@@ -17,10 +17,11 @@ def collect(cfg: dict) -> List[Job]:
     seen: Set[int] = set()
     cuts = []
     failed: Optional[Exception] = None
+    pages = max_pages(cfg, "boards.jumpit", 10)
     try:
-        for kw in cfg.get("keywords", ["백엔드"]):
+        for kw in config_list(cfg, "keywords", ["백엔드"]):
             got, total, last = 0, None, 0
-            for page in range(1, max(cfg.get("max_pages", 10), 1) + 1):
+            for page in range(1, pages + 1):
                 d = get_json(f"{API}/positions?keyword={urllib.parse.quote(kw)}&sort=reg_dt&page={page}")
                 result = d.get("result") or {}
                 ps = result.get("positions")

@@ -13,7 +13,7 @@ from datetime import date
 from typing import Dict, List, Optional, Tuple
 from urllib.parse import quote
 
-from jobkit import Job, ShapeError, board_career, cut_note, html_body, html_text, http_get, partial, status_error
+from jobkit import Job, ShapeError, board_career, cut_note, html_body, html_text, http_get, partial, status_error, config_list, max_pages
 
 SEARCH = "https://www.saramin.co.kr/zf_user/search/recruit?searchword={}&recruitPageCount=100{}&sort=reg_dt"
 EXP = {"신입": "&exp_cd=1", "경력": "&exp_cd=2", "전체": ""}
@@ -77,11 +77,12 @@ def collect(cfg: dict) -> List[Job]:
     cuts = []
     failed: Optional[Exception] = None
     exp = EXP[board_career(cfg, "saramin")]
+    pages = max_pages(cfg, "boards.saramin", 1)
     try:
-        for kw in cfg.get("keywords") or []:
+        for kw in config_list(cfg, "keywords"):
             url = SEARCH.format(quote(kw), exp)
             got, total = 0, None
-            for page in range(1, max(cfg.get("max_pages", 1), 1) + 1):
+            for page in range(1, pages + 1):
                 blocks, count = _search(url if page == 1 else f"{url}&recruitPage={page}", kw)
                 if page == 1:
                     total = count

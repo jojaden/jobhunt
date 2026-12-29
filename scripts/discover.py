@@ -134,7 +134,7 @@ def from_wanted(reg, max_pages: int = 100):
     cfg = ((K.load_yaml(K.P["sources"]) or {}).get("boards") or {}).get("wanted") or {}
     ids, capped = {}, []
     try:
-        for jid in cfg.get("job_ids") or WANTED_JOBS:
+        for jid in K.config_list(cfg, "job_ids") or WANTED_JOBS:
             url = (f"{WANTED}/api/chaos/navigation/v1/results?job_group_id={cfg.get('job_group_id', 518)}&job_ids={jid}"
                    f"&country=kr&job_sort=job.latest_order&years=-1&locations=all&limit={PAGE}&offset=0")
             for _ in range(max_pages):

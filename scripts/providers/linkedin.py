@@ -12,7 +12,7 @@ import time
 import urllib.parse
 from typing import List, Optional, Set
 
-from jobkit import Job, ShapeError, cut_note, html_text, http_get, partial, status_error
+from jobkit import Job, ShapeError, cut_note, html_text, http_get, partial, status_error, config_list, max_pages
 
 BASE = "https://www.linkedin.com/jobs-guest/jobs/api"
 DELAY = 1.6
@@ -31,10 +31,11 @@ def collect(cfg: dict) -> List[Job]:
     seen: Set[str] = set()
     stopped, cuts = [], []
     failed: Optional[Exception] = None
+    pages = max_pages(cfg, "boards.linkedin", 5)
     try:
-        for kw in cfg.get("keywords", ["백엔드 개발자"]):
+        for kw in config_list(cfg, "keywords", ["백엔드 개발자"]):
             got = 0
-            for page in range(cfg.get("max_pages", 5)):
+            for page in range(pages):
                 url = (f"{BASE}/seeMoreJobPostings/search?keywords={urllib.parse.quote(kw)}&location={loc}"
                        f"&f_TPR=r{period}&start={page * 10}")
                 status, body = http_get(url, accept="text/html", delay=DELAY)

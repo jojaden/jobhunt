@@ -18,6 +18,7 @@ import dataclasses
 import json
 import os
 import unittest
+import urllib.parse
 
 from support import FIXTURES, K, load_fixture, providers, replay
 
@@ -558,6 +559,48 @@ class SilentCaps(unittest.TestCase):
         with replay({url: {"json": {"totalCount": 130, "result": [item]}}}):
             jobs = providers.nhn.collect({})
         self.assertIn("130건 중 1건", jobs.why)
+
+
+class ConfigValues(unittest.TestCase):
+    """sources.yaml 에 적은 값의 확인: 잘못된 값은 요청 전에 키 이름을 알리고, 값 하나는 목록 하나로 본다."""
+    PAGED = (("wanted", {}, "boards.wanted"), ("jumpit", {}, "boards.jumpit"), ("saramin", {"keywords": ["go"]}, "boards.saramin"),
+             ("jobkorea", {"keywords": ["go"]}, "boards.jobkorea"), ("linkedin", {}, "boards.linkedin"), ("remember", {}, "boards.remember"),
+             ("kakao", {"name": "가나다랩"}, "companies 의 '가나다랩'"))
+
+    def test_bad_max_pages(self):
+        for name, cfg, where in self.PAGED:
+            for value in ("3", None, 0, -2, True, 1.5):
+                with self.subTest(name=name, value=value), replay({}) as fake:
+                    with self.assertRaisesRegex(ValueError, f"{where}.max_pages"):
+                        getattr(providers, name).collect(dict(cfg, max_pages=value))
+                    self.assertEqual(fake.calls, [])
+
+    def test_empty_career(self):
+        for name in ("saramin", "jobkorea"):
+            for value in ("", 0, None, "인턴"):
+                with self.subTest(name=name, value=value), replay({}) as fake:
+                    with self.assertRaisesRegex(ValueError, f"boards.{name}.career 는"):
+                        getattr(providers, name).collect({"keywords": ["go"], "career": value})
+                    self.assertEqual(fake.calls, [])
+
+    def first_request(self, name, cfg):
+        with replay({}) as fake:
+            fake.queues = _Always({"status": 403})
+            with self.assertRaises(K.Blocked):
+                getattr(providers, name).collect(cfg)
+        url, data = fake.calls[0]
+        return urllib.parse.unquote(url) + (data or b"").decode()
+
+    def test_single_value_is_one_item(self):
+        """keywords: 백엔드 를 글자마다, job_ids: 678 을 숫자마다 돌지 않는다."""
+        for name in ("jumpit", "saramin", "jobkorea", "linkedin"):
+            with self.subTest(name):
+                sent = self.first_request(name, {"keywords": "백엔드"})
+                self.assertIn("백엔드", sent)
+        self.assertIn('"keywords": ["백엔드"]', self.first_request("remember", {"keywords": "백엔드"}))
+        for value in (678, "678"):
+            with self.subTest(value):
+                self.assertIn("job_ids=678&country", self.first_request("wanted", {"job_ids": value}))
 
 
 class Blocked(unittest.TestCase):

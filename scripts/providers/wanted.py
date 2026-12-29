@@ -6,21 +6,22 @@
 import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, get_json, partial
+from jobkit import Job, ShapeError, get_json, partial, config_list, max_pages
 
 BASE = "https://www.wanted.co.kr"
 PAGE = 30
 
 
 def collect(cfg: dict) -> List[Job]:
-    q = "&".join(f"job_ids={i}" for i in cfg.get("job_ids", [872, 674, 10110]))
+    q = "&".join(f"job_ids={i}" for i in config_list(cfg, "job_ids", [872, 674, 10110]))
     url = (f"{BASE}/api/chaos/navigation/v1/results?job_group_id={cfg.get('job_group_id', 518)}&{q}"
            f"&country=kr&job_sort=job.latest_order&years={cfg.get('years', -1)}&locations=all&limit={PAGE}&offset=0")
     jobs: List[Job] = []
     capped = ""
     failed: Optional[Exception] = None
+    pages = max_pages(cfg, "boards.wanted", 50)
     try:
-        for _ in range(cfg.get("max_pages", 50)):
+        for _ in range(pages):
             d = get_json(url)
             if "data" not in d:
                 raise ShapeError("원티드 목록에 data 없음")

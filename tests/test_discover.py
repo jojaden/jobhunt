@@ -66,6 +66,12 @@ class Wanted(unittest.TestCase):
         _, _, calls, _ = self.run_wanted(self.one_company)
         self.assertEqual(self.job_ids(calls), [["669"]])
 
+    def test_single_job_id(self):
+        with open(K.P["sources"], "w", encoding="utf-8") as f:
+            f.write("boards: {wanted: {job_ids: 678}}\n")
+        _, _, calls, _ = self.run_wanted(self.one_company)
+        self.assertEqual(self.job_ids(calls), [["678"]])
+
     def test_none_found_reported(self):
         with self.assertRaisesRegex(K.ShapeError, "0곳"):
             self.run_wanted(lambda url: (200, '{"data": [], "links": {}}'))

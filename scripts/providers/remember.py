@@ -17,7 +17,7 @@ import re
 from datetime import datetime
 from typing import List, Optional, Set
 
-from jobkit import Job, ShapeError, cut_note, http_get, partial, status_error
+from jobkit import Job, ShapeError, cut_note, http_get, partial, status_error, config_list, max_pages
 
 API = "https://career-api.rememberapp.co.kr/job_postings"
 WEB = "https://career.rememberapp.co.kr/job/posting"
@@ -36,7 +36,7 @@ def _searches(cfg: dict) -> List[dict]:
     """검색 조건들. 직군(job_category_ids)으로 찾고, 키워드가 있으면 키워드마다 직군과 함께. 둘 다 없으면 키워드 '백엔드'."""
     cats = cfg.get("job_category_ids") or []
     base = {"job_category_ids": cats} if cats else {}
-    kws = cfg.get("keywords") or ([] if cats else ["백엔드"])
+    kws = config_list(cfg, "keywords") or ([] if cats else ["백엔드"])
     return [dict(base, keywords=[kw]) for kw in kws] or [base]
 
 
@@ -46,11 +46,12 @@ def collect(cfg: dict) -> List[Job]:
     stopped, cuts = [], []
     failed: Optional[Exception] = None
     cats = set(cfg.get("job_category_ids") or [])
+    pages = max_pages(cfg, "boards.remember", 20)
     try:
         for search in _searches(cfg):
             label = (search.get("keywords") or ["직군"])[0]
             got = 0
-            for page in range(1, cfg.get("max_pages", 20) + 1):
+            for page in range(1, pages + 1):
                 q = {"search": search, "page": page, "per": 50}
                 status, body = http_get(f"{API}/search", data=json.dumps(q, ensure_ascii=False).encode(),
                                         headers={"Content-Type": "application/json"})

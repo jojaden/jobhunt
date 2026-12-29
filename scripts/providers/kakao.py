@@ -5,7 +5,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, get_json, html_text, http_get, partial
+from jobkit import Job, ShapeError, get_json, html_text, http_get, partial, max_pages
 
 API = "https://careers.kakao.com/public/api/job-list?part=TECHNOLOGY&company=ALL&page={}"
 DETAIL = "https://careers.kakao.com/public/api/job-detail?id={}&isAvailable=true"
@@ -15,8 +15,9 @@ def collect(cfg: dict) -> List[Job]:
     jobs: List[Job] = []
     page, total = 1, 1
     failed: Optional[Exception] = None
+    last = max_pages(cfg, f"companies 의 '{cfg.get('name') or '카카오'}'", 20)
     try:
-        while page <= total and page <= cfg.get("max_pages", 20):
+        while page <= total and page <= last:
             d = get_json(API.format(page))
             if "jobList" not in d:
                 raise ShapeError("카카오 응답에 jobList 없음")
