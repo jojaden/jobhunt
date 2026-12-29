@@ -65,16 +65,16 @@
 
 가상 인물 예시 [`examples/example.yaml`](examples/example.yaml)로 만든 결과입니다.
 
-| A · 에디토리얼 | B · 스위스 그리드 | C · 흐름선 | D · 여백 (기본) |
+| A · 에디토리얼 | B · 스위스 그리드 | C · 흐름선 (기본) | D · 여백 |
 |:---:|:---:|:---:|:---:|
 | <img src="assets/design-a-p1.png" alt="디자인 A" width="260"/> | <img src="assets/design-b-p1.png" alt="디자인 B" width="260"/> | <img src="assets/design-c-p1.png" alt="디자인 C" width="260"/> | <img src="assets/design-d-p1.png" alt="디자인 D" width="260"/> |
 
 <details>
-<summary>디자인 D, 2쪽</summary>
-<p align="center"><img src="assets/design-d-p2.png" alt="디자인 D 2쪽" width="520"/></p>
+<summary>디자인 C, 2쪽</summary>
+<p align="center"><img src="assets/design-c-p2.png" alt="디자인 C 2쪽" width="520"/></p>
 </details>
 
-📄 전체 예시 PDF: [`assets/example-design-d.pdf`](assets/example-design-d.pdf)
+📄 전체 예시 PDF: [`assets/example-design-c.pdf`](assets/example-design-c.pdf)
 
 ## 🚀 빠른 시작
 

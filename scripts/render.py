@@ -6,7 +6,7 @@
   python3 scripts/render.py examples/example.yaml --profile examples/profile.example.yaml
 옵션
   --profile PATH   개인정보 yaml (기본: data/profile/profile.yaml)
-  --design A|B|C|D 디자인 (기본: yaml meta.design, 없으면 D)
+  --design A|B|C|D 디자인 (기본: yaml meta.design, 없으면 C)
   --out DIR        산출물 폴더 (기본: data/output)
   --no-png         PNG 미리보기 생략
   --no-check       빌드 후 검사 생략
@@ -203,7 +203,7 @@ li {{ margin:4px 0; }}
 .other li {{ margin:7px 0; }}
 """
 
-# ── C안 · 흐름선 (먹색 + 인디고) ──
+# ── C안 · 흐름선 (먹색 + 인디고) — 기본 ──
 # 큰 이름과 소개로 시작하고, 프로젝트의 단계는 세로 선 하나와 점으로 잇는다. 상자와 칸은 쓰지 않는다.
 C = dict(ink="#17171f", body="#30313c", mut="#646675", line="#d3d3e4", acc="#3b35cc", mark="#d9d8fa")
 CSS_C = BREAKS + f"""
@@ -271,7 +271,7 @@ li::marker {{ color:{C['acc']}; }}
 .s-projects ~ .section {{ page-break-inside:avoid; }}
 """
 
-# ── D안 · 여백 (B안의 틀과 간격, 표·카드 없이 줄로만) — 기본 ──
+# ── D안 · 여백 (B안의 틀과 간격, 표·카드 없이 줄로만) ──
 # B안 위에 다른 점만 덮어쓴다. 쪽수가 넘치면 간격이 아니라 글을 줄인다: 빽빽하면 읽기 전에 덮는다.
 CSS_D = CSS_B + f"""
 .hd {{ border-bottom-width:2px; }}
@@ -555,15 +555,15 @@ def body_sections(resume, design):
 
 
 def running_head(name):
-    """D안 2쪽부터 위 여백에 이름과 쪽 번호. 아래에 두면 check.py 가 쪽 끝 제목을 찾을 때 본문 한 줄로 센다."""
+    """C·D안 2쪽부터 위 여백에 이름과 쪽 번호. 아래에 두면 check.py 가 쪽 끝 제목을 찾을 때 본문 한 줄로 센다."""
     text = re.sub(r"[\\\"<\n]", " ", str(name))         # CSS 문자열과 <style> 을 끊을 수 있는 글자
     return ('@page { @top-right { content:"' + text + ' · " counter(page) " / " counter(pages); '
             f'font:8.6pt {SANS}; color:{B["mut"]}; }} }} @page :first {{ @top-right {{ content:none; }} }}')
 
 
-def build_html(resume, profile, design="D"):
+def build_html(resume, profile, design="C"):
     css = DESIGNS[design]
-    if design == "D":
+    if design in SPLIT:
         css += running_head(profile["name"])
     return (f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>{esc(profile["name"])}</title>'
             f'<style>{css}</style></head><body>{header(profile, resume, design)}{body_sections(resume, design)}</body></html>')
@@ -643,7 +643,7 @@ def main(argv=None):
         print("형식: references/yaml_schema.md")
         return 1
 
-    design = a.design or resume.get("meta", {}).get("design", "D")
+    design = a.design or resume.get("meta", {}).get("design", "C")
     os.makedirs(a.out, exist_ok=True)
     stem = os.path.join(a.out, out_name(resume, profile))
     html_path, pdf_path = stem + ".html", stem + ".pdf"

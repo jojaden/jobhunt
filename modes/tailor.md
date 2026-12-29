@@ -66,7 +66,7 @@ Write `data/resumes/<회사>_<포지션>.yaml` (`base_<포지션>.yaml` without 
 
 ### 5. Build and check
 
-1. **Build:** `jobhunt render data/resumes/<file>.yaml` writes `data/output/이름_직무_버전.pdf`, `_p1.png …` and `.html`, then runs the checks (`jobhunt check <yaml> <pdf>` runs them alone). `--design A|B|C` changes the design on request (the default, D, keeps wide spacing and puts no boxes around options or results), `--offline` skips the link check.
+1. **Build:** `jobhunt render data/resumes/<file>.yaml` writes `data/output/이름_직무_버전.pdf`, `_p1.png …` and `.html`, then runs the checks (`jobhunt check <yaml> <pdf>` runs them alone). `--design A|B|C|D` changes the design on request (the default, C, keeps wide spacing and puts no boxes around options or results), `--offline` skips the link check.
    - Without a build environment, run `jobhunt setup`. If the user's machine still can't build, upload only `scripts/`, `references/`, the yaml and the profile to a cloud workspace, build there, and bring the PDF and PNGs back to `data/output/`.
 2. **Machine checks:** fix until there are 0 errors, apart from names `references/writing_rules.md` lets stand; show warnings and let the user decide. Page overflow and orphaned headings are solved by cutting or reordering content; the CSS stays as is. When a link comes back "확인 불가", run `jobhunt check-links --pdf <pdf>` on the user's machine or open it in a browser, and record the result in `last_link_check` of `data/portfolio/portfolio.yaml`.
 3. **Reader check:** follow `references/reader_check.md` with someone who has not seen the material: a fresh subagent when the host has one, otherwise reread it yourself as the hiring team and say so.
