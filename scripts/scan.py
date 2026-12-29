@@ -27,7 +27,7 @@ import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from types import SimpleNamespace
-from typing import FrozenSet, List, Optional, Tuple, cast
+from typing import Dict, FrozenSet, List, Optional, Tuple, cast
 from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -82,12 +82,19 @@ def _collect(run: Run, seen_urls: FrozenSet[str]) -> Tuple[List[K.Job], Optional
         return [], K.describe(e)
 
 
-def _detail(mod: providers.Collector, j: K.Job) -> None:
-    try:
-        j.text = mod.detail(j)
-    except Exception as e:
-        j.extra["body_failed"] = K.describe(e)
-        j.text = f"[본문 받기 실패: {j.extra['body_failed']}]"
+def _detail(mod: providers.Collector, j: K.Job, site: str, refused: Dict[str, str]) -> None:
+    """refused: 본문을 거절한(403·429) 사이트 → 이유. 사이트마다 스레드 하나라 같은 칸을 겹쳐 쓰지 않는다."""
+    why = refused.get(site)
+    if why is None or j.text:          # 목록에서 본문까지 받아 둔 공고는 요청이 없으니 그대로 둔다
+        try:
+            j.text = mod.detail(j)
+            return
+        except Exception as e:
+            why = K.describe(e)
+            if isinstance(e, K.Blocked):
+                refused[site] = why
+    j.extra["body_failed"] = why
+    j.text = f"[본문 받기 실패: {why}]"
 
 
 def _drop_history(drop: dict, dry_run: bool) -> None:
@@ -188,6 +195,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     futures = [pool.submit(_collect, r, known) for r in runs]
     # 본문은 사이트마다 줄 하나(스레드 하나)로 받는다. 앞 출처가 끝나는 대로 시작해 다른 출처 수집과 겹친다
     lanes, pending = {}, []
+    refused: Dict[str, str] = {}
     try:
         # 결과는 출처 순서대로 처리한다 (중복 판정이 앞 출처 우선이라, 차례로 돌 때와 결과가 같다)
         for (name, mod, _), fut in zip(runs, futures):
@@ -238,7 +246,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                     key = K.site(urlsplit(j.url).netloc)
                     if key not in lanes:
                         lanes[key] = ThreadPoolExecutor(1)
-                    pending.append(lanes[key].submit(_detail, mod, j))
+                    pending.append(lanes[key].submit(_detail, mod, j, key, refused))
             stats[name] = (len(jobs), n_new, getattr(jobs, "why", ""), getattr(jobs, "broken", False))
 
         for i, _ in enumerate(as_completed(pending), 1):

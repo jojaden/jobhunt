@@ -259,6 +259,33 @@ class Report(unittest.TestCase):
             scan.plan = saved
         self.assertIn("본문을 못 받은 공고 1건 — 차단됨(우회하지 않음): 가짜 본문 HTTP 403", out.getvalue())
 
+    def test_refused_site_gets_no_more_body_requests(self):
+        """한 사이트가 본문을 403·429 로 거절하면 그 사이트에는 본문을 더 요청하지 않는다. 다른 사이트는 받는다."""
+        for status in (403, 429):
+            asked = []
+
+            def detail(job, status=status, asked=asked):
+                asked.append(job.id)
+                if job.id == "1":
+                    raise K.status_error(status, f"가짜 본문 HTTP {status}")
+                return job.text or "본문"
+            jobs = [K.Job("fake", "1", f"https://a.example/{status}/1", "가회사", "백엔드 개발자"),
+                    K.Job("fake", "2", f"https://jobs.a.example/{status}/2", "나회사", "백엔드 개발자"),
+                    K.Job("fake", "3", f"https://b.example/{status}/3", "다회사", "백엔드 개발자"),
+                    K.Job("fake", "4", f"https://a.example/{status}/4", "라회사", "백엔드 개발자", text="목록에서 받은 본문")]
+            mod = SimpleNamespace(__name__="fake", collect=lambda cfg, jobs=jobs: jobs, detail=detail)
+            saved, scan.plan = scan.plan, lambda sources, only, mod=mod: ([("가짜", mod, {})], [])
+            out = io.StringIO()
+            try:
+                with self.subTest(status), contextlib.redirect_stdout(out):
+                    scan.main(["--dry-run"])
+                    self.assertEqual(sorted(asked), ["1", "3", "4"])          # 4 는 받아 둔 본문이 있어 요청이 없다
+                    self.assertIn("본문을 못 받은 공고 2건", out.getvalue())
+                    self.assertIn("새로 추가: 4건", out.getvalue())
+                    self.assertEqual(jobs[3].text, "목록에서 받은 본문")
+            finally:
+                scan.plan = saved
+
 
 if __name__ == "__main__":
     unittest.main()
