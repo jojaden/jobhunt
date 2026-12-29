@@ -90,10 +90,12 @@ same_as: ""             # url of the same opening on another site whose judgment
 | The line | The user | Classification |
 |---|---|---|
 | any | has the degree and major it asks | `yes` |
-| accepts an unnamed substitute ("또는 이에 준하는 지식·경험", "동등한 역량") | has not, but has `confirmed` experience in the field of the job (school, bootcamp and side projects count) | `partial` |
+| says 관련·유관 ("컴퓨터공학 관련 학과") | has another 이공계 major (전자, 통계, 수학, 산업공학, 물리 …) | `partial` |
+| accepts an unnamed substitute ("또는 이에 준하는 지식·경험", "동등한 역량") | has not, but the fact files show experience in the field of the job (`confirmed`, or `needs_check` and marked; school, bootcamp and side projects count) | `partial` |
 | accepts an unnamed substitute | has neither | `no`, `gap: core`, `alt: true` |
 | asks for the degree or major and offers no substitute | has not | `no`, `gap: core` |
 
+- Under 관련·유관, these count as the asked major itself (`yes`): 컴퓨터, 소프트웨어, 전산, 정보통신, 정보보호, 인공지능, and the major the seat's work rests on (전자·전기 for embedded and firmware, 통계·수학 for data and ML).
 - A named alternative ("전공자 또는 관련 경력 2년 이상") is `yes` when the user has either one, `no`, `gap: core` when neither.
 - 졸업 예정 counts as the degree when the posting admits 졸업 예정자 or gives a date the user meets; `partial` when it says nothing about graduation status; `no`, `gap: core` when it takes 기졸업자 only.
 - "학력 무관" asks for nothing: leave the line out.
