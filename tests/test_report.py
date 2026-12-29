@@ -30,6 +30,27 @@ class Manual(unittest.TestCase):
         self.assertNotIn("Ganada Lab", names)
         self.assertIn("다라마", names)
 
+    def manual(self, jobkorea, checks):
+        """boards.jobkorea 설정과 직접 확인 기록으로 _manual 을 돌린다."""
+        with open(K.P["sources"], encoding="utf-8") as f:
+            saved = f.read()
+        try:
+            with open(K.P["sources"], "w", encoding="utf-8") as f:
+                yaml.safe_dump({"boards": {"jobkorea": jobkorea}}, f, allow_unicode=True)
+            with open(K.P["checks"], "w", encoding="utf-8") as f:
+                yaml.safe_dump(checks, f, allow_unicode=True)
+            sites, leads = report_html._manual("")
+        finally:
+            with open(K.P["sources"], "w", encoding="utf-8") as f:
+                f.write(saved)
+        return [s["name"] for s in sites], [(l["company"], l["title"]) for l in leads]
+
+    def test_jobkorea_without_keywords_is_listed(self):
+        sites, _ = self.manual({"enabled": True}, {})
+        self.assertIn("잡코리아", sites)
+        sites, _ = self.manual({"enabled": True, "keywords": ["go"]}, {})
+        self.assertNotIn("잡코리아", sites)
+
 
 PREP = """
 posting: {company: 가나다랩, title: 서버 개발자, url: "https://www.linkedin.com/jobs/view/server-at-ganadalab-4100000001"}

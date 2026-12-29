@@ -196,6 +196,31 @@ class Seen(unittest.TestCase):
         self.assertEqual(len(K.read_history()), 1)
 
 
+class JobkoreaWithoutKeywords(unittest.TestCase):
+    """검색어 없이 jobkorea 를 켜 둔 기존 설정은 전처럼 직접 확인 채널이다."""
+
+    def test_plan(self):
+        for cfg in ({"enabled": True}, {"enabled": True, "keywords": []}):
+            with self.subTest(cfg=cfg):
+                self.assertEqual(scan.plan({"boards": {"jobkorea": cfg}}, None), ([], [("jobkorea", cfg)]))
+        runs, manual = scan.plan({"boards": {"jobkorea": {"enabled": True, "keywords": "백엔드"}}}, None)
+        self.assertEqual(([r[0] for r in runs], manual), (["jobkorea"], []))
+
+    def test_hint_and_exit_code(self):
+        with open(K.P["sources"], encoding="utf-8") as f:
+            saved = f.read()
+        out = io.StringIO()
+        try:
+            with open(K.P["sources"], "w", encoding="utf-8") as f:
+                f.write("boards: {jobkorea: {enabled: true}}\n")
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(scan.main(["--dry-run"]), 0)
+        finally:
+            with open(K.P["sources"], "w", encoding="utf-8") as f:
+                f.write(saved)
+        self.assertIn("boards.jobkorea.keywords 를 적으면 자동으로 모음", out.getvalue())
+
+
 class Report(unittest.TestCase):
     def test_blocked(self):
         """403 은 응답 형식 변경이 아니라 차단됨으로 보고한다."""

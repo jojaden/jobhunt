@@ -39,6 +39,14 @@ BY_ATS: Dict[str, Provider] = {"greetinghr": greetinghr, "ninehire": ninehire, "
           **{name: jsonapi for name in jsonapi.PRESETS}}                                               # workday·recruiter·roundhr·workable·ashby·skcareers
 
 
+def board(name: str, cfg: dict) -> Optional[Provider]:
+    """sources.yaml boards 항목 → 공급원 모듈 (없으면 None: 직접 확인 채널).
+    검색어 없이 jobkorea 를 켜 둔 설정은 직접 확인용으로 쓰던 것이라 그대로 둔다."""
+    if name == "jobkorea" and not cfg.get("keywords"):
+        return None
+    return BOARDS.get(name)
+
+
 def for_company(c: dict) -> Optional[Provider]:
     """sources.yaml companies 항목 → 공급원 모듈 (없으면 None: 브라우저·수동 대상)."""
     api, url = c.get("api") or "", c.get("careers_url") or ""

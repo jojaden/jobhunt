@@ -47,7 +47,7 @@ def plan(sources: dict, only: Optional[List[str]]) -> Tuple[List[Run], List[Tupl
     for name, cfg in (sources.get("boards") or {}).items():
         if not cfg.get("enabled"):
             continue
-        mod = providers.BOARDS.get(name)
+        mod = providers.board(name, cfg)
         (runs.append((name, mod, cfg)) if mod else manual.append((name, cfg)))
     for c in sources.get("companies") or []:
         mod = providers.for_company(c)
@@ -322,7 +322,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("  스크립트 미지원 — 아래 읽는 법(sources.yaml browse)대로 확인하고 결과는 manual-checks.yaml 에 (references/judgment.md §2):")
         for name, cfg in manual:
             b, last = cfg.get("browse") or {}, checks.get(name) or {}
-            print(f"    {name:<20} {b.get('how') or '읽는 법 없음'} {b.get('url') or cfg.get('careers_url') or ''}"
+            hint = " · sources.yaml boards.jobkorea.keywords 를 적으면 자동으로 모음" if name == "jobkorea" else ""
+            print(f"    {name:<20} {b.get('how') or '읽는 법 없음'} {b.get('url') or cfg.get('careers_url') or ''}{hint}"
                   + (f" · 지난 확인 {last.get('checked')} {last.get('result')}" if last else ""))
     print("  제외: " + (", ".join(f"{k} {v}" for k, v in sorted(reasons.items())) or "없음"))
     print(f"  새로 추가: {len(lines)}건 → {'pipeline.md ' + NEW_HEADER if not a.dry_run else '(dry-run)'}")
