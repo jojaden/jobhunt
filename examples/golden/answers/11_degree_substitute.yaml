@@ -1,0 +1,17 @@
+rule: 전공 줄에 "또는 이에 준하는" 대체 문구가 있고 같은 분야의 확인된 경험이 있으면 부분 충족
+expect: 지원 권장
+url: https://careers.mabaservice.example/jobs/1101
+company: 마바서비스
+title: 서비스 백엔드 개발자
+gates: { location: pass, language: pass, stack: pass, years: pass, employment: pass, comp: unclear }
+work:
+  - { line: "구독 결제 API 개발", fit: done }
+  - { line: "결제 내역 정산 배치 개발", fit: done }
+required:
+  - { line: "컴퓨터공학 관련 전공 또는 이에 준하는 지식과 경험", met: partial, why: "비전공, 백엔드 4년 경험 확인" }
+  - { line: "Kotlin 과 Spring Boot 로 서버를 개발한 경력 3년 이상", met: "yes" }
+preferred:
+  - { line: "Redis 캐시 설계 경험", met: "yes" }
+direction: { primary: payment_settlement, secondary: [] }
+domain_new: ""
+signals: []

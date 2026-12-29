@@ -85,6 +85,21 @@ same_as: ""             # url of the same opening on another site whose judgment
 - Personality and attitude lines ("서비스에 애착", "기술 도전을 즐김", "소통을 잘함") stay out of required. Classify only verifiable experience and skills.
 - Which requirements are core, as decided by the user, is in the `scoring` comments of `targets.yaml` and in `data/profile/calibration.md`. Follow them.
 
+**Degree and major lines** ("컴퓨터공학 전공자", "4년제 학사 이상") are judged from `education` in `data/profile/profile.yaml`, by the posting's wording alone:
+
+| The line | The user | Classification |
+|---|---|---|
+| any | has the degree and major it asks | `yes` |
+| accepts an unnamed substitute ("또는 이에 준하는 지식·경험", "동등한 역량") | has not, but has `confirmed` experience in the field of the job | `partial` |
+| accepts an unnamed substitute | has neither | `no`, `gap: core`, `alt: true` |
+| asks for the degree or major and offers no substitute | has not | `no`, `gap: core` |
+
+- A named alternative ("전공자 또는 관련 경력 2년 이상") is `yes` when the user has either one.
+- 졸업 예정 counts as the degree when the posting admits 졸업 예정자 or gives a date the user meets; `partial` when it says nothing about graduation status; `no`, `gap: core` when it takes 기졸업자 only.
+- "학력 무관" asks for nothing: leave the line out.
+- Under 우대 the same facts give `yes` / `partial` / `no`, never `key`.
+- A degree or major gap gets no positive `review.delta`.
+
 **preferred.met** — average of `yes` 1 · `partial` 0.5 · `no` 0, mapped to 1–5 (3 when there are none). Personality and attitude lines stay out. A line that lists alternatives ("금융·결제 도메인", "A 또는 B") is `yes` when the user has one of them. A scale word with no number ("대용량", "대규모 트래픽") is `partial` when the user has run a real production service; when the posting gives a number, compare against it.
 
 **preferred.key** — `true` when the line is a core technical skill or requirement *of this position*, even though the posting files it under 우대: the thing the team builds on every day (vLLM/KV cache for an LLM serving platform, Terraform/AWS for a cloud infra team, RTB for a bidder team). Generic lines (Kafka, DDD, mentoring, agile, English) are not key unless the position is about them. Mark at most 2–3 lines; when unsure, read the main tasks: a preferred line that names what most main tasks need is key. Business-domain experience (금융·결제, 커머스, 증권 …) is never key, even for a team working in that domain: a missing business domain is a required `core` gap when the posting requires it, and the direction already reflects what the team builds.
