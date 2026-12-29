@@ -12,12 +12,13 @@
 """
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
 
 from jobkit import JOBKOREA_ID, Job, ShapeError, board_career, cut_note, html_body, http_get, partial, status_error, config_list, max_pages
 
+KST = timezone(timedelta(hours=9))
 SEARCH = "https://www.jobkorea.co.kr/Search/?stext={}{}&Page_No={}"
 CAREER = {"신입": "&careerType=1,4", "경력": "&careerType=2,4", "전체": ""}
 READ = "https://www.jobkorea.co.kr/Recruit/GI_Read/{}"
@@ -123,6 +124,15 @@ def handles(url: str) -> bool:
     return bool(JOBKOREA_ID.search(url))
 
 
+def _when(value: str) -> datetime:
+    """사이트가 준 시각. 시간대가 없으면 한국 시각. 읽을 수 없으면 ValueError."""
+    if not isinstance(value, str):
+        raise ValueError(f"시각이 아님: {value!r}")
+    # Python 3.10 의 fromisoformat 은 Z 와 6자리가 아닌 소수 초를 못 읽는다
+    at = datetime.fromisoformat(re.sub(r"\.\d+", "", value).replace("Z", "+00:00"))
+    return at if at.tzinfo else at.replace(tzinfo=KST)
+
+
 def alive(url: str) -> Optional[bool]:
     m = JOBKOREA_ID.search(url)
     if not m:
@@ -140,8 +150,14 @@ def alive(url: str) -> Optional[bool]:
     base = _decode(flight, at + len('"base":'))
     ends = [(base.get("post") or {}).get("postingEndAt"),
             ((base.get("overview") or {}).get("recruitment") or {}).get("applicationEndAt")]
-    now = datetime.now().isoformat()[:19]
     state = base.get("statusType")
-    if state == "CLOSE" or base.get("deleted") or any(e[:19] <= now for e in ends if e):
+    if state == "CLOSE" or base.get("deleted"):
         return False
-    return True if state == "POSTING" else None
+    now, unread = datetime.now(KST), False
+    for end in filter(None, ends):
+        try:
+            if _when(end) <= now:
+                return False
+        except ValueError:
+            unread = True
+    return True if state == "POSTING" and not unread else None

@@ -17,6 +17,8 @@
 import dataclasses
 import json
 import os
+import time
+from datetime import datetime, timedelta, timezone
 import unittest
 import urllib.parse
 
@@ -309,6 +311,49 @@ class Jobkorea(unittest.TestCase):
                        "https://www.jobkorea.co.kr/Recruit/GI_Read/50000001?Oem_Code=C1&logpath=1&stext=go",
                        "https://m.jobkorea.co.kr/Recruit/GI_Read/50000001"):
             self.assertEqual(K.url_key(url), K.url_key(logged))
+
+
+class JobkoreaDeadline(unittest.TestCase):
+    """마감 시각은 컴퓨터의 시간대와 상관없이 같게 판정한다. 시간대를 안 적은 값은 한국 시각이다."""
+    KST = timezone(timedelta(hours=9))
+
+    def alive_at(self, hour, minute, end, state="POSTING", other=None, tz="UTC"):
+        now = datetime(2026, 12, 29, hour, minute, tzinfo=self.KST).timestamp()
+
+        class Fixed(datetime):
+            @classmethod
+            def now(cls, zone=None):
+                return datetime.fromtimestamp(now, zone)
+
+        base = {"jobHubId": "X1", "statusType": state, "post": {"postingEndAt": end},
+                "overview": {"recruitment": {"applicationEndAt": other}}}
+        page = {providers.jobkorea.READ.format(1): {"next_flight": [{"base": base}]}}
+        saved, providers.jobkorea.datetime = providers.jobkorea.datetime, Fixed
+        old = os.environ.get("TZ")
+        os.environ["TZ"] = tz
+        time.tzset()
+        try:
+            with replay(page):
+                return providers.jobkorea.alive("https://www.jobkorea.co.kr/Recruit/GI_Read/1")
+        finally:
+            providers.jobkorea.datetime = saved
+            os.environ.pop("TZ") if old is None else os.environ.__setitem__("TZ", old)
+            time.tzset()
+
+    def test_deadline_in_any_timezone(self):
+        for tz in ("UTC", "Pacific/Auckland"):
+            for end in ("2026-12-29T18:00:00", "2026-12-29T18:00:00+09:00", "2026-12-29T09:00:00Z",
+                        "2026-12-29T18:00:00.1234567+09:00"):
+                with self.subTest(tz=tz, end=end):
+                    self.assertTrue(self.alive_at(17, 30, end, tz=tz))
+                    self.assertFalse(self.alive_at(18, 30, end, tz=tz))
+
+    def test_unreadable_deadline_is_unknown(self):
+        for end in ("채용시까지", 20261229):
+            with self.subTest(end=end):
+                self.assertIsNone(self.alive_at(12, 0, end))
+                self.assertFalse(self.alive_at(12, 0, end, state="CLOSE"))
+                self.assertFalse(self.alive_at(12, 0, end, other="2026-12-01T00:00:00+09:00"))
 
 
 class CapsAndBlocks(unittest.TestCase):
