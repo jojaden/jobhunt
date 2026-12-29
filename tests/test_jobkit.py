@@ -38,7 +38,8 @@ class Filters(unittest.TestCase):
     def test_example_title_filter_keeps_combined_roles(self):
         """배포 예시(백엔드)로 새로 만든 설정은 겸직·신입/경력 병기 공고를 잃지 않는다."""
         tf = K.load_yaml(os.path.join(os.path.dirname(HERE), "data", "search", "sources.example.yaml"))["title_filter"]
-        for t in ("프론트엔드/백엔드 개발자", "iOS·Android·Backend 개발자", "백엔드 개발자 (신입/경력)", "백엔드 개발자 (신입~3년차)"):
+        for t in ("프론트엔드/백엔드 개발자", "iOS·Android·Backend 개발자", "백엔드 개발자 (신입/경력)", "백엔드 개발자 (신입~3년차)", "백엔드 개발자 (신입·시니어)",
+                  "백엔드 개발자 (신입/3년 이상)"):
             self.assertIsNone(K.title_ok(t, tf), t)
         for t in ("프론트엔드 개발자", "iOS Software Engineer", "신입 백엔드 개발자", "백엔드 인턴"):
             self.assertEqual(K.title_ok(t, tf), "skipped_title", t)
