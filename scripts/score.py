@@ -47,11 +47,18 @@ SECTIONS = [("preferred", r"우대|Preferred|Nice to have|Plus|더\s*좋(아요|
             ("required", r"자격\s*요건|필수|지원\s*자격|이런\s*분|Requirements|Qualifications|Must")]
 
 # stack 관문 초안: 자격요건 줄의 언어(와 그 언어를 뜻하는 프레임워크)
+# R 은 한 글자라 R&D·A/R·Series R 과 겹친다: 언어를 뜻하는 말이나 다른 분석 언어가 곁에 있을 때만 센다
+_R_NEXT = r"(?:,|/|·|및|또는|혹은|이나|나|와|과|or|and)"
+_R_PEER = r"(?:Python|SQL|SAS|MATLAB)"
+_R = (rf"(?-i:R)(?=\s*(?:언어|프로그래밍|(?:을|를)\s*(?:사용|활용|이용|다루)))|(?-i:RStudio|R\s?Shiny)"
+      rf"|{_R_PEER}\s*{_R_NEXT}\s*(?-i:R)(?!\s*[&\-])|(?<![&/\-])(?-i:R)\s*{_R_NEXT}\s*{_R_PEER}")
 LANG_PATS = {
     "Java": r"Java|JVM|Spring(\s*Boot)?|JPA", "Kotlin": r"Kotlin", "Python": r"Python|Django|FastAPI|Flask",
     "Node.js": r"Node\.?js|NestJS|Nest\.js|TypeScript|JavaScript", "C#": r"C#|\.NET", "C++": r"C\+\+",
     "Ruby": r"Ruby|(?-i:Rails)", "PHP": r"PHP|Laravel|CodeIgniter", "Scala": r"Scala", "Rust": r"(?-i:Rust)",
     "Go": r"(?-i:Go|GO)|Golang", "Shell": r"Shell|Bash",
+    # SWIFT(은행망)·DART(전자공시)는 언어가 아니라 대소문자를 가린다
+    "Swift": r"(?-i:Swift(?:UI)?)", "Objective-C": r"Objective[- ]?C|Obj-?C", "Dart": r"(?-i:Dart)|Flutter", "R": _R,
 }   # 앞뒤가 영문자가 아닐 때만: scalable·Javadoc·Kubernetes node 는 언어가 아니다
 # 언어를 특정하지 않은 것으로 보는 줄: 열린 목록, 대체 허용, 필수 아님
 _OPEN = (r"등|예[:)]|예를\s*들|하나\s*이상|1\s*개\s*이상|가리지|국한되지|무관|상관\s*없|관계\s*없|이에\s*준하는|그에\s*준하는|유사한"
@@ -273,7 +280,7 @@ def stack_draft(required: List[Line], known: Optional[List[str]]) -> str:
         return ""
     mine = {k for k in LANG_PATS for name in known if _langs(name) == [k]} | set(known)   # TypeScript → Node.js, Spring → Java
     lines = [x["line"] for x in required]
-    if any(set(_langs(x)) & mine or any(re.search(rf"(?<![A-Za-z]){re.escape(n)}(?![A-Za-z])", x, re.I) for n in known)
+    if any(set(_langs(x)) & mine or any(re.search(rf"(?<![A-Za-z]){re.escape(n)}(?![A-Za-z])", x, re.I) for n in known if n != "R")
            or re.search(r"언어\s*무관|이에\s*준하는|그에\s*준하는", x) for x in lines):
         return ""
     for x in lines:

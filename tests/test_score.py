@@ -107,6 +107,26 @@ class Score(unittest.TestCase):
         self.assertEqual(S.stack_draft(req("Node.js 서버 개발 경험"), ["TypeScript"]), "")   # 같은 언어의 다른 이름
         self.assertEqual(S.stack_draft(req("Spring Boot 개발 경험"), ["Java"]), "")
 
+    def test_stack_draft_mobile_and_data(self):
+        req = lambda *ls: [{"line": x} for x in ls]
+        for line in ("Swift 개발 경험", "SwiftUI 로 앱을 개발한 경험", "Objective-C 개발 경험", "Flutter 앱 개발 경험",
+                     "Dart 개발 경험", "R 언어를 활용한 분석 경험", "R, SAS 를 활용한 통계 분석 경험",
+                     "SQL 및 R 사용 경험", "R을 사용해 분석한 경험", "RStudio 활용 경험", "SAS 또는 R 활용 역량"):
+            self.assertEqual(S.stack_draft(req(line), ["Java"]), line, line)
+        for line in ("R&D 조직에서 개발 경험", "A/R 정산 업무 경험", "R&R 조율 경험", "DART 공시 데이터 활용 경험",
+                     "SWIFT 전문 연동 개발 경험", "a swift delivery 경험", "r 옵션 사용 경험", "Series R 투자 운영 경험",
+                     "PG, R 정산 업무 경험", "Grade R 인증 운영 경험"):
+            self.assertEqual(S.stack_draft(req(line), ["Java"]), "", line)
+
+    def test_stack_draft_mobile_and_data_known(self):
+        req = lambda *ls: [{"line": x} for x in ls]
+        for line, known in (("Swift 개발 경험", ["Swift"]), ("Objective-C 개발 경험", ["Objective-C"]),
+                            ("Flutter 개발 경험", ["Dart"]), ("Dart 개발 경험", ["Flutter"]),
+                            ("SwiftUI 개발 경험", ["Swift"]), ("R 언어 분석 경험", ["R"])):
+            self.assertEqual(S.stack_draft(req(line), known), "", (line, known))
+        line = "Java 서버 개발 경험"
+        self.assertEqual(S.stack_draft(req("R&D 센터 근무", line), ["R"]), line)   # R&D 는 R 이 아니다
+
     def test_init_stack_draft(self):
         """targets.yaml gates.stack_languages 가 있으면 init 이 stack 관문 초안과 근거를 채운다."""
         path = os.path.join(TMP, "body3.md")
