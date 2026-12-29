@@ -93,7 +93,7 @@ Build `data/search/sources.yaml` from the structure of `sources.example.yaml`. I
 - `boards`: keywords for the target roles, then by level:
   - `saramin.career` and `jobkorea.career`: `신입` for 신입, `경력` for 경력·시니어, `전체` for someone under a year who wants both.
   - `wanted.years`: the user's years, 0 for 신입.
-  - `max_pages` (saramin, jobkorea, jumpit; per keyword): raise it when a board's first pages are too few for the user's keywords, usually a 신입 or a wide keyword (`references/sources.md`).
+  - `max_pages` (saramin, jobkorea, jumpit per keyword; wanted for its one list): raise it when a board's first pages are too few for the user's keywords or codes, usually a 신입, a wide keyword or `job_ids: []` (`references/sources.md`).
   - `wanted.job_ids`: the codes of the target roles. `jobhunt discover jobs` prints every developer job with its code; pick them yourself, so the user looks nothing up. When any target role has no code of its own (game, security, data analysis), even beside a role that has one, set `job_ids: []`: it searches the whole developer group and `title_filter.positive` keeps the roles; write the empty list, since leaving the key out searches backend codes. Keep `job_group_id: 518`, the developer group. When the command fails, set `wanted` to `enabled: false` and tell the user.
   - `remember.job_category_ids`: the codes of the target roles, listed in `references/sources.md`. A role with no code there drops the key and gets `keywords` instead.
   - Confirm with a dry run that each board returns postings of the target role; a board that cannot be set gets `enabled: false`, and you tell the user which one and why. A refused or rate-limited request (403, 429) is not a setting problem: leave that board as it is and tell the user.
