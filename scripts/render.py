@@ -302,25 +302,28 @@ li {{ margin:2px 0; }}
 .timeline {{ display:table; padding:0; }}
 .timeline li {{ display:table-row; }}
 .timeline li > b:first-child {{ display:table-cell; width:29mm; padding-right:3mm; white-space:nowrap; font-weight:500; color:{D['mut']}; }}
-.project {{ margin-top:15px; padding-top:13px; border-top:1px solid {D['hair']}; }}
+.project {{ margin-top:16px; padding-top:12px; border-top:1.5px solid {D['ink']}; }}
+.projects > .stitle + .project {{ border-top:none; margin-top:0; padding-top:0; }}
 .project h2 {{ display:grid; grid-template-columns:26mm minmax(0,1fr); column-gap:3mm; font-size:12.5pt; line-height:1.4; margin:0; font-weight:700; color:{D['ink']}; letter-spacing:-0.02em; }}
 .meta {{ margin:2px 0 0 29mm; display:flex; flex-wrap:wrap; justify-content:space-between; column-gap:14px; font-size:9pt; color:{D['mut']}; }}
 .meta .role {{ font-weight:600; color:{D['ink']}; }}
-.summary {{ margin:5px 0 9px 29mm; }}
-.row {{ margin:7px 0 0; }}
+.summary {{ margin:5px 0 0 29mm; }}
+/* 칸 안의 줄 간격과 칸 사이 간격이 비슷하면 어디까지가 한 칸인지 안 보인다. 연한 선은 칸, 진한 선은 프로젝트를 나눈다 */
+.row {{ margin:8px 0 0; padding-top:7px; border-top:1px solid {D['hair']}; line-height:1.48; }}
+.row li {{ margin:1px 0; }}
 .row .label {{ font-size:9pt; font-weight:700; color:{D['ink']}; }}
 .row .body p {{ margin:0 0 4px; }}
 .row ul, .keep {{ page-break-inside:avoid; }}
 .pstart > .keep {{ page-break-inside:auto; }}   /* 두 겹으로 묶으면 한 쪽을 넘는 칸에서 제목만 앞쪽에 남는다 */
 .result {{ page-break-inside:avoid; }}
 .kpi {{ display:flex; flex-wrap:wrap; align-items:baseline; column-gap:12px; }}
-.kpi .v {{ min-width:44mm; font-size:12pt; line-height:1.5; letter-spacing:-0.02em; font-weight:400; color:{D['mut']}; }}
+.kpi .v {{ min-width:44mm; font-size:12pt; line-height:1.35; letter-spacing:-0.02em; font-weight:400; color:{D['mut']}; }}
 .kpi .v .to {{ font-weight:700; color:{D['acc']}; display:inline-block; }}
 .kpi .v .to b {{ color:inherit; }}
 .kpi .k {{ flex:1 1 45mm; font-size:9pt; color:{D['body']}; }}
 .options {{ page-break-inside:auto; }}
 .opt {{ page-break-inside:avoid; color:{D['mut']}; }}
-.opt + .opt {{ margin-top:6px; }}
+.opt + .opt {{ margin-top:5px; }}
 .opt .t {{ font-weight:500; }}
 .opt .pt {{ display:grid; grid-template-columns:8mm minmax(0,1fr); column-gap:1.5mm; }}
 .opt .pt b {{ font-weight:500; color:inherit; }}
@@ -329,8 +332,9 @@ li {{ margin:2px 0; }}
 .opt .pick {{ font-size:8.2pt; font-weight:700; color:#fff; background:{D['ink']}; padding:1px 6px; margin-left:5px; white-space:nowrap; }}
 .related {{ margin:7px 0 0 29mm; font-size:9pt; color:{D['mut']}; page-break-before:avoid; }}
 .sub-block {{ margin-top:11px; padding-top:9px; border-top:1px solid {D['hair']}; }}
-.sub-title {{ margin:9px 0 0 29mm; font-size:10pt; font-weight:700; color:{D['ink']}; }}
-.sub-block .sub-title {{ margin-top:0; }}
+.sub-title {{ margin:8px 0 0; padding:7px 0 0 29mm; border-top:1px solid {D['hair']}; font-size:10pt; font-weight:700; color:{D['ink']}; }}
+.sub-block .sub-title {{ margin-top:0; padding-top:0; border-top:none; }}
+.sub-title + .row, .sub-title + .keep > .row:first-child {{ margin-top:3px; padding-top:0; border-top:none; }}
 .sub-title span {{ margin-right:5px; }}
 """
 
@@ -473,10 +477,11 @@ def rows_d(rows):
     """결과 칸을 바로 다음 칸과 묶는다. 갈리면 다음 쪽이 무엇에 대한 선택인지 모른 채 시작한다."""
     out, held = [], ""
     for i, r in enumerate(rows):
-        held += row(r, "D")
+        h = row(r, "D")
         if "kpis" in r and i + 1 < len(rows) and "group" not in rows[i + 1] and "sub" not in rows[i + 1]:
+            held += h
             continue
-        out.append(f'<div class="keep">{held}</div>' if "kpis" in rows[i - 1] and i else held)
+        out.append(f'<div class="keep">{held}{h}</div>' if held else h)
         held = ""
     return out
 

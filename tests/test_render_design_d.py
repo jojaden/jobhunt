@@ -29,6 +29,7 @@ class DesignD(unittest.TestCase):
         self.assertEqual([text(h) for h in render.rows_d([kpi, did, did])], ["결과1한일가", "한일가"])
         self.assertEqual([text(h) for h in render.rows_d([did, kpi])], ["한일가", "결과1"])
         self.assertEqual(len(render.rows_d([kpi, {"sub": {"title": "나"}}, did])), 3)
+        self.assertNotIn("keep", "".join(render.rows_d([kpi, {"sub": {"title": "나"}}, did])))   # 싸이면 소제목과 그 칸 사이에 선이 생긴다
 
     def test_only_the_adopted_option_is_marked(self):
         h = render.options_d([{"title": "① 가", "adopted": False, "body": "글"}, {"title": "② 나", "adopted": True}])
