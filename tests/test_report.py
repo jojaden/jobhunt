@@ -43,6 +43,7 @@ class Manual(unittest.TestCase):
         finally:
             with open(K.P["sources"], "w", encoding="utf-8") as f:
                 f.write(saved)
+            os.remove(K.P["checks"])
         return [s["name"] for s in sites], [(l["company"], l["title"]) for l in leads]
 
     def test_jobkorea_without_keywords_is_listed(self):
