@@ -90,7 +90,7 @@ same_as: ""             # url of the same opening on another site whose judgment
 | The line | The user | Classification |
 |---|---|---|
 | any | has the degree and major it asks | `yes` |
-| says 관련·유관 ("컴퓨터공학 관련 학과") | has another 이공계 major (전자, 통계, 수학, 산업공학, 물리 …) | `partial` |
+| says 관련·유관 ("컴퓨터공학 관련 학과") | has the degree level asked, in another 이공계 major (전자, 통계, 수학, 산업공학, 물리 …) | `partial` |
 | accepts an unnamed substitute ("또는 이에 준하는 지식·경험", "동등한 역량") | has not, but the fact files show experience in the field of the job (`confirmed`, or `needs_check` and marked; school, bootcamp and side projects count) | `partial` |
 | accepts an unnamed substitute | has neither | `no`, `gap: core`, `alt: true` |
 | asks for the degree or major and offers no substitute | has not | `no`, `gap: core` |
