@@ -661,6 +661,18 @@ class ConfigValues(unittest.TestCase):
         url, data = fake.calls[0]
         return urllib.parse.unquote(url) + (data or b"").decode()
 
+    def test_empty_keyword_sends_nothing(self):
+        for name in ("jumpit", "saramin", "linkedin"):
+            with self.subTest(name), replay({}) as fake:
+                self.assertEqual(list(getattr(providers, name).collect({"keywords": ""})), [])
+                self.assertEqual(fake.calls, [])
+
+    def test_single_job_category_id(self):
+        for value in (310, "310"):
+            with self.subTest(value=value):
+                sent = self.first_request("remember", {"job_category_ids": value})
+                self.assertRegex(sent, r'"job_category_ids": \["?310"?\]')
+
     def test_single_value_is_one_item(self):
         """keywords: 백엔드 를 글자마다, job_ids: 678 을 숫자마다 돌지 않는다."""
         for name in ("jumpit", "saramin", "jobkorea", "linkedin"):

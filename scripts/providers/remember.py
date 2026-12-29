@@ -34,7 +34,7 @@ def _text(p: dict) -> str:
 
 def _searches(cfg: dict) -> List[dict]:
     """검색 조건들. 직군(job_category_ids)으로 찾고, 키워드가 있으면 키워드마다 직군과 함께. 둘 다 없으면 키워드 '백엔드'."""
-    cats = cfg.get("job_category_ids") or []
+    cats = config_list(cfg, "job_category_ids")
     base = {"job_category_ids": cats} if cats else {}
     kws = config_list(cfg, "keywords") or ([] if cats else ["백엔드"])
     return [dict(base, keywords=[kw]) for kw in kws] or [base]
@@ -45,7 +45,7 @@ def collect(cfg: dict) -> List[Job]:
     seen: Set[int] = set()
     stopped, cuts = [], []
     failed: Optional[Exception] = None
-    cats = set(cfg.get("job_category_ids") or [])
+    cats = set(config_list(cfg, "job_category_ids"))
     pages = max_pages(cfg, "boards.remember", 20)
     try:
         for search in _searches(cfg):

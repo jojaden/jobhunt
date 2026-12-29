@@ -251,6 +251,8 @@ def config_list(cfg: dict, key: str, default: Sequence = ()) -> list:
     v = cfg.get(key)
     if v is None:
         return list(default)
+    if v == "":
+        return []
     return [v] if isinstance(v, (str, int)) else list(v)
 
 
