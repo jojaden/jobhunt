@@ -186,17 +186,19 @@ def set_key(name: str, clipboard: bool = False) -> int:
         return 1
     # 클립보드 글은 사용자가 눈으로 보지 않은 값이라, 쓰던 키가 있으면 확인하고 나서 덮는다
     old = _read_file().get(name)
-    guard = bool(clipboard and old and old != value)
-    failed = _check(name, value) if guard else None
+    check_first = bool(clipboard and old and old != value)
+    failed = _check(name, value) if check_first else None
     if failed and old and not _rejected(name, old):
         print(f"확인 실패: {_why(failed)}\n원래 저장돼 있던 키를 그대로 두고 새 값은 저장하지 않았습니다. "
               f"새 키가 맞으면 잠시 뒤 다시 하거나 jobhunt keys set {name} 로 직접 입력하세요.")
         return 1
     save(name, value)
+    if failed and check_first:
+        print("원래 저장돼 있던 키도 거절되어 새 값으로 바꿨습니다.")
     print(f"저장함: {FILE} (권한 600)")
     if os.environ.get(KEYS[name]["env"]):
         print(f"주의: 환경 변수 {KEYS[name]['env']} 가 설정 파일보다 먼저 쓰입니다.")
-    if not guard:
+    if not check_first:
         failed = _check(name, value)
     if isinstance(failed, OSError):
         print(f"확인하지 못함, {_why(failed)}. 저장은 됐습니다.")

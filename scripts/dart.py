@@ -44,8 +44,10 @@ class Ambiguous(Exception):
 
 
 def _fail(status: str, message: str, what: str) -> NoReturn:
-    if status in ("010", "011", "012", "901"):
+    if status in ("010", "011", "901"):
         raise RuntimeError(KEY_HELP)
+    if status == "012":      # 키 거절로 치면 keys set --clipboard 가 쓰던 키를 덮을 수 있다
+        raise RuntimeError("DART 가 이 IP 에서의 접근을 막음: 허용된 곳에서 다시")
     if status == "020":
         raise RuntimeError("DART 요청 제한 (하루 2만 건): 내일 다시")
     if status == "800":

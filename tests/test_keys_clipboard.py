@@ -14,6 +14,7 @@ from support import HERE  # noqa: F401  (scripts 경로와 임시 keys.FILE)
 
 import dart
 import keys
+import nps
 
 DART = "0123456789abcdef0123456789abcdef01234567"
 NPS = "Fake+Key/" * 9 + "abc=="
@@ -137,6 +138,22 @@ class Clipboard(unittest.TestCase):
             with self.subTest(failure=type(failure).__name__):
                 code, stored, _ = self.replace({DART: failure, OLD: failure})
                 self.assertEqual((code, stored), (1, OLD))
+
+    def test_blocked_ip_is_not_a_rejection(self):
+        """DART 012 는 접속한 곳의 문제다. 다른 곳에서는 써지는 키를 지우지 않는다."""
+        with self.assertRaises(RuntimeError) as cm:
+            dart._fail("012", "접근할 수 없는 IP", "기업개황")
+        self.assertNotEqual(str(cm.exception), dart.KEY_HELP)
+        self.assertEqual(self.replace({DART: cm.exception, OLD: cm.exception})[:2], (1, OLD))
+
+    def test_data_go_kr_rejected_old_key_is_replaced(self):
+        keys.save("data_go_kr", "o" * 64)
+        self.tool("pbpaste", NPS)
+        with mock.patch.object(keys, "ping", side_effect=RuntimeError(nps.KEY_HELP)), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(keys.main(["set", "data_go_kr", "--clipboard"]), 1)
+        self.assertEqual(keys._read_file()["data_go_kr"], NPS)
+        self.assertIn("새 값으로 바꿨습니다", out.getvalue())
 
     def test_passing_key_replaces_old(self):
         self.assertEqual(self.replace({})[:2], (0, DART))
