@@ -24,6 +24,8 @@ import urllib.parse
 
 from support import FIXTURES, K, load_fixture, providers, replay
 
+import alive
+
 NAMES = sorted(m.__name__.split(".")[-1] for m in providers.ALL)
 
 
@@ -313,6 +315,18 @@ class Jobkorea(unittest.TestCase):
         """검색어가 없으면 조용히 0건이 아니라 알린다."""
         with self.assertRaisesRegex(ValueError, "boards.jobkorea.keywords"):
             providers.jobkorea.collect({})
+
+    def test_alive_reads_only_gi_read_numbers(self):
+        """손으로 적은 옛 형식 주소(?Gno=)의 번호는 공고 번호인지 알 수 없어, 묻지 않고 마감으로 보지 않는다."""
+        for url in ("https://www.jobkorea.co.kr/Recruit/GI_Read?Gno=50000001",
+                    "http://www.jobkorea.co.kr/Recruit/GI_Read.asp?Gno=50000001",
+                    "https://www.jobkorea.co.kr/Recruit/GI_Read/?Gno=50000001"):
+            with self.subTest(url), replay({}) as fake:
+                self.assertEqual(alive.check(url), (None, "판정 방법 없음"))
+                self.assertEqual(fake.calls, [])
+        read = providers.jobkorea.READ.format(50000001)
+        with replay({read: {"status": 404}}):
+            self.assertEqual(alive.check(read), (False, "jobkorea"))
 
     def test_url_matches_hand_logged(self):
         """손으로 기록해 둔 주소(검색어·위치 꼬리가 붙은 것 포함)와 같은 공고로 본다."""
