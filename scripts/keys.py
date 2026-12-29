@@ -193,8 +193,13 @@ def set_key(name: str, clipboard: bool = False) -> int:
               f"새 키가 맞으면 잠시 뒤 다시 하거나 jobhunt keys set {name} 로 직접 입력하세요.")
         return 1
     save(name, value)
-    if failed and check_first:
-        print("원래 저장돼 있던 키도 거절되어 새 값으로 바꿨습니다.")
+    if failed and check_first:          # 여기까지 왔으면 옛 키는 거절된 것
+        import dart
+        import nps
+        if str(failed) == (nps.KEY_HELP if name == "data_go_kr" else dart.KEY_HELP):
+            print("원래 저장돼 있던 키도 거절되어 새 값으로 바꿨습니다.")
+        else:
+            print("원래 저장돼 있던 키는 거절되었고, 새 값은 확인하지 못한 채 저장했습니다.")
     print(f"저장함: {FILE} (권한 600)")
     if os.environ.get(KEYS[name]["env"]):
         print(f"주의: 환경 변수 {KEYS[name]['env']} 가 설정 파일보다 먼저 쓰입니다.")

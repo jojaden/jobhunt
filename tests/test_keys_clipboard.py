@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from support import HERE  # noqa: F401  (scripts 경로와 임시 keys.FILE)
+from support import HERE, K  # noqa: F401  (scripts 경로와 임시 keys.FILE)
 
 import dart
 import keys
@@ -154,6 +154,24 @@ class Clipboard(unittest.TestCase):
             self.assertEqual(keys.main(["set", "data_go_kr", "--clipboard"]), 1)
         self.assertEqual(keys._read_file()["data_go_kr"], NPS)
         self.assertIn("새 값으로 바꿨습니다", out.getvalue())
+
+    def test_nps_403_on_both_keeps_new(self):
+        """공공데이터포털은 틀린 키에도 아직 활성화 안 된 키에도 403 을 준다. ping 을 흉내 내지 않고 nps 의 판정을 지난다."""
+        keys.save("data_go_kr", "o" * 64)
+        self.tool("pbpaste", NPS)
+        with mock.patch.object(K, "http_get", return_value=(403, "")), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(keys.main(["set", "data_go_kr", "--clipboard"]), 1)
+        self.assertEqual(keys._read_file()["data_go_kr"], NPS)
+        self.assertNotIn(NPS, out.getvalue())
+
+    def test_unchecked_new_key_is_said_so(self):
+        for failure in (OSError("x"), RuntimeError("DART 요청 제한 (하루 2만 건): 내일 다시")):
+            with self.subTest(failure=type(failure).__name__):
+                _, stored, shown = self.replace({DART: failure, OLD: RuntimeError(dart.KEY_HELP)})
+                self.assertEqual(stored, DART)
+                self.assertIn("확인하지 못한 채 저장", shown)
+                self.assertNotIn("키도 거절", shown)
 
     def test_passing_key_replaces_old(self):
         self.assertEqual(self.replace({})[:2], (0, DART))
