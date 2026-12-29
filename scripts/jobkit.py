@@ -18,7 +18,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from http.client import HTTPMessage
-from typing import IO, Any, Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple, TypedDict, Union, cast
+from typing import Any, Dict, IO, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple, TypedDict, Union, cast
 from urllib.parse import urlsplit
 
 import yaml
@@ -202,6 +202,26 @@ def partial(jobs: List[Job], failed: str = "", capped: str = "") -> List[Job]:
     """중간에 실패했거나(failed: 오류 글) 상한에서 멈췄으면(capped) Partial, 아니면 그대로."""
     why = ([f"{failed} — 받은 것까지만 씀"] if failed else []) + ([capped] if capped else [])
     return Partial(jobs, "; ".join(why)) if why else jobs
+
+
+def cut_note(board: str, cuts: Sequence[Tuple[str, int, Optional[int]]]) -> str:
+    """쪽수 상한 때문에 덜 받은 검색어 (검색어, 받은 수, 총건수) → 보고 글. 덜 받은 것이 없으면 빈 글."""
+    if not cuts:
+        return ""
+    each = ", ".join(f"'{kw}' {total}건 중 {got}건" if total is not None else f"'{kw}' {got}건(총건수를 못 읽음, 더 있을 수 있음)"
+                     for kw, got, total in cuts)
+    return f"{each}만 받음 — 더 받으려면 sources.yaml boards.{board}.max_pages 를 늘림"
+
+
+CAREERS = ("신입", "경력", "전체")
+
+
+def board_career(cfg: dict, board: str) -> str:
+    """sources.yaml boards.<board>.career. 없으면 경력."""
+    v = cfg.get("career") or "경력"
+    if v not in CAREERS:
+        raise ValueError(f"sources.yaml boards.{board}.career 는 {' | '.join(CAREERS)} 중 하나: {v}")
+    return v
 
 
 def html_text(s: Optional[str]) -> str:

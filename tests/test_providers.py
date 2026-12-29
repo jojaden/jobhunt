@@ -165,6 +165,141 @@ class RememberCategories(unittest.TestCase):
         self.assertIn("'직군' 2쪽부터", jobs.why)
 
 
+def _saramin_page(ids, total=None):
+    blocks = "".join(f'<div class="item_recruit" value="{i}"><h2 class="job_tit"><a title="백엔드 {i}"></a></h2>'
+                     f'<strong class="corp_name"><a>가나다랩</a></strong></div>' for i in ids)
+    head = f'<span class="cnt_result">총 {total:,}건</span>' if total is not None else ""
+    return {"html": head + blocks + ("" if ids else "검색결과가 없습니다")}
+
+
+class Saramin(unittest.TestCase):
+    URL = "https://www.saramin.co.kr/zf_user/search/recruit?searchword=go&recruitPageCount=100{}&sort=reg_dt"
+
+    def collect(self, responses, **cfg):
+        with replay(responses) as fake:
+            jobs = providers.saramin.collect(dict(keywords=["go"], **cfg))
+        return jobs, [u for u, _ in fake.calls]
+
+    def test_default_one_page_with_warning(self):
+        """설정이 없으면 예전과 같은 요청 하나(경력, 100건)를 보내고, 총건수보다 덜 받으면 알린다."""
+        url = self.URL.format("&exp_cd=2")
+        jobs, calls = self.collect({url: _saramin_page(range(100), 1531)})
+        self.assertEqual(calls, [url])
+        self.assertIsInstance(jobs, K.Partial)
+        self.assertIn("'go' 1531건 중 100건", jobs.why)
+        self.assertIn("boards.saramin.max_pages", jobs.why)
+
+    def test_pages_stop_at_total(self):
+        """max_pages 안에서 총건수만큼만 받는다 (끝을 넘겨 요청하면 다른 목록이 온다)."""
+        url = self.URL.format("&exp_cd=2")
+        jobs, calls = self.collect({url: _saramin_page(range(100), 150),
+                                    url + "&recruitPage=2": _saramin_page(range(100, 150), 150)}, max_pages=5)
+        self.assertEqual((len(jobs), len(calls)), (150, 2))
+        self.assertNotIsInstance(jobs, K.Partial)
+
+    def test_career(self):
+        for career, part in (("신입", "&exp_cd=1"), ("전체", ""), ("경력", "&exp_cd=2")):
+            with self.subTest(career=career):
+                jobs, calls = self.collect({self.URL.format(part): _saramin_page([1], 1)}, career=career)
+                self.assertEqual(calls, [self.URL.format(part)])
+        with self.assertRaisesRegex(ValueError, "boards.saramin.career"):
+            providers.saramin.collect({"keywords": ["go"], "career": "인턴"})
+
+    def test_later_page_blocked_keeps_jobs(self):
+        url = self.URL.format("&exp_cd=2")
+        jobs, _ = self.collect({url: _saramin_page(range(100), 300), url + "&recruitPage=2": {"status": 403}}, max_pages=3)
+        self.assertIsInstance(jobs, K.Partial)
+        self.assertEqual(len(jobs), 100)
+        self.assertIn("차단됨", jobs.why)
+
+    def test_first_page_blocked(self):
+        with self.assertRaisesRegex(K.Blocked, "차단됨"), replay({self.URL.format("&exp_cd=2"): {"status": 403}}):
+            providers.saramin.collect({"keywords": ["go"]})
+
+
+class Jumpit(unittest.TestCase):
+    URL = "https://jumpit-api.saramin.co.kr/api/positions?keyword=go&sort=reg_dt&page={}"
+
+    def page(self, ids, total):
+        return {"json": {"result": {"totalCount": total, "positions": [{"id": i, "title": "백엔드", "companyName": "가나다랩"} for i in ids]}}}
+
+    def test_cap_warning(self):
+        responses = {self.URL.format(1): self.page(range(16), 40), self.URL.format(2): self.page(range(16, 32), 40)}
+        with replay(responses):
+            jobs = providers.jumpit.collect({"keywords": ["go"], "max_pages": 2})
+        self.assertIsInstance(jobs, K.Partial)
+        self.assertIn("'go' 40건 중 32건", jobs.why)
+        self.assertIn("boards.jumpit.max_pages", jobs.why)
+
+    def test_all_received_no_warning(self):
+        """마지막 쪽은 totalCount 가 0 이라 첫 쪽의 총건수로 본다."""
+        responses = {self.URL.format(1): self.page(range(16), 20), self.URL.format(2): self.page(range(16, 20), 20)}
+        with replay(responses):
+            jobs = providers.jumpit.collect({"keywords": ["go"]})
+        self.assertNotIsInstance(jobs, K.Partial)
+
+    def test_later_page_fails_keeps_jobs(self):
+        for status, text in ((403, "차단됨"), (429, "요청 제한"), (500, "HTTP 500")):
+            with self.subTest(status=status), replay({self.URL.format(1): self.page(range(16), 40),
+                                                      self.URL.format(2): {"status": status}}):
+                jobs = providers.jumpit.collect({"keywords": ["go"]})
+                self.assertEqual(len(jobs), 16)
+                self.assertIn(text, jobs.why)
+
+
+class CapsAndBlocks(unittest.TestCase):
+    """총건수를 주는 곳(리멤버)과 다음 쪽만 주는 곳(원티드·링크드인)의 상한·차단."""
+    WANTED = ("https://www.wanted.co.kr/api/chaos/navigation/v1/results?job_group_id=518&job_ids=872"
+              "&country=kr&job_sort=job.latest_order&years=-1&locations=all&limit=30&offset=0")
+    NEXT = "/api/chaos/navigation/v1/results?offset=30"
+    LINKEDIN = ("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=go"
+                "&location=Seoul%2C%20South%20Korea&f_TPR=r2592000&start={}")
+    REMEMBER = RememberCategories.URL
+
+    def wanted_page(self, nxt):
+        item = {"id": 1, "company": {"name": "가나다랩"}, "position": "백엔드"}
+        return {"json": {"data": [item], "links": {"next": nxt}}}
+
+    def linkedin_page(self):
+        cards = "".join(f'<div data-entity-urn="urn:li:jobPosting:{4000000000 + i}"></div>' for i in range(10))
+        return {"html": cards}
+
+    def remember_page(self):
+        return {"json": {"data": [{"id": 1, "title": "백엔드", "organization": {"name": "가나다"}}],
+                         "meta": {"total_count": 120, "total_pages": 3}}}
+
+    def test_cap_warnings(self):
+        with replay({self.WANTED: self.wanted_page(self.NEXT)}):
+            jobs = providers.wanted.collect({"job_ids": [872], "max_pages": 1})
+        self.assertIn("boards.wanted.max_pages", jobs.why)
+        with replay({self.LINKEDIN.format(0): self.linkedin_page()}):
+            jobs = providers.linkedin.collect({"keywords": ["go"], "max_pages": 1})
+        self.assertIn("boards.linkedin.max_pages", jobs.why)
+        with replay({self.REMEMBER: self.remember_page()}):
+            jobs = providers.remember.collect({"keywords": ["go"], "max_pages": 1})
+        self.assertIn("'go' 120건 중 1건", jobs.why)
+        self.assertIn("boards.remember.max_pages", jobs.why)
+
+    def test_later_block_keeps_jobs(self):
+        blocked = {"status": 403}
+        for name, cfg, responses in (
+                ("wanted", {"job_ids": [872]}, {self.WANTED: self.wanted_page(self.NEXT),
+                                                "https://www.wanted.co.kr" + self.NEXT: blocked}),
+                ("linkedin", {"keywords": ["go"]}, {self.LINKEDIN.format(0): self.linkedin_page(), self.LINKEDIN.format(10): blocked}),
+                ("remember", {"keywords": ["go"]}, {self.REMEMBER: [self.remember_page(), blocked]})):
+            with self.subTest(name), replay(responses):
+                jobs = getattr(providers, name).collect(cfg)
+                self.assertIsInstance(jobs, K.Partial)
+                self.assertTrue(len(jobs))
+                self.assertIn("차단됨", jobs.why)
+
+    def test_first_block_raises(self):
+        for name, cfg, url in (("wanted", {"job_ids": [872]}, self.WANTED), ("linkedin", {"keywords": ["go"]}, self.LINKEDIN.format(0)),
+                               ("remember", {"keywords": ["go"]}, self.REMEMBER)):
+            with self.subTest(name), replay({url: {"status": 403}}), self.assertRaises(K.Blocked):
+                getattr(providers, name).collect(cfg)
+
+
 class HtmllinksBlocked(unittest.TestCase):
     def test_htmllinks_page_blocked(self):
         """공고 쪽 하나가 403 이면 조용히 빼지 않고, 더 요청하지 않는다."""
@@ -215,6 +350,13 @@ class LaterPageKeepsJobs(unittest.TestCase):
                            "id": "id", "title": "title", "url": "https://careers.example.com/{id}"}}
         first = {"json": {"total": 2, "items": [{"id": 1, "title": "백엔드"}]}}
         self.check(providers.jsonapi, cfg, {api: [first, {"status": 403}]})
+
+    def test_later_shape_change_is_named(self):
+        """중간 쪽의 형식 변경은 ⚠ 로 남아도 형식 변경(ShapeError)인 것이 보인다."""
+        with replay({Jumpit.URL.format(1): Jumpit().page(range(16), 40), Jumpit.URL.format(2): {"json": {"result": {}}}}):
+            jobs = providers.jumpit.collect({"keywords": ["go"]})
+        self.assertIn("ShapeError", jobs.why)
+        self.assertNotIn("다음 실행", jobs.why)
 
 
 class Blocked(unittest.TestCase):

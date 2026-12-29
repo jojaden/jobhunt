@@ -6,7 +6,7 @@
 import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, get_json
+from jobkit import Job, ShapeError, get_json, partial, describe
 
 BASE = "https://www.wanted.co.kr"
 PAGE = 30
@@ -16,21 +16,29 @@ def collect(cfg: dict) -> List[Job]:
     q = "&".join(f"job_ids={i}" for i in cfg.get("job_ids", [872, 674, 10110]))
     url = (f"{BASE}/api/chaos/navigation/v1/results?job_group_id={cfg.get('job_group_id', 518)}&{q}"
            f"&country=kr&job_sort=job.latest_order&years={cfg.get('years', -1)}&locations=all&limit={PAGE}&offset=0")
-    jobs = []
-    for _ in range(cfg.get("max_pages", 50)):
-        d = get_json(url)
-        if "data" not in d:
-            raise ShapeError("원티드 목록에 data 없음")
-        for it in d["data"]:
-            a = it.get("address") or {}
-            jobs.append(Job("wanted", str(it["id"]), f"{BASE}/wd/{it['id']}", it["company"]["name"], it["position"],
-                            location=" ".join(x for x in (a.get("location"), a.get("district")) if x),
-                            extra=dict(career=(it.get("annual_from"), it.get("annual_to")))))
-        nxt = (d.get("links") or {}).get("next")
-        if not nxt:
-            break
-        url = BASE + nxt
-    return jobs
+    jobs: List[Job] = []
+    failed = capped = ""
+    try:
+        for _ in range(cfg.get("max_pages", 50)):
+            d = get_json(url)
+            if "data" not in d:
+                raise ShapeError("원티드 목록에 data 없음")
+            for it in d["data"]:
+                a = it.get("address") or {}
+                jobs.append(Job("wanted", str(it["id"]), f"{BASE}/wd/{it['id']}", it["company"]["name"], it["position"],
+                                location=" ".join(x for x in (a.get("location"), a.get("district")) if x),
+                                extra=dict(career=(it.get("annual_from"), it.get("annual_to")))))
+            nxt = (d.get("links") or {}).get("next")
+            if not nxt:
+                break
+            url = BASE + nxt
+        else:
+            capped = f"{len(jobs)}건에서 멈춤, 더 있음 — 더 받으려면 sources.yaml boards.wanted.max_pages 를 늘림"
+    except (ShapeError, OSError) as e:
+        if not jobs:
+            raise
+        failed = describe(e)
+    return partial(jobs, failed, capped)
 
 
 def _job(id_: str) -> dict:

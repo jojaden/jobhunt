@@ -10,9 +10,9 @@
 import re
 import time
 import urllib.parse
-from typing import List, Optional
+from typing import List, Optional, Set
 
-from jobkit import Job, Partial, ShapeError, html_text, http_get
+from jobkit import Job, ShapeError, cut_note, html_text, http_get, partial, status_error, describe
 
 BASE = "https://www.linkedin.com/jobs-guest/jobs/api"
 DELAY = 1.6
@@ -27,37 +27,50 @@ def _pick(pat: str, s: str) -> str:
 def collect(cfg: dict) -> List[Job]:
     loc = urllib.parse.quote(cfg.get("location", "Seoul, South Korea"))
     period = int(cfg.get("period_days", 30)) * 86400
-    jobs, seen, stopped = [], set(), []
-    for kw in cfg.get("keywords", ["백엔드 개발자"]):
-        for page in range(cfg.get("max_pages", 5)):
-            url = (f"{BASE}/seeMoreJobPostings/search?keywords={urllib.parse.quote(kw)}&location={loc}"
-                   f"&f_TPR=r{period}&start={page * 10}")
-            status, body = http_get(url, accept="text/html", delay=DELAY)
-            if status == 429:                       # 잠깐 쉬고 한 번만 다시
-                time.sleep(10)
+    jobs: List[Job] = []
+    seen: Set[str] = set()
+    stopped, cuts, failed = [], [], ""
+    try:
+        for kw in cfg.get("keywords", ["백엔드 개발자"]):
+            got = 0
+            for page in range(cfg.get("max_pages", 5)):
+                url = (f"{BASE}/seeMoreJobPostings/search?keywords={urllib.parse.quote(kw)}&location={loc}"
+                       f"&f_TPR=r{period}&start={page * 10}")
                 status, body = http_get(url, accept="text/html", delay=DELAY)
-            if status == 429:
-                stopped.append(f"'{kw}' {page + 1}쪽부터")
-                break
-            if status != 200:
-                raise ShapeError(f"LinkedIn 목록 HTTP {status}")
-            cards = _CARD.findall(body)
-            if not cards and page == 0 and "base-card" in body:
-                raise ShapeError("LinkedIn 카드 형식이 바뀜")
-            for jid, c in cards:
-                if jid in seen:
-                    continue
-                seen.add(jid)
-                href = re.search(r'class="base-card__full-link[^"]*"\s+href="([^"?]+)', c)
-                jobs.append(Job("linkedin", jid, href.group(1) if href else f"https://www.linkedin.com/jobs/view/{jid}",
-                                _pick(r'base-search-card__subtitle">.*?<a[^>]*>(.*?)</a>', c),
-                                _pick(r'base-search-card__title">(.*?)</h3>', c),
-                                location=_pick(r'job-search-card__location">(.*?)</span>', c),
-                                posted_at=_pick(r'<time[^>]*datetime="([^"]+)"', c),
-                                extra=dict(korean_only=cfg.get("korean_only", True))))
-            if len(cards) < 10:
-                break
-    return Partial(jobs, "요청 제한(429)으로 못 받음: " + ", ".join(stopped)) if stopped else jobs
+                if status == 429:                       # 잠깐 쉬고 한 번만 다시
+                    time.sleep(10)
+                    status, body = http_get(url, accept="text/html", delay=DELAY)
+                if status == 429:
+                    stopped.append(f"'{kw}' {page + 1}쪽부터")
+                    break
+                if status != 200:
+                    raise status_error(status, f"LinkedIn 목록 HTTP {status}")
+                cards = _CARD.findall(body)
+                if not cards and page == 0 and "base-card" in body:
+                    raise ShapeError("LinkedIn 카드 형식이 바뀜")
+                got += len(cards)
+                for jid, c in cards:
+                    if jid in seen:
+                        continue
+                    seen.add(jid)
+                    href = re.search(r'class="base-card__full-link[^"]*"\s+href="([^"?]+)', c)
+                    jobs.append(Job("linkedin", jid, href.group(1) if href else f"https://www.linkedin.com/jobs/view/{jid}",
+                                    _pick(r'base-search-card__subtitle">.*?<a[^>]*>(.*?)</a>', c),
+                                    _pick(r'base-search-card__title">(.*?)</h3>', c),
+                                    location=_pick(r'job-search-card__location">(.*?)</span>', c),
+                                    posted_at=_pick(r'<time[^>]*datetime="([^"]+)"', c),
+                                    extra=dict(korean_only=cfg.get("korean_only", True))))
+                if len(cards) < 10:
+                    break
+            else:
+                cuts.append((kw, got, None))            # LinkedIn 은 총건수를 주지 않는다
+    except (ShapeError, OSError) as e:
+        if not jobs:
+            raise
+        failed = describe(e)
+    if stopped:
+        failed = "; ".join(x for x in ("요청 제한(429)으로 못 받음(다음 실행에 다시 받음): " + ", ".join(stopped), failed) if x)
+    return partial(jobs, failed, cut_note("linkedin", cuts))
 
 
 def _detail_html(jid: str):
@@ -76,7 +89,7 @@ def _hangul_ratio(s: str) -> float:
 def detail(job: Job) -> str:
     status, body = _detail_html(job.id)
     if status != 200:
-        raise ShapeError(f"LinkedIn 상세 HTTP {status}")
+        raise status_error(status, f"LinkedIn 상세 HTTP {status}")
     text = html_text(_pick(r'show-more-less-html__markup[^"]*">(.*)</div>\s*<button', body) or
                      _pick(r'show-more-less-html__markup[^"]*">(.*?)</div>', body))
     crit = [html_text(x) for x in re.findall(r'description__job-criteria-text[^>]*>(.*?)</span>', body, re.S)]

@@ -15,9 +15,9 @@
 import json
 import re
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Optional, Set
 
-from jobkit import Job, Partial, ShapeError, http_get
+from jobkit import Job, ShapeError, cut_note, http_get, partial, status_error, describe
 
 API = "https://career-api.rememberapp.co.kr/job_postings"
 WEB = "https://career.rememberapp.co.kr/job/posting"
@@ -41,40 +41,54 @@ def _searches(cfg: dict) -> List[dict]:
 
 
 def collect(cfg: dict) -> List[Job]:
-    jobs, seen, stopped = [], set(), []
+    jobs: List[Job] = []
+    seen: Set[int] = set()
+    stopped, cuts, failed = [], [], ""
     cats = set(cfg.get("job_category_ids") or [])
-    for search in _searches(cfg):
-        for page in range(1, cfg.get("max_pages", 20) + 1):
-            q = {"search": search, "page": page, "per": 50}
-            status, body = http_get(f"{API}/search", data=json.dumps(q, ensure_ascii=False).encode(),
-                                    headers={"Content-Type": "application/json"})
-            if status == 429:
-                stopped.append(f"'{(search.get('keywords') or ['직군'])[0]}' {page}쪽부터")
-                break
-            if status != 200:
-                raise ShapeError(f"HTTP {status}: 리멤버 목록")
-            try:
-                d = json.loads(body)
-            except ValueError:
-                raise ShapeError("리멤버 목록이 JSON 아님") from None
-            ps, meta = d.get("data"), d.get("meta")
-            if not isinstance(ps, list) or not isinstance(meta, dict):
-                raise ShapeError("리멤버 목록에 data·meta 없음")
-            if page == 1 and cats and ps and sum(bool(cats & set(p.get("job_category_ids") or [])) for p in ps) * 2 < len(ps):
-                raise ValueError(f"리멤버 직군 번호가 맞지 않음 (모르는 번호면 전체 공고가 나옴): {sorted(cats)}")
-            for p in ps:
-                if p["id"] in seen:
-                    continue
-                seen.add(p["id"])
-                org = p.get("organization") or {}
-                company = ("[헤드헌팅] " if org.get("headhunter") else "") + (org.get("name") or "")
-                loc = ", ".join(f"{a.get('address_level1') or ''} {a.get('address_level2') or ''}".strip() for a in p.get("addresses") or [])
-                jobs.append(Job("remember", str(p["id"]), f"{WEB}/{p['id']}", company, p["title"], location=loc,
-                                posted_at=(p.get("starts_at") or "")[:10], closes_at=(p.get("ends_at") or "")[:10] or "상시",
-                                text=_text(p), extra=dict(career=(p.get("min_experience"), p.get("max_experience")))))
-            if page >= (meta.get("total_pages") or 0):
-                break
-    return Partial(jobs, "요청 제한(429)으로 못 받음: " + ", ".join(stopped)) if stopped else jobs
+    try:
+        for search in _searches(cfg):
+            label = (search.get("keywords") or ["직군"])[0]
+            got = 0
+            for page in range(1, cfg.get("max_pages", 20) + 1):
+                q = {"search": search, "page": page, "per": 50}
+                status, body = http_get(f"{API}/search", data=json.dumps(q, ensure_ascii=False).encode(),
+                                        headers={"Content-Type": "application/json"})
+                if status == 429:
+                    stopped.append(f"'{label}' {page}쪽부터")
+                    break
+                if status != 200:
+                    raise status_error(status, f"HTTP {status}: 리멤버 목록")
+                try:
+                    d = json.loads(body)
+                except ValueError:
+                    raise ShapeError("리멤버 목록이 JSON 아님") from None
+                ps, meta = d.get("data"), d.get("meta")
+                if not isinstance(ps, list) or not isinstance(meta, dict):
+                    raise ShapeError("리멤버 목록에 data·meta 없음")
+                if page == 1 and cats and ps and sum(bool(cats & set(p.get("job_category_ids") or [])) for p in ps) * 2 < len(ps):
+                    raise ValueError(f"리멤버 직군 번호가 맞지 않음 (모르는 번호면 전체 공고가 나옴): {sorted(cats)}")
+                got += len(ps)
+                for p in ps:
+                    if p["id"] in seen:
+                        continue
+                    seen.add(p["id"])
+                    org = p.get("organization") or {}
+                    company = ("[헤드헌팅] " if org.get("headhunter") else "") + (org.get("name") or "")
+                    loc = ", ".join(f"{a.get('address_level1') or ''} {a.get('address_level2') or ''}".strip() for a in p.get("addresses") or [])
+                    jobs.append(Job("remember", str(p["id"]), f"{WEB}/{p['id']}", company, p["title"], location=loc,
+                                    posted_at=(p.get("starts_at") or "")[:10], closes_at=(p.get("ends_at") or "")[:10] or "상시",
+                                    text=_text(p), extra=dict(career=(p.get("min_experience"), p.get("max_experience")))))
+                if page >= (meta.get("total_pages") or 0):
+                    break
+            else:
+                cuts.append((label, got, meta.get("total_count")))
+    except (ShapeError, OSError) as e:
+        if not jobs:
+            raise
+        failed = describe(e)
+    if stopped:
+        failed = "; ".join(x for x in ("요청 제한(429)으로 못 받음(다음 실행에 다시 받음): " + ", ".join(stopped), failed) if x)
+    return partial(jobs, failed, cut_note("remember", cuts))
 
 
 def detail(job: Job) -> str:
@@ -95,7 +109,7 @@ def alive(url: str) -> Optional[bool]:
     if status == 429:
         return None
     if status != 200:
-        raise ShapeError(f"HTTP {status}: 리멤버 상세")
+        raise status_error(status, f"HTTP {status}: 리멤버 상세")
     d = json.loads(body).get("data")
     if not isinstance(d, dict):
         raise ShapeError("리멤버 상세에 data 없음")
