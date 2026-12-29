@@ -13,7 +13,7 @@
         "job": {"$ref": "#/$defs/opt_text", "description": "파일 이름 두 번째 칸. 비우면 header.role"},
         "version": {"$ref": "#/$defs/opt_text", "description": "파일 이름 세 번째 칸 (예: 가나다_v1)"},
         "position": {"$ref": "#/$defs/opt_text", "description": "지원 포지션 (메모)"},
-        "design": {"enum": ["A", "B", "C", "D"], "description": "A 에디토리얼 / B 스위스 그리드(기본) / C 다크 마스트헤드 / D 여백"},
+        "design": {"enum": ["A", "B", "C", "D"], "description": "A 에디토리얼 / B 스위스 그리드 / C 다크 마스트헤드 / D 여백(기본)"},
         "target_pages": {
           "type": ["integer", "array"], "items": {"type": "integer"}, "minItems": 2, "maxItems": 2,
           "description": "목표 쪽수. 2 또는 [2, 3]"

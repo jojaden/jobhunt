@@ -6,7 +6,7 @@
   python3 scripts/render.py examples/example.yaml --profile examples/profile.example.yaml
 옵션
   --profile PATH   개인정보 yaml (기본: data/profile/profile.yaml)
-  --design A|B|C|D 디자인 (기본: yaml meta.design, 없으면 B)
+  --design A|B|C|D 디자인 (기본: yaml meta.design, 없으면 D)
   --out DIR        산출물 폴더 (기본: data/output)
   --no-png         PNG 미리보기 생략
   --no-check       빌드 후 검사 생략
@@ -146,7 +146,7 @@ li {{ margin:4px 0; }}
 .other li {{ margin:7px 0; }}
 """
 
-# ── B안 · 스위스 그리드 (코발트) — 기본 ──
+# ── B안 · 스위스 그리드 (코발트) ──
 B = dict(ink="#15181c", body="#2b3138", mut="#566069", hair="#e1e5ea", acc="#1e4fc2", tint="#eef2fb")
 CSS_B = BREAKS + f"""
 @page {{ size:A4; margin:15mm 16mm 15mm 16mm; }}
@@ -262,7 +262,7 @@ li {{ margin:4px 0; }}
 .other li {{ margin:7px 0; }}
 """
 
-# ── D안 · 여백 (B안의 틀과 간격, 표·카드 없이 줄로만) ──
+# ── D안 · 여백 (B안의 틀과 간격, 표·카드 없이 줄로만) — 기본 ──
 # B안 위에 다른 점만 덮어쓴다. 쪽수가 넘치면 간격이 아니라 글을 줄인다: 빽빽하면 읽기 전에 덮는다.
 CSS_D = CSS_B + f"""
 .hd {{ border-bottom-width:2px; }}
@@ -552,7 +552,7 @@ def running_head(name):
             f'font:8.6pt {SANS}; color:{B["mut"]}; }} }} @page :first {{ @top-right {{ content:none; }} }}')
 
 
-def build_html(resume, profile, design="B"):
+def build_html(resume, profile, design="D"):
     css = DESIGNS[design]
     if design == "D":
         css += running_head(profile["name"])
@@ -634,7 +634,7 @@ def main(argv=None):
         print("형식: references/yaml_schema.md")
         return 1
 
-    design = a.design or resume.get("meta", {}).get("design", "B")
+    design = a.design or resume.get("meta", {}).get("design", "D")
     os.makedirs(a.out, exist_ok=True)
     stem = os.path.join(a.out, out_name(resume, profile))
     html_path, pdf_path = stem + ".html", stem + ".pdf"

@@ -37,7 +37,7 @@
 - 🔎 **Find postings:** Collects from Wanted, Jumpit, LinkedIn, Saramin, Remember, Greenhouse boards (Daangn, Coupang, KRAFTON …), Toss, NHN, Kakao, greetinghr, Ninehire, Workday and Workable companies, and in-house career sites with no list on the first screen (through a list API found once during discovery), in one run. It filters by title, required years, location, duplicates across sites (company aliases unify Korean and English names), blocked companies and re-apply cooldowns, and flags postings that may be the same opening under a different name so they are judged once.
 - 📊 **Score the fit:** Checks your location, English and tech-stack rules against quoted posting text, maps every requirement to your own experience, and scores 1–5. Required vs. preferred is told apart by Korean sentence endings ("~필요해요" vs. "~좋아요").
 - 🧭 **Prepare:** for each posting you pick from the report, researches the company (leaders, culture, the traits it hires for, reputation, interview reports, 국민연금-based headcount and average salary, revenue and operating-profit trend, recent issues) and the role with sources, and lays out the hiring stages and test format, likely questions from your own record with follow-ups, and what you still need to prepare. Company numbers come from the Wanted company page without a key; with free API keys, 국민연금 (headcount, salary estimate, hires and leavers) and DART (revenue and operating profit for the last three years) make them more exact. The posting's row in the report opens that page.
-- 📝 **Tailor the resume:** Turns the evaluation's plan (projects to lead with, skill overlap, wording) into a per-posting YAML, then builds it in one of three designs as an A4 PDF. Every build is checked automatically.
+- 📝 **Tailor the resume:** Turns the evaluation's plan (projects to lead with, skill overlap, wording) into a per-posting YAML, then builds it in one of four designs as an A4 PDF. Every build is checked automatically.
 - 📋 **Track applications:** Shows evaluated and triage-passed postings in a single table with "applied?" and "still open?" columns.
 - 📈 **Personalization that compounds:** Corrections like "this score is too high" or "you missed my X experience", plus application outcomes, accumulate in dated files under `data/`.
 - 🛡️ **No fabrication:** Only facts from your own files are used. Inferred sentences are tagged `[확인 필요]` (needs confirmation), and you always submit applications yourself.
@@ -67,16 +67,16 @@ The per-posting page that the report's "준비 자료" button opens (fictional c
 
 Rendered from the fictional sample [`examples/example.yaml`](examples/example.yaml).
 
-| A · Editorial | B · Swiss Grid (default) | C · Dark Masthead | D · Open Space |
+| A · Editorial | B · Swiss Grid | C · Dark Masthead | D · Open Space (default) |
 |:---:|:---:|:---:|:---:|
 | <img src="assets/design-a-p1.png" alt="Design A" width="260"/> | <img src="assets/design-b-p1.png" alt="Design B" width="260"/> | <img src="assets/design-c-p1.png" alt="Design C" width="260"/> | <img src="assets/design-d-p1.png" alt="Design D" width="260"/> |
 
 <details>
-<summary>Design B, page 2</summary>
-<p align="center"><img src="assets/design-b-p2.png" alt="Design B page 2" width="520"/></p>
+<summary>Design D, page 2</summary>
+<p align="center"><img src="assets/design-d-p2.png" alt="Design D page 2" width="520"/></p>
 </details>
 
-📄 Full sample PDF: [`assets/example-design-b.pdf`](assets/example-design-b.pdf)
+📄 Full sample PDF: [`assets/example-design-d.pdf`](assets/example-design-d.pdf)
 
 ## 🚀 Quick Start
 
@@ -351,7 +351,7 @@ The agent reads one writing guide, depending on the model it runs on. Newer mode
 
 | Option | Description |
 |---|---|
-| `--design A\|B\|C\|D` | Design (default: `meta.design` in the YAML, otherwise B) |
+| `--design A\|B\|C\|D` | Design (default: `meta.design` in the YAML, otherwise D) |
 | `--profile PATH` | Personal info YAML (default: `data/profile/profile.yaml`) |
 | `--out DIR` | Output folder (default: `data/output`) |
 | `--offline` | Skip link reachability checks |
