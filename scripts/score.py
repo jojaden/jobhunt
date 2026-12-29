@@ -58,7 +58,7 @@ LANG_PATS = {
     "Ruby": r"Ruby|(?-i:Rails)", "PHP": r"PHP|Laravel|CodeIgniter", "Scala": r"Scala", "Rust": r"(?-i:Rust)",
     "Go": r"(?-i:Go|GO)|Golang", "Shell": r"Shell|Bash",
     # SWIFT(은행망)·DART(전자공시)는 언어가 아니라 대소문자를 가린다
-    "Swift": r"(?-i:Swift(?:UI)?)(?!\s*(?:전문|메시지|망|코드))", "Objective-C": r"Objective[- ]?C|Obj-?C", "Dart": r"(?<!Open )(?-i:Dart)|Flutter", "R": _R,
+    "Swift": r"(?-i:Swift(?:UI)?)(?!\s*(?:전문(?!가|성)|메시지|망))", "Objective-C": r"Objective[- ]?C|Obj-?C", "Dart": r"(?<!Open )(?-i:Dart)|Flutter", "R": _R,
 }   # 앞뒤가 영문자가 아닐 때만: scalable·Javadoc·Kubernetes node 는 언어가 아니다
 # 언어를 특정하지 않은 것으로 보는 줄: 열린 목록, 대체 허용, 필수 아님
 _OPEN = (r"등|예[:)]|예를\s*들|하나\s*이상|1\s*개\s*이상|가리지|국한되지|무관|상관\s*없|관계\s*없|이에\s*준하는|그에\s*준하는|유사한"

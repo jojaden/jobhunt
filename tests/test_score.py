@@ -128,6 +128,9 @@ class Score(unittest.TestCase):
             self.assertEqual(S.stack_draft(req(line), ["Java"]), line, line)
         for line in ("Open Dart API 연동 경험 필수", "Swift 전문 연동 개발 경험", "SQL/R2DBC 경험 필수"):
             self.assertEqual(S.stack_draft(req(line), ["Java"]), "", line)
+        for line in ("Swift 전문가 수준의 경험 필수", "Swift 코드 리뷰 경험 필수"):
+            self.assertEqual(S.stack_draft(req(line), ["Java"]), line, line)
+        self.assertEqual(S.stack_draft(req("AR 기반 서비스 개발 경험", "MR/PR 활용 경험"), ["Java"]), "")
         line = "Java 서버 개발 경험"
         self.assertEqual(S.stack_draft(req("R 로 분석한 경험", "Python 개발 경험"), ["R"]), "")   # R 을 적은 줄이 있으면 초안 없음
         self.assertEqual(S.stack_draft(req("A/R 을 활용한 채권 분석 경험"), ["Java"]), "")
