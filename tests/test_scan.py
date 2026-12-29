@@ -3,6 +3,7 @@
 import contextlib
 import io
 import os
+import shutil
 import unittest
 from types import SimpleNamespace
 
@@ -274,7 +275,7 @@ class Report(unittest.TestCase):
         asked = []
 
         def refused(job):
-            raise K.status_error(403, "가짜 본문 HTTP 403")
+            raise K.status_error(429, "가짜 본문 HTTP 429")
 
         def answered(job):
             asked.append(job.id)
@@ -308,32 +309,101 @@ class Report(unittest.TestCase):
             scan.plan = saved
         self.assertIn("본문을 못 받은 공고 1건 — 차단됨(우회하지 않음): 가짜 본문 HTTP 403", out.getvalue())
 
-    def test_refused_site_gets_no_more_body_requests(self):
-        """한 사이트가 본문을 403·429 로 거절하면 그 사이트에는 본문을 더 요청하지 않는다. 다른 사이트는 받는다."""
-        for status in (403, 429):
-            asked = []
 
-            def detail(job, status=status, asked=asked):
-                asked.append(job.id)
-                if job.id == "1":
-                    raise K.status_error(status, f"가짜 본문 HTTP {status}")
-                return job.text or "본문"
-            jobs = [K.Job("fake", "1", f"https://a.example/{status}/1", "가회사", "백엔드 개발자"),
-                    K.Job("fake", "2", f"https://jobs.a.example/{status}/2", "나회사", "백엔드 개발자"),
-                    K.Job("fake", "3", f"https://b.example/{status}/3", "다회사", "백엔드 개발자"),
-                    K.Job("fake", "4", f"https://a.example/{status}/4", "라회사", "백엔드 개발자", text="목록에서 받은 본문")]
-            mod = SimpleNamespace(__name__="fake", collect=lambda cfg, jobs=jobs: jobs, detail=detail)
-            saved, scan.plan = scan.plan, lambda sources, only, mod=mod: ([("가짜", mod, {})], [])
-            out = io.StringIO()
-            try:
-                with self.subTest(status), contextlib.redirect_stdout(out):
-                    scan.main(["--dry-run"])
-                    self.assertEqual(sorted(asked), ["1", "3", "4"])          # 4 는 받아 둔 본문이 있어 요청이 없다
-                    self.assertIn("본문을 못 받은 공고 2건", out.getvalue())
-                    self.assertIn("새로 추가: 4건", out.getvalue())
-                    self.assertEqual(jobs[3].text, "목록에서 받은 본문")
-            finally:
-                scan.plan = saved
+class BodyRefusal(unittest.TestCase):
+    """본문을 거절당한 뒤: 429 는 요청하지 못한 공고를 다음 수집에 미루고,
+    403 은 호스트마다 연속 두 번이면 멈추되 공고는 본문 없이 기록한다."""
+    def setUp(self):
+        for key in ("tracker", "pipeline"):
+            with open(K.P[key], "w", encoding="utf-8") as f:
+                f.write("")
+        if os.path.exists(K.P["history"]):
+            os.remove(K.P["history"])
+        shutil.rmtree(K.P["inbox"], ignore_errors=True)
+
+    def tearDown(self):
+        self.setUp()    # 여기서 남긴 대기 줄 때문에 다른 테스트의 같은 회사·제목이 중복으로 걸러지지 않게
+
+    def run_scan(self, *runs):
+        saved, scan.plan = scan.plan, lambda sources, only: (list(runs), [])
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                code = scan.main([])
+        finally:
+            scan.plan = saved
+        return code, out.getvalue()
+
+    def test_rate_limit_defers_unrequested_postings(self):
+        asked = []
+
+        def detail(job):
+            if job.text:
+                return job.text
+            asked.append(job.id)
+            if job.id == "1":
+                raise K.status_error(429, "가짜 본문 HTTP 429")
+            job.extra["skip"] = "skipped_language"
+            return "English only"
+
+        def collect(cfg):
+            return [K.Job("fake", i, f"https://www.a.example/rate/{i}", name, "백엔드 개발자", text=text)
+                    for i, name, text in (("1", "가회사", ""), ("2", "나회사", ""), ("3", "다회사", "목록에서 받은 본문"))]
+        run = ("링크", SimpleNamespace(__name__="fake", collect=collect, detail=detail), {})
+
+        code, out = self.run_scan(run)
+        self.assertEqual(code, 0)
+        self.assertEqual(asked, ["1"])
+        self.assertEqual([r["url"][-1] for r in K.read_history()], ["1", "3"])
+        self.assertNotIn("rate/2", K.read_text(K.P["pipeline"]))
+        self.assertEqual(sorted(os.listdir(K.P["inbox"])), [f"{K.TODAY}_fake_1.md", f"{K.TODAY}_fake_3.md"])
+        self.assertIn("받음    3 · 새 공고 2", out)
+        self.assertRegex(out, r"링크 +본문 요청 제한\(429\)으로 다음 수집에 미룬 공고 1건")
+        self.assertIn("본문을 못 받은 공고 1건", out)
+        self.assertIn("새로 추가: 2건", out)
+
+        self.run_scan(run)
+        self.assertEqual(asked, ["1", "2"])
+        self.assertEqual({r["url"][-1]: r["status"] for r in K.read_history()},
+                         {"1": "added", "2": "skipped_language", "3": "added"})
+
+    def test_deferred_posting_is_not_pointed_at(self):
+        """미룬 공고는 다른 공고의 "같은 공고일 수 있음"에도 남지 않는다."""
+        def refused(job):
+            raise K.status_error(429, "가짜 본문 HTTP 429")
+        first = SimpleNamespace(__name__="first", detail=refused, collect=lambda cfg: [
+            K.Job("first", "1", "https://one.example/1", "마바사", "프론트 개발자"),
+            K.Job("first", "2", "https://one.example/2", "거너더랩", "백엔드 개발자")])
+        second = SimpleNamespace(__name__="second", detail=lambda j: "본문", collect=lambda cfg: [
+            K.Job("second", "3", "https://two.example/3", "거너더페이", "백엔드 개발자")])
+        _, out = self.run_scan(("첫째", first, {}), ("둘째", second, {}))
+        self.assertNotIn("같은 공고일 수 있음", out + K.read_text(K.P["pipeline"]))
+        self.assertNotIn("one.example/2", K.read_text(K.P["pipeline"]))
+
+    def test_403_stops_one_host_after_two_in_a_row(self):
+        """한 회사의 403 은 같은 채용 시스템의 다른 회사에 번지지 않고, 공고 하나만 막은 403 은 나머지를 막지 않는다."""
+        asked = []
+
+        def detail(job):
+            if job.text:
+                return job.text
+            asked.append(job.id)
+            if job.extra["status"] != 200:
+                raise K.status_error(job.extra["status"], f"가짜 본문 {job.id}")
+            return "본문"
+
+        def company(letter, *statuses):
+            jobs = [K.Job("ats", f"{letter}{n}", f"https://{letter}.ats.example/{n}", f"{letter}회사", f"백엔드 개발자 {n}",
+                          text="목록에서 받은 본문" if status == "listed" else "",
+                          extra={"status": status}) for n, status in enumerate(statuses, 1)]
+            return letter, SimpleNamespace(__name__="providers.ats", collect=lambda cfg: jobs, detail=detail), {}
+
+        code, out = self.run_scan(company("a", 403, 403, "listed", 200), company("b", 403, 200, 403, 404, 403, 200))
+        self.assertEqual(code, 0)
+        self.assertEqual(asked, ["a1", "a2", "b1", "b2", "b3", "b4", "b5", "b6"])
+        self.assertEqual([r["status"] for r in K.read_history()], ["added"] * 10)
+        self.assertIn("본문을 못 받은 공고 7건", out)
+        self.assertNotIn("미룬 공고", out)
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from types import SimpleNamespace
-from typing import Dict, FrozenSet, List, Optional, Tuple, cast
+from typing import Dict, FrozenSet, List, Optional, Set, Tuple, cast
 from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -82,19 +82,32 @@ def _collect(run: Run, seen_urls: FrozenSet[str]) -> Tuple[List[K.Job], Optional
         return [], K.describe(e)
 
 
-def _detail(mod: providers.Collector, j: K.Job, site: str, refused: Dict[Tuple[str, str], str]) -> None:
-    """refused: 본문을 거절한(403·429) (공급원, 사이트) → 이유. 도메인이 같아도 다른 보드(사람인·점핏)는 따로 본다.
-    사이트마다 스레드 하나라 같은 칸을 겹쳐 쓰지 않는다."""
-    board = (mod.__name__, site)
-    why = refused.get(board)
-    if why is None or j.text:          # 목록에서 본문까지 받아 둔 공고는 요청이 없으니 그대로 둔다
+def _detail(mod: providers.Collector, j: K.Job, site: str, limited: Set[Tuple[str, str]],
+            refused: Dict[str, Tuple[int, str]]) -> None:
+    """429 를 받은 (공급원, 사이트)에는 더 요청하지 않고, 요청하지 못한 공고는 다음 수집에 미룬다(extra["deferred"]).
+    403 은 공고 주소의 호스트에서 이어서 두 번이면 멈춘다(htmllinks 와 같은 규칙). 이때 요청하지 못한 공고는 본문 없이
+    기록한다: 영영 막힌 곳이면 미뤄서는 한 번도 못 들어온다.
+    refused: 호스트 → (이어진 403 수, 이유). 사이트마다 스레드 하나라 같은 칸을 겹쳐 쓰지 않는다."""
+    board, host = (mod.__name__, site), urlsplit(j.url).hostname or ""
+    listed = bool(j.text)       # 목록에서 본문까지 받아 둔 공고는 요청이 없어, 막거나 403 수를 지우지 않는다
+    if not listed and board in limited:
+        j.extra["deferred"] = True
+        return
+    count, why = refused.get(host, (0, ""))
+    if listed or count < 2:
         try:
             j.text = mod.detail(j)
+            if not listed:
+                refused.pop(host, None)
             return
         except Exception as e:
             why = K.describe(e)
-            if isinstance(e, K.Blocked):
-                refused[board] = why
+            if isinstance(e, K.RateLimited):
+                limited.add(board)
+            elif isinstance(e, K.Blocked):
+                refused[host] = (count + 1, why)
+            elif not listed:
+                refused.pop(host, None)
     j.extra["body_failed"] = why
     j.text = f"[본문 받기 실패: {why}]"
 
@@ -197,7 +210,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     futures = [pool.submit(_collect, r, known) for r in runs]
     # 본문은 사이트마다 줄 하나(스레드 하나)로 받는다. 앞 출처가 끝나는 대로 시작해 다른 출처 수집과 겹친다
     lanes, pending = {}, []
-    refused: Dict[Tuple[str, str], str] = {}
+    limited: Set[Tuple[str, str]] = set()
+    refused: Dict[str, Tuple[int, str]] = {}
     try:
         # 결과는 출처 순서대로 처리한다 (중복 판정이 앞 출처 우선이라, 차례로 돌 때와 결과가 같다)
         for (name, mod, _), fut in zip(runs, futures):
@@ -205,7 +219,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             if err:
                 errors[name] = err
                 continue
-            n_new = 0
+            news: List[K.Job] = []
             for j in jobs:
                 status = None
                 keys = K.dup_keys(j.company, j.title)
@@ -237,7 +251,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 if status:
                     reasons[status] += 1
                     continue
-                n_new += 1
+                news.append(j)
                 nk = K.near_key(j.company, j.title, j.url)
                 score, other = max(((K.near_dup(nk, k), o) for k, o in near), default=(0, None))
                 if score:
@@ -248,8 +262,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     key = K.site(urlsplit(j.url).netloc)
                     if key not in lanes:
                         lanes[key] = ThreadPoolExecutor(1)
-                    pending.append(lanes[key].submit(_detail, mod, j, key, refused))
-            stats[name] = (len(jobs), n_new, getattr(jobs, "why", ""), getattr(jobs, "broken", False))
+                    pending.append(lanes[key].submit(_detail, mod, j, key, limited, refused))
+            stats[name] = (len(jobs), news, getattr(jobs, "why", ""), getattr(jobs, "broken", False))
 
         for i, _ in enumerate(as_completed(pending), 1):
             if i % 25 == 0:
@@ -262,6 +276,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         pool.shutdown(wait=False, cancel_futures=True)
         for lane in lanes.values():
             lane.shutdown(wait=False, cancel_futures=True)
+
+    # 429 로 미룬 공고는 어디에도 남기지 않는다: 다음 수집이 새 공고로 다시 받는다
+    deferred = {j.url for _, j in fresh if j.extra.get("deferred")}
+    fresh = [(m, j) for m, j in fresh if j.url not in deferred]
+    hist = [h for h in hist if h["url"] not in deferred]
+    for _, j in fresh:
+        if j.extra.get("near", ("",))[0] in deferred:
+            del j.extra["near"]
 
     if not a.no_detail:
         for _, j in fresh:
@@ -311,9 +333,12 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     # 보고
     print(f"── 공고 수집 {K.TODAY} {'(dry-run: 파일 안 씀)' if a.dry_run else ''}")
-    for name, (n, new, why, broken) in stats.items():
+    for name, (n, news, why, broken) in stats.items():
         mark = "✗ 중간에 실패" if broken else "⚠ 일부만"
-        print(f"  {name:<22} 받음 {n:>4} · 새 공고 {new}" + (f" · {mark} — {why}" if why else ""))
+        later = sum(1 for j in news if j.extra.get("deferred"))
+        print(f"  {name:<22} 받음 {n:>4} · 새 공고 {len(news) - later}" + (f" · {mark} — {why}" if why else ""))
+        if later:
+            print(f"  {name:<22} 본문 요청 제한(429)으로 다음 수집에 미룬 공고 {later}건")
     for name, err in errors.items():
         print(f"  {name:<22} ✗ {err}")
     unread = [j.extra["body_failed"] for _, j in fresh if "body_failed" in j.extra]
