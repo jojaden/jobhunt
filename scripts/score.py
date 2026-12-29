@@ -56,7 +56,7 @@ _DART = r"(?-i:Dart)(?=\s*(?:언어|프로그래밍|개발|앱))|Flutter"
 _NOT_SWIFT = r"송금|외환|금융망|은행|결제망|전문(?!가|성)|오픈\s*스택|OpenStack|Ceph|Object\s*Storage|스토리지"
 _R_JOIN = r"(?:,|/|·|및|또는|혹은|이나|나|와|과|or|and)"
 _R_PEER = r"(?:Python|SQL|SAS|MATLAB|SPSS|STATA)"
-_R = (rf"(?<![&/\-])(?-i:R)(?=\s*(?:언어|프로그래밍|기반|패키지|{_USE}))|(?-i:RStudio|R\s?Shiny)"
+_R = (rf"(?<![&/\-])(?-i:R)(?=\s*(?:언어|프로그래밍|기반|패키지|(?:사용|활용)\s*(?:경험|능력|역량|가능)|(?:을|를)\s*(?:사용|활용|이용|다루)))|(?-i:RStudio|R\s?Shiny)"
       rf"|{_R_PEER}\s*{_R_JOIN}\s*(?-i:R)(?!/?[0-9]|\s*[&\-])|(?<![&/\-])(?-i:R)\s*{_R_JOIN}\s*{_R_PEER}")
 LANG_PATS = {
     "Java": r"Java|JVM|Spring(\s*Boot)?|JPA", "Kotlin": r"Kotlin", "Python": r"Python|Django|FastAPI|Flask",

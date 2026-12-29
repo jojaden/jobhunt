@@ -151,7 +151,8 @@ class Score(unittest.TestCase):
                             ("Ceph, Swift 개발 및 운영 경험", ["Java"]), ("Dart를 활용한 재무 분석 경험", ["Java"]),
                             ("Flutter, React Native 중 하나의 개발 경험", ["TypeScript"]),
                             ("안드로이드 / iOS(Swift) 앱 개발 경험", ["Kotlin"]),
-                            ("Android, iOS(Swift) 중 하나의 앱 개발 경험", ["Kotlin"])):
+                            ("Android, iOS(Swift) 중 하나의 앱 개발 경험", ["Kotlin"]),
+                            ("Type R 개발 경험", ["Java"]), ("Series R 개발 조직 운영 경험", ["Java"]), ("PG R로 정산한 경험", ["Java"])):
             self.assertEqual(S.stack_draft(req(line), known), "", (line, known))
         for line, known in (("iOS(Swift) 앱 개발 경험", ["Kotlin"]), ("Swift, Objective-C 경험", ["Java"]),
                             ("Swift에 능숙하신 분", ["Java"]),
