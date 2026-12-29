@@ -37,7 +37,7 @@
 - 🔎 **Find postings:** Collects from Wanted, Jumpit, LinkedIn, Saramin, Remember, Greenhouse boards (Daangn, Coupang, KRAFTON …), Toss, NHN, Kakao, greetinghr, Ninehire, Workday and Workable companies, and in-house career sites with no list on the first screen (through a list API found once during discovery), in one run. It filters by title, required years, location, duplicates across sites (company aliases unify Korean and English names), blocked companies and re-apply cooldowns, and flags postings that may be the same opening under a different name so they are judged once.
 - 📊 **Score the fit:** Checks your location, English and tech-stack rules against quoted posting text, maps every requirement to your own experience, and scores 1–5. Required vs. preferred is told apart by Korean sentence endings ("~필요해요" vs. "~좋아요").
 - 🧭 **Prepare:** for each posting you pick from the report, researches the company (leaders, culture, the traits it hires for, reputation, interview reports, 국민연금-based headcount and average salary, revenue and operating-profit trend, recent issues) and the role with sources, and lays out the hiring stages and test format, likely questions from your own record with follow-ups, and what you still need to prepare. Company numbers come from the Wanted company page without a key; with free API keys, 국민연금 (headcount, salary estimate, hires and leavers) and DART (revenue and operating profit for the last three years) make them more exact. The posting's row in the report opens that page.
-- 📝 **Tailor the resume:** Turns the evaluation's plan (projects to lead with, skill overlap, wording) into a per-posting YAML, then builds it in one of three designs as an A4 PDF. Every build is checked automatically.
+- 📝 **Tailor the resume:** Uses the evaluation's plan (projects to lead with, skill overlap, wording) to pick the 3–4 projects that answer the posting, and writes each so it shows what you were responsible for, what you decided and why, and what changed. Builds an A4 PDF in one of four designs and checks every build automatically: page count, links, style, and whether all projects share one layout.
 - 📋 **Track applications:** Shows evaluated and triage-passed postings in a single table with "applied?" and "still open?" columns.
 - 📈 **Personalization that compounds:** Corrections like "this score is too high" or "you missed my X experience", plus application outcomes, accumulate in dated files under `data/`.
 - 🛡️ **No fabrication:** Only facts from your own files are used. Inferred sentences are tagged `[확인 필요]` (needs confirmation), and you always submit applications yourself.
@@ -65,18 +65,18 @@ The per-posting page that the report's "준비 자료" button opens (fictional c
 
 ### Resume designs
 
-Rendered from the fictional sample [`examples/example.yaml`](examples/example.yaml).
+Rendered from the fictional sample [`examples/example.yaml`](examples/example.yaml). C is the default; switch with, for example, `jobhunt render <yaml> --design B`.
 
-| A · Editorial | B · Swiss Grid (default) | C · Dark Masthead |
-|:---:|:---:|:---:|
-| <img src="assets/design-a-p1.png" alt="Design A" width="260"/> | <img src="assets/design-b-p1.png" alt="Design B" width="260"/> | <img src="assets/design-c-p1.png" alt="Design C" width="260"/> |
+| A · Editorial | B · Swiss Grid | C · Flow Line (default) | D · Open Space |
+|:---:|:---:|:---:|:---:|
+| <img src="assets/design-a-p1.png" alt="Design A" width="260"/> | <img src="assets/design-b-p1.png" alt="Design B" width="260"/> | <img src="assets/design-c-p1.png" alt="Design C" width="260"/> | <img src="assets/design-d-p1.png" alt="Design D" width="260"/> |
 
 <details>
-<summary>Design B, page 2</summary>
-<p align="center"><img src="assets/design-b-p2.png" alt="Design B page 2" width="520"/></p>
+<summary>Design C, page 2</summary>
+<p align="center"><img src="assets/design-c-p2.png" alt="Design C page 2" width="520"/></p>
 </details>
 
-📄 Full sample PDF: [`assets/example-design-b.pdf`](assets/example-design-b.pdf)
+📄 Full sample PDF: [`assets/example-design-c.pdf`](assets/example-design-c.pdf)
 
 ## 🚀 Quick Start
 
@@ -338,17 +338,20 @@ Store each key in a terminal with `jobhunt keys set data_go_kr` and `jobhunt key
 | Step | What the agent does |
 |---|---|
 | 0. Direction | Shows the tailoring plan and picks the closest base resume (`base_*.yaml`) |
-| 1. Material | Gathers project candidates with evidence from docs, local git logs (`jobhunt git-log`), GitLab MRs and old resumes |
+| 1. Material | Gathers project candidates with evidence from docs, local git logs (`jobhunt git-log`), GitLab MRs and old resumes. Weighs them in one table (which line of the posting each answers, what was weighed, what changed, your own part) and recommends 3–4; you make the final pick |
 | 2. Requests | Records what to emphasize, what to leave out and the page count, for this posting or for good |
 | 3. Portfolio | GitHub/blog links, related posts per project, link checks |
-| 4. Write & build | Writes the YAML (inferred sentences tagged `[확인 필요]`), builds PDF + PNG with `render.py` |
-| 5. Review | Check results, before/after rewrites, and confirmation of every tagged fact, repeated until final |
+| 4. Write | Writes the YAML so each project shows what you were responsible for, what you decided and why, and what changed, with the same layout for every project (inferred sentences tagged `[확인 필요]`). Resume advice in the posting itself comes before the general guide |
+| 5. Build & check | Builds PDF + PNG with `render.py` and runs the automatic checks, then gives only the resume to a reader who has not seen the material (such as a fresh subagent) to check that they can answer those three questions and find no line this company would not care about ([`references/reader_check.md`](references/reader_check.md)) |
+| 6. Review | Check results, before/after rewrites, and confirmation of every tagged fact, repeated until final |
+
+The agent reads one writing guide, depending on the model it runs on. Newer models get the goal and the checks and decide the structure themselves; earlier ones follow the detailed guide with fixed parts and order. The rule for choosing is in [`modes/tailor.md`](modes/tailor.md) step 4, and the agent applies it by itself.
 
 **Build options** (`jobhunt render <yaml>`)
 
 | Option | Description |
 |---|---|
-| `--design A\|B\|C` | Design (default: `meta.design` in the YAML, otherwise B) |
+| `--design A\|B\|C\|D` | Design (default: `meta.design` in the YAML, otherwise C) |
 | `--profile PATH` | Personal info YAML (default: `data/profile/profile.yaml`) |
 | `--out DIR` | Output folder (default: `data/output`) |
 | `--offline` | Skip link reachability checks |
@@ -361,10 +364,12 @@ Store each key in a terminal with `jobhunt keys set data_go_kr` and `jobhunt key
 | Format | `references/resume.schema.json`: unknown keys (typos), types, disallowed values. Checked before the build, which stops on an error | Error |
 | Page count | `meta.target_pages` (default 2–3) | Error |
 | Orphaned heading | Fewer than 3 body lines after a heading on the same page | Error |
+| Text extraction | Phone numbers and figures survive when a program reads the PDF | Error |
 | Links | Every link in the PDF must open | Error (unreachable) / Warning (unknown) |
 | Placeholders | `【 】`, `TODO`, `TBD`, `[확인 필요]` … | Error |
 | Banned words & symbols | `references/style_rules.yaml` | Error |
 | Translationese | `translationese` in the same file | Warning |
+| Project layout & trade-offs | same row labels, order and shape in every project; pros and cons for each option | Warning |
 | Summary tone | Every sentence in the first summary paragraph ends in `~니다` | Error |
 
 ## 📈 Personalization That Compounds
@@ -417,7 +422,7 @@ scripts/
   cover_check.py             Cover-letter character counts and style checks
   eval_golden.py             Compare agent judgments with the golden set (after changing classification rules)
   weekly.py                  Weekly scan (scan → alive → report; weekly.sh keeps the old path working)
-  render.py                  YAML → HTML → PDF + PNG, designs A/B/C
+  render.py                  YAML → HTML → PDF + PNG, designs A/B/C/D
   check.py · check_links.py  Post-build checks, link reachability
   git_log.sh                 Extract your own commits from a local git repo
   setup.sh · setup_ui.py     Install: skill link + Chromium, fonts, poppler (run by jobhunt setup) · the selection screen
@@ -428,9 +433,10 @@ references/
   company_seed.yaml          Known companies used by company discovery
   scoring.md · judgment.md   Posting classification and scoring · score review and searching beyond the scripts
   yaml_schema.md · resume.schema.json   Resume YAML format (guide · schema for checks and editor autocomplete)
-  writing_rules.md           Writing rules and how to check them
+  resume_guide_goal.md · resume_guide_detailed.md   Resume writing guides (one is read, depending on the model)
+  writing_rules.md           Sentence rules for resumes and cover letters
+  reader_check.md            What a first-time reader is asked, and how remarks improve the skill
   style_rules.yaml           Banned words, translationese, symbol limits
-  resume_guide.md            General resume rules
   cover_letter.md            Cover letter and application-question writing
   interview_questions.md     How interviewers ask: question styles, follow-ups, answer shapes
 docs/ROADMAP.md              Design and phases

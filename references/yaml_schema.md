@@ -26,7 +26,7 @@ meta:
   job: Backend                 # 2nd filename slot. If empty, the header job title below → 홍길동_Backend_가나다_v1.pdf
   version: 가나다_v1           # 3rd filename slot
   position: 서비스 백엔드       # target position (memo)
-  design: B                    # A editorial / B Swiss grid (default) / C dark masthead
+  design: C                    # A editorial / B Swiss grid / C flow line (default: large name, each project's steps joined by one vertical line) / D open space (B's frame, no boxes around options or results)
   target_pages: [2, 3]         # check target. A single integer also works
   posting: data/job_postings/2026-10-01_가나다_백엔드.md   # posting file (optional)
   omit_sections: []            # section keys to drop: summary, skills, experience, projects, other
@@ -58,18 +58,18 @@ experience:
 projects:                      # max 5. Numbered 01, 02 … in order
   - title: "주문 API p99 820ms → 240ms : …"
     period: "2025.02 ~ 05"
-    role: 설계·개발 단독
+    role: 원인 분석·설계·구현     # free text
     techs: [Kotlin, Redis]
-    summary: "요약 바 1~2줄"
-    rows:
-      - { label: 문제, text: "…" }
-      - { label: 원인 규명, text: ["문단1", "문단2"] }
-      - label: 선택지
+    summary: "…"               # shaded box under the title. Always printed, so fill it
+    rows:                      # any of the shapes below, in any order and number
+      - { label: "…", text: "문단 하나" }
+      - { label: "…", text: ["문단1", "문단2"] }
+      - { label: "…", bullets: ["…", "…"] }
+      - label: "…"             # alternatives side by side, the adopted one marked
         options:
-          - { title: "① DB 읽기 복제본 추가", adopted: false, body: "장점. 그러나 단점" }
-          - { title: "② 조회 묶기 + 캐시 키 분산", adopted: true, body: "채택 근거 + 약점 통제" }
-      - { label: 실행, bullets: ["…", "…"] }
-      - label: 결과
+          - { title: "DB 읽기 복제본 추가", adopted: false, body: "…" }
+          - { title: "조회 묶기", adopted: true, body: "…" }
+      - label: "…"             # large figures with a caption
         kpis:
           - { value: "820ms → 240ms", label: "주문 API p99" }
       # to split one project into A/B
@@ -88,4 +88,6 @@ extra_sections:                # user-added sections (optional)
     items: ["정보처리기사 (2020)"]
 ```
 
-Section order is fixed: header → PORTFOLIO → SUMMARY → SKILLS → EXPERIENCE → PROJECTS → OTHER (→ extra). There is no EDUCATION section.
+A row takes one shape. `label` is free text and always gets a marker, so give every row one that says what the row is about. Which rows a project needs is the writing guide's question (`modes/tailor.md` step 4), not the format's.
+
+Section order is fixed: header → PORTFOLIO → SUMMARY → SKILLS → EXPERIENCE → PROJECTS → OTHER (→ extra). Education, certificates or awards go in `extra_sections`; someone without company experience drops `experience` with `omit_sections`.

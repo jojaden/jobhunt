@@ -1,6 +1,6 @@
 # Cover letter and application questions
 
-Korean applications often ask 2–5 written questions with a character limit (자기소개서, 지원서 문항). The resume rules (`references/resume_guide.md`, `references/writing_rules.md`) still apply; this file adds what differs.
+Korean applications often ask 2–5 written questions with a character limit (자기소개서, 지원서 문항). The sentence rules in `references/writing_rules.md` still apply; this file adds what differs.
 
 ## When to write one
 

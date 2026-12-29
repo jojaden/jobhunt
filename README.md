@@ -35,7 +35,7 @@
 - 🔎 **공고 찾기:** 원티드·점핏·LinkedIn·사람인·리멤버·Greenhouse(당근·쿠팡·크래프톤 등)·토스·NHN·카카오·greetinghr·나인하이어·Workday·Workable 기업과, 첫 화면에 목록이 없는 자체 채용 사이트(탐색 때 한 번 찾아 둔 목록 API)까지 한 번에 수집합니다. 제목·연차·근무지, 사이트 간 중복(회사 별칭으로 한글·영문 표기 통일), 제외 회사, 재지원 쿨다운을 자동으로 거르고, 표기만 달라 같은 공고일 수 있는 공고는 표시해 한 번만 판정합니다.
 - 📊 **맞춤도 평가:** 근무지·영어·기술 스택 조건을 공고 문장 근거와 함께 판정합니다. 자격요건·우대사항 한 줄마다 내 경험을 연결해 1~5점으로 매깁니다. 필수와 우대는 "~필요해요"와 "~좋아요" 같은 문장 끝으로 구분합니다.
 - 🧭 **공고 준비:** 현황표에서 고른 공고마다 회사(경영진·문화·인재상·평판·면접 후기·국민연금 기반 인원과 평균연봉·매출과 영업이익 추세·이슈)와 직무를 출처와 함께 조사하고, 전형과 시험 형식, 내 이력에서 나올 예상 질문과 꼬리질문, 더 준비할 것을 정리합니다. 회사 숫자는 키 없이 원티드 회사 정보로, 무료 API 키를 받아 두면 국민연금(인원·평균연봉 추정·입퇴사)과 DART(최근 3년 매출·영업이익)로 더 정확하게 채웁니다. 현황표의 그 공고 줄에서 준비 쪽으로 넘어갑니다.
-- 📝 **맞춤 이력서:** 평가에서 나온 계획(앞세울 프로젝트, 기술 교집합, 용어)으로 공고별 yaml을 만들고, 디자인 3종 중 하나로 A4 PDF를 빌드합니다. 빌드할 때마다 페이지 수·링크·문체를 자동으로 검사합니다.
+- 📝 **맞춤 이력서:** 평가에서 나온 계획(앞세울 프로젝트, 기술 교집합, 용어)으로 공고에 답이 되는 프로젝트 3~4개를 고르고, 프로젝트마다 무엇을 맡았고 무엇을 왜 그렇게 정했고 무엇이 달라졌는지가 보이게 씁니다. 디자인 4종 중 하나로 A4 PDF를 빌드하고, 그때마다 페이지 수·링크·문체와 프로젝트끼리 틀이 같은지를 자동으로 검사합니다.
 - 📋 **지원 현황:** 평가한 공고와 선별을 통과한 공고를 표 하나에 모아 지원 여부와 마감 여부를 함께 보여 줍니다.
 - 📈 **쓸수록 정확해지는 개인화:** "점수가 너무 높다", "내 X 경험을 놓쳤다" 같은 교정과 서류 결과가 `data/`의 기준 파일에 날짜와 함께 쌓입니다.
 - 🛡️ **지어내지 않음:** 경험·수치는 내 자료에 있는 것만 씁니다. 추론한 문장은 `[확인 필요]`로 표시하고, 지원서 제출은 사용자가 직접 합니다.
@@ -63,18 +63,18 @@
 
 ### 맞춤 이력서 디자인
 
-가상 인물 예시 [`examples/example.yaml`](examples/example.yaml)로 만든 결과입니다.
+가상 인물 예시 [`examples/example.yaml`](examples/example.yaml)로 만든 결과입니다. 기본은 C이고, `jobhunt render <yaml> --design B`처럼 바꿔 볼 수 있습니다.
 
-| A · 에디토리얼 | B · 스위스 그리드 (기본) | C · 다크 마스트헤드 |
-|:---:|:---:|:---:|
-| <img src="assets/design-a-p1.png" alt="디자인 A" width="260"/> | <img src="assets/design-b-p1.png" alt="디자인 B" width="260"/> | <img src="assets/design-c-p1.png" alt="디자인 C" width="260"/> |
+| A · 에디토리얼 | B · 스위스 그리드 | C · 흐름선 (기본) | D · 여백 |
+|:---:|:---:|:---:|:---:|
+| <img src="assets/design-a-p1.png" alt="디자인 A" width="260"/> | <img src="assets/design-b-p1.png" alt="디자인 B" width="260"/> | <img src="assets/design-c-p1.png" alt="디자인 C" width="260"/> | <img src="assets/design-d-p1.png" alt="디자인 D" width="260"/> |
 
 <details>
-<summary>디자인 B, 2쪽</summary>
-<p align="center"><img src="assets/design-b-p2.png" alt="디자인 B 2쪽" width="520"/></p>
+<summary>디자인 C, 2쪽</summary>
+<p align="center"><img src="assets/design-c-p2.png" alt="디자인 C 2쪽" width="520"/></p>
 </details>
 
-📄 전체 예시 PDF: [`assets/example-design-b.pdf`](assets/example-design-b.pdf)
+📄 전체 예시 PDF: [`assets/example-design-c.pdf`](assets/example-design-c.pdf)
 
 ## 🚀 빠른 시작
 
@@ -336,17 +336,20 @@ AI 에이전트가 공고를 한 줄씩 분류하면(해 본 일인지, 필수 �
 | 단계 | AI 에이전트가 하는 일 |
 |---|---|
 | 0. 지원 방향 | 평가의 맞춤 계획을 보여 주고 가장 가까운 기본본(`base_*.yaml`)을 고릅니다 |
-| 1. 자료 수집 | 경험 문서, 로컬 git 로그(`jobhunt git-log`), GitLab MR, 기존 이력서에서 근거와 함께 프로젝트 후보를 모읍니다 |
+| 1. 자료 수집 | 경험 문서, 로컬 git 로그(`jobhunt git-log`), GitLab MR, 기존 이력서에서 근거와 함께 프로젝트 후보를 모읍니다. 후보를 표 하나로 견줘(공고의 어느 줄에 답하는지, 무엇을 저울질했는지, 무엇이 달라졌는지, 본인 몫) 3~4개를 추천하고, 마지막 선택은 사용자가 합니다 |
 | 2. 추가 요구사항 | 강조할 점, 뺄 내용, 페이지 수를 이번 공고용 또는 계속 쓸 설정으로 저장합니다 |
 | 3. 포트폴리오 | GitHub·블로그 링크와 프로젝트별 관련 글, 링크 접속 확인 |
-| 4. 작성과 빌드 | yaml 작성(추론 문장은 `[확인 필요]`), `render.py`로 PDF·PNG 빌드 |
-| 5. 검수와 수정 | 검사 결과, 수정 전·후 문장, 태그 붙은 사실 확인을 확정할 때까지 반복합니다 |
+| 4. 작성 | 프로젝트마다 맡은 일, 판단과 이유, 달라진 것이 드러나게, 고른 프로젝트를 모두 같은 틀로 씁니다(추론 문장은 `[확인 필요]`). 공고에 이력서 작성 권고가 있으면 일반 지침보다 먼저 따릅니다 |
+| 5. 빌드와 확인 | `render.py`로 PDF·PNG를 만들고 자동 검사를 돌립니다. 이어서 자료를 본 적 없는 독자(에이전트가 새로 띄운 보조 에이전트 등)에게 이력서만 읽혀, 맡은 일·판단·변화를 답할 수 있는지, 이 회사가 궁금해하지 않을 줄은 없는지 봅니다([`references/reader_check.md`](references/reader_check.md)) |
+| 6. 검수와 확정 | 검사 결과, 수정 전·후 문장, 태그 붙은 사실 확인을 확정할 때까지 반복합니다 |
+
+글쓰기 지침은 쓰는 모델에 따라 하나만 읽습니다. 새 모델은 목표와 확인 방법만 받아 구성을 스스로 정하고, 이전 모델은 칸과 순서가 정해진 자세한 지침을 따릅니다. 고르는 기준은 [`modes/tailor.md`](modes/tailor.md) 4단계에 있고, 에이전트가 스스로 판단합니다.
 
 **빌드 옵션** (`jobhunt render <yaml>`)
 
 | 옵션 | 설명 |
 |---|---|
-| `--design A\|B\|C` | 디자인 (기본: yaml `meta.design`, 없으면 B) |
+| `--design A\|B\|C\|D` | 디자인 (기본: yaml `meta.design`, 없으면 C) |
 | `--profile PATH` | 개인정보 yaml (기본: `data/profile/profile.yaml`) |
 | `--out DIR` | 산출물 폴더 (기본: `data/output`) |
 | `--offline` | 링크 접속 검사 생략 |
@@ -359,10 +362,12 @@ AI 에이전트가 공고를 한 줄씩 분류하면(해 본 일인지, 필수 �
 | 형식 | `references/resume.schema.json` — 모르는 키(오타), 타입, 쓸 수 없는 값. 빌드 전에 검사해 틀리면 빌드하지 않음 | 오류 |
 | 페이지 수 | `meta.target_pages` (기본 2~3) | 오류 |
 | 제목 홀로 남음 | 제목 뒤 같은 쪽 본문 3줄 미만 | 오류 |
+| 글자 추출 | PDF를 프로그램으로 읽을 때 전화번호·수치가 빠지지 않는지 | 오류 |
 | 링크 | PDF 안 모든 링크 접속 | 열리지 않음=오류, 확인 불가=경고 |
 | 플레이스홀더 | `【 】`, `TODO`, `TBD`, `[확인 필요]` … | 오류 |
 | 금지어 · 기호 | `references/style_rules.yaml` | 오류 |
 | 번역투 · 개념어 | 같은 파일 `translationese` | 경고 |
+| 프로젝트 틀 · 비교 칸 | 프로젝트마다 칸 이름·순서·모양이 같은지, 견준 안마다 장점·단점이 있는지 | 경고 |
 | SUMMARY 말투 | 첫 문단 문장마다 `~니다`로 끝남 | 오류 |
 
 ## 📈 쓸수록 정확해지는 개인화
@@ -415,7 +420,7 @@ scripts/
   cover_check.py             자기소개서 문항 글자 수·문체 검사
   eval_golden.py             판정 정답 세트와 에이전트 판정 비교 (분류 규칙을 바꿨을 때)
   weekly.py                  주간 스캔 (scan → alive → report, weekly.sh 는 예전 경로용)
-  render.py                  yaml → HTML → PDF + PNG, 디자인 A/B/C
+  render.py                  yaml → HTML → PDF + PNG, 디자인 A/B/C/D
   check.py · check_links.py  빌드 후 검사, 링크 접속 확인
   git_log.sh                 로컬 git 저장소에서 내 커밋 로그 추출
   setup.sh · setup_ui.py     설치: 스킬 연결 + Chromium, 폰트, poppler (jobhunt setup 이 실행) · 고르는 화면
@@ -426,9 +431,10 @@ references/
   company_seed.yaml          회사 찾기에 쓰는 알려진 회사 목록
   scoring.md · judgment.md   공고 분류·점수 기준 · 점수 검토와 스크립트 밖 검색
   yaml_schema.md · resume.schema.json   이력서 yaml 형식 (설명 · 검사와 편집기 자동완성용 스키마)
-  writing_rules.md           문장 규칙과 점검 방법
+  resume_guide_goal.md · resume_guide_detailed.md   이력서 글쓰기 지침 (모델에 따라 하나만 읽음)
+  writing_rules.md           이력서·자소서 문장 규칙
+  reader_check.md            처음 보는 독자에게 묻는 것, 지적으로 스킬을 다듬는 방법
   style_rules.yaml           금지어 · 번역투 · 기호 한도
-  resume_guide.md            이력서 일반 규칙
   cover_letter.md            자기소개서·지원서 문항 작성법
   interview_questions.md     면접 질문 방식·꼬리질문 패턴·답변 구조
 docs/ROADMAP.md              설계와 단계

@@ -6,7 +6,7 @@
   python3 scripts/render.py examples/example.yaml --profile examples/profile.example.yaml
 옵션
   --profile PATH   개인정보 yaml (기본: data/profile/profile.yaml)
-  --design A|B|C   디자인 (기본: yaml meta.design, 없으면 B)
+  --design A|B|C|D 디자인 (기본: yaml meta.design, 없으면 C)
   --out DIR        산출물 폴더 (기본: data/output)
   --no-png         PNG 미리보기 생략
   --no-check       빌드 후 검사 생략
@@ -74,7 +74,7 @@ BREAKS = """
 body { word-break:keep-all; overflow-wrap:break-word; letter-spacing:-0.01em; }   /* 한글은 어절 단위로 줄바꿈 */
 p, li, .opt, .summary { text-wrap:pretty; }
 h2, h3, .sub-title { text-wrap:balance; }
-.period, .meta, .kpi .v, .timeline b, .contact { font-variant-numeric:tabular-nums; }
+.period, .meta, .kpi .v, .timeline b, .contact { }
 .phead { page-break-inside:avoid; }
 .pstart { page-break-inside:avoid; }   /* 제목·메타·요약 바 + 첫 행을 한 덩어리로: 제목만 페이지 끝에 남지 않게 */
 .row .label, .sub-title { page-break-after:avoid; }
@@ -146,7 +146,7 @@ li {{ margin:4px 0; }}
 .other li {{ margin:7px 0; }}
 """
 
-# ── B안 · 스위스 그리드 (코발트) — 기본 ──
+# ── B안 · 스위스 그리드 (코발트) ──
 B = dict(ink="#15181c", body="#2b3138", mut="#566069", hair="#e1e5ea", acc="#1e4fc2", tint="#eef2fb")
 CSS_B = BREAKS + f"""
 @page {{ size:A4; margin:15mm 16mm 15mm 16mm; }}
@@ -176,7 +176,7 @@ li {{ margin:4px 0; }}
 .project {{ border-top:1px solid {B['hair']}; margin-top:19px; padding-top:15px; }}
 .section > .project:first-of-type {{ border-top:none; margin-top:2px; padding-top:0; }}
 .project h2 {{ font-size:12pt; margin:0 0 5px; font-weight:700; color:{B['ink']}; letter-spacing:-0.02em; display:flex; align-items:baseline; gap:9px; }}
-.project h2 .num {{ font-weight:800; font-size:12pt; font-variant-numeric:tabular-nums; color:{B['acc']}; flex-shrink:0; letter-spacing:0; }}
+.project h2 .num {{ font-weight:800; font-size:12pt; color:{B['acc']}; flex-shrink:0; letter-spacing:0; }}
 .meta {{ font-size:8.3pt; color:{B['mut']}; margin-bottom:9px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }}
 .meta .role {{ font-weight:700; color:{B['ink']}; }}
 .chip {{ font-size:7.8pt; font-weight:500; border:1px solid {B['hair']}; padding:0 6px; color:{B['body']}; background:#fff; }}
@@ -203,68 +203,126 @@ li {{ margin:4px 0; }}
 .other li {{ margin:7px 0; }}
 """
 
-# ── C안 · 다크 마스트헤드 (카퍼) ──
-C = dict(ink="#17191c", body="#26292d", mut="#6e675f", hair="#e6e2dc", acc="#b3611e", accd="#8f4d16", tint="#faf5ee")
+# ── C안 · 흐름선 (먹색 + 인디고) — 기본 ──
+# 큰 이름과 소개로 시작하고, 프로젝트의 단계는 세로 선 하나와 점으로 잇는다. 상자와 칸은 쓰지 않는다.
+C = dict(ink="#17171f", body="#30313c", mut="#646675", line="#d3d3e4", acc="#3b35cc", mark="#d9d8fa")
 CSS_C = BREAKS + f"""
-@page {{ size:A4; margin:14mm 16mm 15mm 16mm; }}
-body {{ margin:0; background:#fff; color:{C['body']}; font:9.3pt/1.62 {SANS}; }}
-a {{ color:{C['accd']}; text-decoration:none; }}
+@page {{ size:A4; margin:15mm 16mm 15mm 16mm; }}
+body {{ margin:0; background:#fff; color:{C['body']}; font:9.3pt/1.66 {SANS}; }}
+a {{ color:{C['ink']}; text-decoration:underline; text-decoration-color:{C['acc']}; text-decoration-thickness:0.8px; text-underline-offset:3px; }}
 b {{ color:{C['ink']}; }}
-code {{ font-family:{MONO}; font-size:8.7pt; color:{C['accd']}; background:{C['tint']}; padding:0 3px; border-radius:2px; }}
-.mast {{ background:{C['ink']}; color:#fff; padding:15px 18px 14px; margin-bottom:4px; }}
-.mast .name {{ font-weight:800; font-size:23pt; letter-spacing:-0.02em; line-height:1.2; color:#fff; }}
-.mast .role {{ font-size:9.6pt; color:#c9c3ba; margin-top:3px; }}
-.mast .contact {{ margin-top:9px; font-size:8.5pt; color:#b3ada4; letter-spacing:0; display:flex; gap:14px; flex-wrap:wrap; }}
-.mast .contact a {{ color:#e8c49a; }}
-.pf {{ background:{C['tint']}; padding:7px 18px; margin-top:0; font-size:8.7pt; color:{C['body']}; }}
-.pf .tag {{ font-size:7.3pt; font-weight:800; letter-spacing:1.2px; color:#fff; background:{C['acc']}; padding:1px 6px; margin-right:8px; white-space:nowrap; }}
-.pf a {{ font-weight:700; }}
-.section {{ margin-top:22px; }}
-.stitle {{ display:flex; align-items:center; gap:9px; font-size:11.5pt; font-weight:700; color:{C['ink']}; margin-bottom:12px; }}
-.stitle::after {{ content:""; flex:1; height:1px; background:{C['hair']}; }}
-.stitle .ov {{ font-size:7.2pt; font-weight:700; color:#fff; background:{C['acc']}; letter-spacing:0.14em; padding:2px 6px 2px 7px; }}
-.summary-lead {{ margin:0 0 7px; font-size:9.5pt; }}
+code {{ font-family:{MONO}; font-size:8.6pt; color:{C['ink']}; background:#f3f3f8; padding:0 3px; }}
+.hd .name {{ font-weight:800; font-size:32pt; line-height:1.1; letter-spacing:-0.05em; color:{C['ink']}; }}
+.hd .role {{ margin-top:5px; font-size:13pt; font-weight:600; color:{C['acc']}; }}
+.hd .contact, .pf {{ margin-top:6px; font-size:9pt; }}
+.pf {{ margin-top:2px; }}
+.section {{ margin-top:24px; clear:both; }}
+.stitle {{ display:table; position:relative; z-index:0; font-size:14pt; line-height:1.4; font-weight:800; letter-spacing:-0.02em; color:{C['ink']}; margin-bottom:12px; }}
+.stitle::before {{ content:""; position:absolute; z-index:-1; left:0; right:-9px; bottom:1px; height:10px; background:{C['mark']}; }}   /* 구역 제목의 형광펜 밑칠 */
+.s-summary > .stitle {{ display:none; }}
+.s-summary {{ margin-top:18px; display:flow-root; }}   /* 아래 여백이 새면 나란한 경력과 기술의 높이가 어긋난다 */
+.summary-lead {{ margin:0 0 8px; font-size:12.5pt; line-height:1.55; font-weight:600; letter-spacing:-0.02em; color:{C['ink']}; }}
 li {{ margin:4px 0; }}
-.skills .line {{ margin:5px 0; display:flex; gap:12px; }}
-.skills .line b {{ min-width:74px; }}
-.exp + .exp {{ margin-top:14px; }}
-.exp h3 {{ font-size:11pt; margin:0; color:{C['ink']}; font-weight:800; }}
-.exp .period {{ font-size:8.5pt; color:{C['mut']}; margin:2px 0 7px; }}
-.exp p {{ margin:0 0 7px; }}
-.timeline li b {{ color:{C['accd']}; }}
-.project {{ border-top:1px solid {C['hair']}; margin-top:18px; padding-top:15px; }}
-.section > .project:first-of-type {{ border-top:none; margin-top:2px; padding-top:0; }}
-.project h2 {{ font-size:12pt; margin:0 0 5px; font-weight:700; color:{C['ink']}; letter-spacing:-0.02em; display:flex; align-items:baseline; gap:9px; }}
-.project h2 .num {{ font-weight:700; font-size:9pt; font-variant-numeric:tabular-nums; color:#fff; background:{C['ink']}; padding:1px 7px; flex-shrink:0; letter-spacing:0.5px; }}
-.meta {{ font-size:8.3pt; color:{C['mut']}; margin-bottom:9px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }}
+li::marker {{ color:{C['acc']}; }}
+.s-skills {{ float:right; width:29%; }}
+.s-skills + .s-experience {{ clear:none; margin-right:34%; }}
+.skills .line {{ margin:0 0 9px; }}
+.skills .line b {{ display:block; }}
+.nb {{ white-space:nowrap; }}
+.exp + .exp {{ margin-top:16px; }}
+.exp h3 {{ font-size:11pt; margin:0; font-weight:700; color:{C['ink']}; }}
+.exp .period {{ font-size:8.8pt; color:{C['mut']}; margin:1px 0 6px; }}
+.exp p {{ margin:0 0 6px; }}
+.timeline {{ list-style:none; padding:0; }}
+.timeline li {{ margin:6px 0; }}
+.timeline li > b:first-child {{ display:block; font-size:8.8pt; font-weight:600; color:{C['acc']}; line-height:1.4; }}
+.project {{ margin-top:28px; }}
+.stitle + .project {{ margin-top:0; }}
+.project h2 {{ font-size:14pt; line-height:1.4; margin:0; font-weight:800; letter-spacing:-0.03em; color:{C['ink']}; }}
+.project h2 .num {{ display:none; }}
+.meta {{ margin-top:3px; font-size:8.9pt; color:{C['mut']}; display:flex; flex-wrap:wrap; justify-content:space-between; column-gap:14px; }}
 .meta .role {{ font-weight:700; color:{C['ink']}; }}
-.chip {{ font-size:7.8pt; font-weight:500; background:#f6f3ef; border:1px solid {C['hair']}; padding:0 6px; color:{C['body']}; }}
-.summary {{ background:{C['tint']}; padding:8px 12px; margin:7px 0 11px; font-size:9.4pt; font-weight:500; color:{C['ink']}; }}
-.row {{ margin:9px 0; }}
-.row .label {{ display:block; font-size:8.6pt; font-weight:700; color:{C['accd']}; letter-spacing:0; margin-bottom:3px; page-break-after:avoid; }}
-.row .body p {{ margin:0 0 5px; }}
-.options {{ display:block; margin:1px 0; }}
-.opt {{ border:none; background:none; padding:3px 0 3px 15px; margin:3px 0; position:relative; font-size:8.8pt; color:#5f5a52; line-height:1.5; }}
-.opt::before {{ content:""; position:absolute; left:1px; top:8px; width:7px; height:7px; border:1.3px solid #b6afa5; }}
-.opt.adopted::before {{ background:{C['acc']}; border-color:{C['acc']}; }}
-.opt .t {{ display:inline; font-weight:700; color:{C['body']}; margin-right:5px; }}
-.opt.adopted {{ color:{C['body']}; }}
-.opt.adopted .t {{ color:{C['accd']}; }}
-.opt.adopted .t::after {{ content:"채택"; font-size:7pt; font-weight:800; background:{C['acc']}; color:#fff; padding:1px 5px; margin-left:7px; letter-spacing:0; vertical-align:1px; white-space:nowrap; display:inline-block; }}
-.result {{ display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }}
-.kpi {{ background:{C['ink']}; border:none; padding:6px 13px 7px; min-width:110px; flex:1; }}
-.kpi .v {{ font-size:12pt; font-weight:700; color:#fff; line-height:1.25; letter-spacing:0; }}
-.kpi .k {{ font-size:7.7pt; color:#b3ada4; margin-top:2px; }}
-.related {{ font-size:8.3pt; color:{C['mut']}; margin-top:9px; }}
-.sub-block {{ margin-top:13px; padding-top:10px; border-top:1px dashed {C['hair']}; }}
-.sub-title {{ font-size:10pt; font-weight:800; margin:0 0 4px; color:{C['ink']}; }}
+.summary {{ margin:8px 0 7px; font-size:9.8pt; color:{C['ink']}; }}
+/* 점은 단계의 시작, 선은 다음 단계까지. 위 여백을 안쪽에 둬야 선이 끊기지 않는다 */
+.row, .sub-title {{ display:flow-root; position:relative; margin-left:4px; padding:12px 0 0 18px; border-left:1.5px solid {C['line']}; }}
+.row::before {{ content:""; position:absolute; left:-5.5px; top:18px; width:9px; height:9px; border-radius:50%; background:{C['acc']}; }}
+.row .label {{ font-size:9.3pt; font-weight:700; color:{C['ink']}; page-break-after:avoid; }}
+.row .body p {{ margin:0 0 4px; }}
+.row ul {{ padding-left:14px; margin:2px 0 0; }}
+.row ul, .opt, .result, .keep {{ page-break-inside:avoid; }}
+.pstart > .keep {{ page-break-inside:auto; }}
+.result {{ display:flex; flex-wrap:wrap; column-gap:30px; }}
+.kpi .v, .kpi .k {{ display:inline; }}
+.kpi .v {{ font-size:15pt; line-height:1.55; font-weight:500; letter-spacing:-0.03em; color:{C['mut']}; margin-right:10px; }}
+.kpi .v .to {{ font-weight:800; color:{C['ink']}; }}
+.kpi .k {{ font-size:9pt; }}
+.opt {{ margin-top:3px; color:{C['mut']}; }}
+.opt + .opt {{ margin-top:8px; }}
+.opt .t {{ font-weight:600; }}
+.opt .pt {{ display:inline; margin-right:12px; }}
+.opt .pt b {{ font-weight:600; color:inherit; margin-right:5px; }}
+.opt.adopted, .opt.adopted .t {{ color:{C['ink']}; }}
+.opt.adopted .t {{ font-weight:800; }}
+.opt .pick {{ font-size:8.6pt; font-weight:800; color:{C['acc']}; margin-left:4px; }}
+.related {{ margin:0 0 0 4px; padding:5px 0 0 18px; border-left:1.5px solid {C['line']}; font-size:8.8pt; color:{C['mut']}; page-break-before:avoid; }}
+.sub-title {{ font-size:10.5pt; font-weight:800; color:{C['ink']}; }}
 .sub-title span {{ color:{C['acc']}; margin-right:5px; }}
 .other li {{ margin:7px 0; }}
+.s-projects ~ .section {{ page-break-inside:avoid; }}
 """
 
-DESIGNS = {"A": CSS_A, "B": CSS_B, "C": CSS_C}
+# ── D안 · 여백 (B안의 틀과 간격, 표·카드 없이 줄로만) ──
+# B안 위에 다른 점만 덮어쓴다. 쪽수가 넘치면 간격이 아니라 글을 줄인다: 빽빽하면 읽기 전에 덮는다.
+CSS_D = CSS_B + f"""
+.hd {{ border-bottom-width:2px; }}
+.hd > div:first-child {{ display:flex; align-items:baseline; gap:12px; }}
+.hd .role {{ font-size:12pt; font-weight:600; color:{B['ink']}; margin:0; }}
+.section {{ margin-top:20px; }}
+.stitle {{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }}
+.stitle::after {{ flex:1; width:auto; height:1px; margin:0; background:#c3cad3; }}
+.summary-lead {{ font-size:10.4pt; font-weight:600; color:{B['ink']}; }}
+.exp {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; }}
+.exp .period {{ margin:0; }}
+.exp p, .exp ul {{ flex:0 0 100%; margin:4px 0 0; }}
+.stitle + .project {{ border-top:none; margin-top:0; padding-top:0; }}
+.project {{ margin-top:22px; padding-top:20px; }}
+.meta {{ justify-content:space-between; margin-bottom:0; font-size:8.8pt; }}
+.summary {{ margin:9px 0 0; }}
+.row {{ margin:14px 0 0; }}
+.row .label {{ margin-bottom:4px; }}
+.sub-title {{ margin-top:16px; }}
+.sub-block .sub-title {{ margin-top:0; }}
+.row ul, .opt, .result, .keep {{ page-break-inside:avoid; }}
+.pstart > .keep {{ page-break-inside:auto; }}   /* 두 겹으로 묶으면 한 쪽을 넘는 칸에서 제목만 앞쪽에 남는다 */
+.row .result, .row .options {{ margin:0 0 0 12px; }}
+.result {{ flex-wrap:wrap; column-gap:30px; background:none; padding:0; }}
+.kpi {{ flex:none; max-width:100%; border:none; padding:0; }}
+.kpi .v, .kpi .k {{ display:inline; }}
+.kpi .v {{ font-size:12pt; font-weight:500; line-height:1.6; color:{B['mut']}; margin-right:9px; }}
+.kpi .v .to {{ font-weight:800; color:{B['acc']}; }}
+.kpi .v .to b {{ color:inherit; }}
+.kpi .k {{ font-size:9pt; color:{B['body']}; }}
+.opt, .opt.adopted {{ margin:0; padding:0; border:none; background:none; font-size:9.1pt; line-height:1.65; }}
+.opt + .opt {{ margin-top:8px; }}
+.opt .t {{ display:block; margin:0; }}
+.opt.adopted .t::after {{ content:none; }}
+.opt .pick {{ font-size:7.8pt; font-weight:800; background:{B['acc']}; color:#fff; padding:1px 6px; margin-left:5px; white-space:nowrap; }}
+.opt .pt {{ display:inline; margin-right:12px; }}
+.opt .pt b {{ font-weight:700; color:inherit; margin-right:5px; }}
+.row.line {{ display:flex; gap:10px; align-items:baseline; }}
+.row.line .label {{ flex-shrink:0; margin:0; }}
+.row.line .body p {{ margin:0; }}
+.related {{ page-break-before:avoid; }}
+.other li {{ margin:6px 0; }}
+.s-projects ~ .section {{ page-break-inside:avoid; }}
+"""
 
-# 섹션 제목 (영문, C안 한글 부제). 순서는 고정: 헤더 → PORTFOLIO → 아래 순서.
+# 비교와 결과를 조각으로 나눠 그리는 디자인 (A·B 는 본문을 통째로 싣는다)
+SPLIT = ("C", "D")
+
+DESIGNS = {"A": CSS_A, "B": CSS_B, "C": CSS_C, "D": CSS_D}
+
+# 섹션 제목 (영문, C안은 한글). 순서는 고정: 헤더 → PORTFOLIO → 아래 순서.
 TITLES = {
     "summary": ("SUMMARY", "요약"),
     "skills": ("SKILLS", "기술"),
@@ -276,13 +334,16 @@ SECTION_ORDER = ["summary", "skills", "experience", "projects", "other"]
 
 
 # ══════════════════════════════ 조각 렌더러 ══════════════════════════════
+def dots(h):
+    """가운뎃점으로 이은 목록이 줄을 바꿀 때 점이 다음 줄 첫머리로 가지 않게 앞말에 붙인다. 마크업이 있으면 그대로 둔다."""
+    return h if "<" in h else re.sub(r"(\S+ ·) ", r'<span class="nb">\1</span> ', h)
+
+
 def section(key_or_title, body, design):
     en, ko = TITLES.get(key_or_title, key_or_title) if isinstance(key_or_title, str) else key_or_title
-    if design == "C":
-        t = f'<div class="stitle"><span class="ov">{esc(en)}</span>{esc(ko)}</div>'
-    else:
-        t = f'<div class="stitle">{esc(en)}</div>'
-    return f'<div class="section">{t}{body}</div>'
+    t = f'<div class="stitle">{esc(ko if design == "C" else en)}</div>'
+    cls = f"section s-{key_or_title}" if isinstance(key_or_title, str) else "section"
+    return f'<div class="{cls if design in SPLIT else "section"}">{t}{body}</div>'
 
 
 def bullets(items):
@@ -291,6 +352,44 @@ def bullets(items):
 
 def chips(techs):
     return "".join(f'<span class="chip">{esc(t)}</span>' for t in techs or [])
+
+
+_POINT = re.compile(r"\*\*(장점|단점|보완)\*\*\s*")
+
+
+def points(body):
+    """비교 본문을 [(표시, 문장)] 으로 나눈다. 표시 앞의 글이나 표시가 없는 본문은 표시 자리가 빈 문자열이다."""
+    head, *rest = _POINT.split(str(body or ""))
+    out = [("", head.strip())] if head.strip() else []
+    return out + [(k, phrase(t.strip())) for k, t in zip(rest[::2], rest[1::2])]
+
+
+def phrase(t):
+    """한 구절이면 끝 마침표를 뗀다. 한 문단을 줄로 나누면 마지막 구절에만 마침표가 없어 줄마다 달라 보인다."""
+    one = t.endswith(".") and not t.endswith("..") and not re.search(r"[.!?…]\s", t)
+    return t[:-1] if one else t
+
+
+def options_d(items):
+    out = []
+    for o in items:
+        pick = ' <span class="pick">채택</span>' if o.get("adopted") else ""
+        body = "".join(f'<div class="pt"><b>{k}</b><span>{md(t)}</span></div>' if k else f"<div>{md(t)}</div>"
+                       for k, t in points(o.get("body")))
+        out.append(f'<div class="opt{" adopted" if pick else ""}"><div class="t">{md(o["title"])}{pick}</div>{body}</div>')
+    return f'<div class="options">{"".join(out)}</div>'
+
+
+def kpis_d(items):
+    out = []
+    for k in items:
+        before, arrow, after = str(k["value"]).rpartition("→")
+        if arrow and not re.search(r"[*`\[]", before + after):      # 굵게·코드·링크가 화살표를 걸치면 나눌 수 없다
+            v = f'{esc(before.strip())} <span class="to">→ {esc(after.strip())}</span>'
+        else:
+            v = f'<span class="to">{md(k["value"])}</span>'
+        out.append(f'<div class="kpi"><div class="v">{v}</div><div class="k">{md(k.get("label", ""))}</div></div>')
+    return f'<div class="result">{"".join(out)}</div>'
 
 
 def options(items):
@@ -315,7 +414,7 @@ def related(links):
         f'<a href="{l["url"]}">{esc(l["title"])}</a>' for l in links) + "</div>"
 
 
-def row(r):
+def row(r, design="B"):
     """프로젝트 본문 한 행. 키로 종류를 구분한다.
     text: 문단(문자열 또는 문단 리스트) / options: 선택지 / bullets: 불릿 / kpis: 결과 KPI
     sub: {num, title} 소제목 / group: {num, title, rows} 점선으로 나뉜 하위 블록
@@ -325,7 +424,7 @@ def row(r):
         return f'<div class="sub-title"><span>{esc(s.get("num", ""))}</span>{md(s["title"])}</div>'
     if "group" in r:
         g = r["group"]
-        inner = "".join(row(x) for x in g.get("rows", []))
+        inner = "".join(rows_d(g.get("rows", []), design) if design in SPLIT else [row(x) for x in g.get("rows", [])])
         return (f'<div class="sub-block"><div class="sub-title"><span>{esc(g.get("num", ""))}</span>'
                 f'{md(g["title"])}</div>{inner}</div>')
     label = esc(r.get("label", ""))
@@ -333,22 +432,46 @@ def row(r):
         paras = r["text"] if isinstance(r["text"], list) else [r["text"]]
         body = "".join(f"<p>{md(p)}</p>" for p in paras)
     elif "options" in r:
-        body = options(r["options"])
+        body = options_d(r["options"]) if design in SPLIT else options(r["options"])
     elif "bullets" in r:
         body = bullets(r["bullets"])
     elif "kpis" in r:
-        body = kpis(r["kpis"])
+        body = kpis_d(r["kpis"]) if design in SPLIT else kpis(r["kpis"])
     else:
         raise ValueError(f"알 수 없는 행 형식: {r}")
-    return f'<div class="row"><div class="label">{label}</div><div class="body">{body}</div></div>'
+    cls = "row line" if design == "D" and isinstance(r.get("text"), str) else "row"      # 한 문단은 이름과 같은 줄에서 시작
+    return f'<div class="{cls}"><div class="label">{label}</div><div class="body">{body}</div></div>'
 
 
-def project(num, p):
+def rows_d(rows, design="D"):
+    """결과 칸을 바로 다음 칸과 묶는다. 갈리면 다음 쪽이 무엇에 대한 선택인지 모른 채 시작한다."""
+    out, held = [], ""
+    for i, r in enumerate(rows):
+        h = row(r, design)
+        if "kpis" in r and i + 1 < len(rows) and "group" not in rows[i + 1] and "sub" not in rows[i + 1]:
+            held += h
+            continue
+        out.append(f'<div class="keep">{held}{h}</div>' if held else h)
+        held = ""
+    return out
+
+
+def meta_d(p):
+    left = [f'<span class="role">{esc(p["role"])}</span>'] if p.get("role") else []
+    if p.get("techs"):
+        left.append(dots(" · ".join(esc(t) for t in p["techs"])))
+    period = f'<span class="period">{esc(p["period"])}</span>' if p.get("period") else ""
+    return f'<div class="meta"><span>{" · ".join(left)}</span>{period}</div>'
+
+
+def project(num, p, design="B"):
     h = [f'<div class="project"><div class="phead"><h2><span class="num">{num:02d}</span><span>{esc(p["title"])}</span></h2>',
          f'<div class="meta"><span>{esc(p.get("period", ""))}</span><span>·</span>'
          f'<span class="role">{esc(p.get("role", ""))}</span><span>·</span>{chips(p.get("techs"))}</div>',
          f'<div class="summary">{md(p.get("summary", ""))}</div></div>']
-    rows = [row(r) for r in p.get("rows", [])]
+    if design in SPLIT:
+        h[1] = meta_d(p)
+    rows = rows_d(p.get("rows", []), design) if design in SPLIT else [row(r) for r in p.get("rows", [])]
     if rows:
         h[0] = '<div class="project"><div class="pstart">' + h[0][len('<div class="project">'):]
         h.append(rows[0] + "</div>")
@@ -379,12 +502,12 @@ def header(profile, resume, design):
                   + " · ".join(link_html) + desc + "</div>")
 
     if design == "C":
-        contact = "".join(f"<span>{x}</span>" for x in basic + link_html)
-        return (f'<div class="mast"><div class="name">{name}</div>{role}'
-                f'<div class="contact">{contact}</div></div>{pf_box}')
-    if design == "B":
+        line = " · ".join(link_html) + (f' {md(pf["desc"])}' if pf.get("desc") else "")
+        return (f'<div class="hd"><div class="name">{name}</div>{role}<div class="contact">{" · ".join(basic)}</div>'
+                f'{f"<div class=pf>{line}</div>" if link_html else ""}</div>')
+    if design in ("B", "D"):
         lines = " · ".join(basic)
-        if link_html:
+        if link_html and design == "B":        # D안은 링크를 PORTFOLIO 줄에만 적는다
             lines += "<br>" + " · ".join(link_html)
         return (f'<div class="hd"><div><div class="name">{name}</div>{role}</div>'
                 f'<div class="contact">{lines}</div></div>{pf_box}')
@@ -404,7 +527,8 @@ def body_sections(resume, design):
             s = resume["summary"]
             out.append(section(key, f'<p class="summary-lead">{md(s.get("lead", ""))}</p>{bullets(s.get("bullets", []))}', design))
         elif key == "skills" and resume.get("skills"):
-            lines = "".join(f'<div class="line"><b>{esc(s["name"])}</b><span>{md(s["items"])}</span></div>' for s in resume["skills"])
+            items = (lambda t: dots(md(t))) if design in SPLIT else md
+            lines = "".join(f'<div class="line"><b>{esc(s["name"])}</b><span>{items(s["items"])}</span></div>' for s in resume["skills"])
             out.append(section(key, f'<div class="skills">{lines}</div>', design))
         elif key == "experience" and resume.get("experience"):
             blocks = []
@@ -419,7 +543,7 @@ def body_sections(resume, design):
                               f'{"<ul class=timeline>" + tl + "</ul>" if tl else ""}</div>')
             out.append(section(key, "".join(blocks), design))
         elif key == "projects" and resume.get("projects"):
-            out.append(section(key, "".join(project(i + 1, p) for i, p in enumerate(resume["projects"])), design))
+            out.append(section(key, "".join(project(i + 1, p, design) for i, p in enumerate(resume["projects"])), design))
         elif key == "other" and resume.get("other"):
             out.append(section(key, f'<ul class="other">{"".join(f"<li>{md(o)}</li>" for o in resume["other"])}</ul>', design))
         # 사용자가 추가한 섹션: after 로 위치 지정 (기본 other 뒤)
@@ -430,8 +554,17 @@ def body_sections(resume, design):
     return "".join(out)
 
 
-def build_html(resume, profile, design="B"):
+def running_head(name):
+    """C·D안 2쪽부터 위 여백에 이름과 쪽 번호. 아래에 두면 check.py 가 쪽 끝 제목을 찾을 때 본문 한 줄로 센다."""
+    text = re.sub(r"[\\\"<\n]", " ", str(name))         # CSS 문자열과 <style> 을 끊을 수 있는 글자
+    return ('@page { @top-right { content:"' + text + ' · " counter(page) " / " counter(pages); '
+            f'font:8.6pt {SANS}; color:{B["mut"]}; }} }} @page :first {{ @top-right {{ content:none; }} }}')
+
+
+def build_html(resume, profile, design="C"):
     css = DESIGNS[design]
+    if design in SPLIT:
+        css += running_head(profile["name"])
     return (f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>{esc(profile["name"])}</title>'
             f'<style>{css}</style></head><body>{header(profile, resume, design)}{body_sections(resume, design)}</body></html>')
 
@@ -510,7 +643,7 @@ def main(argv=None):
         print("형식: references/yaml_schema.md")
         return 1
 
-    design = a.design or resume.get("meta", {}).get("design", "B")
+    design = a.design or resume.get("meta", {}).get("design", "C")
     os.makedirs(a.out, exist_ok=True)
     stem = os.path.join(a.out, out_name(resume, profile))
     html_path, pdf_path = stem + ".html", stem + ".pdf"

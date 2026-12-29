@@ -1,5 +1,5 @@
 # 테스트: main 에 올라오는 커밋과 모든 PR 에서.
-#   tests   — 단위 테스트 (네트워크 없음) · OS 2 × Python 2 (지원 하한 3.10, 최신 3.12)
+#   tests   — 단위 테스트 (네트워크 없음) · Ubuntu × Python 2 (지원 하한 3.10, 최신 3.12). macOS 는 GitHub 실행 서버가 모자라 배정받지 못하고 취소되는 일이 잦아 뺐다. 작업 이름은 main 보호 규칙의 필수 검사라 os 칸을 남긴다
 #   lint    — ruff (ruff.toml: 쓰지 않는 import·변수, 정의 안 된 이름 같은 실수), mypy (mypy.ini: 타입). 작업 이름 'ruff 린트'는 main 보호 규칙의 필수 검사라 그대로 둔다
 #   privacy — data/ 의 개인 자료가 추적되고 있으면 실패 (scripts/privacy_check.py)
 #   build   — Ubuntu 에서 scripts/setup.sh 로 설치한 뒤 예시 이력서를 디자인 A·B·C 로 빌드 (render.py 가 check.py 까지 돌린다)
@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
         python: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v7
@@ -89,7 +89,7 @@ jobs:
         run: bash scripts/setup.sh --no-skill
       - name: 예시 이력서 빌드 · 검사
         run: |
-          for d in A B C; do
+          for d in A B C D; do
             python3 scripts/render.py examples/example.yaml --profile data/profile/profile.example.yaml \
               --offline --design "$d" --out "$RUNNER_TEMP/resume-$d"
           done

@@ -1,79 +1,42 @@
 # Sentence rules
 
-What a machine can catch, `jobhunt check` checks by reading `style_rules.yaml`. The rest is checked by reading after writing.
+For resumes and cover letters. `jobhunt check` and `jobhunt cover-check` catch what a pattern can catch, from the lists in `style_rules.yaml` (banned words, translationese, symbols, in-house names, glosses in parentheses). Those lists live only there; each entry carries its replacement hint. This page holds what needs a reader.
+
+**The test for any sentence:** would the user say it this way, aloud, to an interviewer?
 
 ## Tone
 
 | Where | Tone | Example |
 |---|---|---|
-| SUMMARY first paragraph | `~합니다` style | "Kotlin 백엔드 개발자 4년차입니다. … 주문·정산 서버 개발을 담당하고 있습니다." |
-| SUMMARY bullets, project text, OTHER | clipped style (noun endings, `~함`) | "주문 API p99 820ms → 240ms. 재고 조회 N+1 제거" |
+| SUMMARY first paragraph, cover letters | `~합니다` | "주문·정산 서버 개발을 담당하고 있습니다." |
+| SUMMARY bullets, project text, OTHER | clipped (noun endings, `~함`) | "이미지를 화면 크기에 맞춰 내려 첫 화면 4.1초 → 1.6초" |
 
-Before: "Kotlin 백엔드 개발자 4년차. … 주문·정산 서버 개발을 담당."
-After: "Kotlin 백엔드 개발자 4년차입니다. … 주문·정산 서버 개발을 담당하고 있습니다."
+- Say what was done and what came of it. A line that ends on 참여, 노력 or 기여 has not said it yet.
+- Within a project each fact appears once: the title, the summary box and the rows share the story out. The title may name the result and the choice that the rows then explain.
+- One modifier per phrase. Vary the length and shape of bullets, and the length of lists, instead of a steady three.
+- `→` is for a figure before and after, a version or library replaced, or a state before and after in `kpis` ("수동 확인 → 없음"); describe flow and sequence in words.
 
-## Symbols (auto-checked)
+## Readers outside the company
 
-- `—`, `·`, `→` at most once each per bullet.
-- `→` only for before/after numbers (`820ms → 240ms`); describe flow and sequence in words.
-- SKILLS lists and tech chips are exempt.
-
-## Banned words (auto-checked, error)
-
-고도화, 극대화, 체계적, 효율적, 원활한, 다양한, 핵심, 혁신, 견고한, 선제적, 확보, ~을 통해, ~기반으로, 단순히 ~가 아니라
-
-## Translationese and English concept words (auto-checked, warning)
-
-Where plain Korean exists, switch to it: fence, durable claim, 성립, 봉인, 격리, 일원 관리 …
-Keep precise technical terms: CAS, gRPC, context, goroutine, lease …
-Add to the list under `translationese` in `style_rules.yaml`.
-
-## Writing for readers outside the company (auto-checked, warning)
-
-A resume is read by people who don't know the user's company. Rewrite names that only mean something in-house as what the thing does.
-
-- function · type · field names: `WatchOrderProgress`, `PublishWithAck`, `SessionKeeper`, `LastSyncedAt`
-- in-house service and module names: orderd, hub, relay
-- in-house-only numbers: a count thrown in without context ("검사 지점 17곳") comes out of the summary. Use it only in the body where it says what is being counted.
+Rewrite a name that means something only in-house (function, type, field, service, module) as what the thing does. A client's name stays out unless the user decides otherwise. A count needs to say what is counted ("모듈 17개" alone tells an outsider nothing).
 
 | Before | After |
 |---|---|
-| gRPC 서버 스트림 `WatchOrderProgress` 하나로 통합 | gRPC 서버 스트림 함수 하나로 통합 |
-| orderd가 상태 변경을 발행하고 hub가 메모리에 유지 | 주문 서비스가 상태 변경을 발행하고 조회 서비스가 메모리에 유지 |
-| 전용 SessionKeeper로 모아 | 전용 세션 관리자로 모아 |
+| `CouponSheetV2` 렌더링 횟수를 줄임 | 쿠폰 선택 화면이 다시 그려지는 횟수를 줄임 |
+| dw_sales_v3 적재를 moa로 옮김 | 매출 집계 테이블 적재를 사내 작업 관리 도구로 옮김 |
 
-Public library and standard names (`jackson-databind`, `kotlinx.coroutines`, WebSocket, GitHub) stay as they are. The auto-check warns on CamelCase names and single-word names in backticks; add public names to `internal_names.allow` in `style_rules.yaml`. Lowercase service names are checked by reading.
+Public names (`react-query`, Airflow, GitHub) and the precise terms of the user's field stay (hydration, 트랜잭션 격리 수준, 회귀 테스트). The check can't see lowercase names like `moa`; look for them while reading.
 
-## Parentheses (auto-checked, warning)
+## Handling what the check reports
 
-Use parentheses only when they add meaning. Drop parentheses that append the same meaning in English after Korean. If one developer term carries it, English alone is fine.
+An error is fixed, except when it hits a proper noun or an exact term (an award, a department, a metric's name): leave the word as it is and tell the user which error remains and why. A warning is a question: keep the word when it is the exact term, change it when a plainer one says the same. Parentheses stay when they add meaning (`결제 모듈(PG사 SDK)`), and go when they repeat the Korean in English (`점검 시간(maintenance window)`).
 
-| Before | After |
-|---|---|
-| 정해진 점검 시간(maintenance window) 안에 | 정해진 점검 시간 안에 |
-| 공통 설정(configuration) 파일 | 공통 설정 파일 |
-
-Keep: `결제 모듈(PG사 SDK)과 호출부(주문 서비스)를 분리` — the parentheses say what each part actually is.
-
-## Checked by reading
-
-- One modifier per phrase, not a chain of them.
-- Vary list lengths instead of a steady rhythm of three ("A, B, C로 D, E, F를").
-- Vary bullet length and shape.
-- Test: is it a word the user would actually say when explaining this aloud in an interview?
-
-## Showing check results
-
-Show the user every flagged sentence before and after, side by side, and get confirmation.
+Show the user each reworded sentence before and after:
 
 ```
-[projects[0].rows[3].bullets[1]] 상투어 '확보'
-  전: 분산 락 없이 여러 서버 간 재고 정합성 확보
-  후: 분산 락 없이 여러 서버의 재고 수량을 맞춤
+[projects[0].rows[1].bullets[0]] 상투어 '안정성 확보'
+  전: 앱 실행 안정성 확보
+  후: 앱을 켤 때 멈추던 기기 3종에서 정상 실행
 ```
 
-## Fact rules
-
-- No number or fact that isn't in the material.
-- Prefix sentences filled by inference with `[확인 필요]`. When the user confirms, remove the tag; if wrong, fix or drop the sentence.
-- Any remaining `[확인 필요]` is an error in the check, so the resume can't be finalized.
+A pattern that flags a correct sentence, or misses a cliché, is changed in `style_rules.yaml` (in a clone of the repository, with a sentence for each side in `tests/test_style_rules.py`).

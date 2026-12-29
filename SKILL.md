@@ -57,9 +57,10 @@ references/scoring.md       posting scoring (classification, calculation, calibr
 references/judgment.md      what the agent judges beyond the scripts (score review, searching where scripts can't reach)
 references/company_seed.yaml default candidates for company discovery (well-known Korean dev companies)
 references/yaml_schema.md   resume yaml format
-references/writing_rules.md sentence rules and how to check them
+references/resume_guide_goal.md · resume_guide_detailed.md  how to write the resume; read only the one `modes/tailor.md` step 4 picks for your model
+references/writing_rules.md sentence rules for resumes and cover letters
+references/reader_check.md  what a first-time reader is asked about a finished resume, and how a remark improves the skill
 references/style_rules.yaml banned words · translationese · symbol limits (read by check.py)
-references/resume_guide.md  general resume rules (project count, numbers, links …)
 references/cover_letter.md  cover-letter structure, banned content, length
 references/interview_questions.md how interviewers ask: question styles, follow-up patterns, answer shapes, topic map
 examples/example.yaml       fictional example person

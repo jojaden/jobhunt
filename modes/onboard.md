@@ -21,7 +21,7 @@ The user hands over one document and corrects a draft; they never fill in yaml t
 Ask for one thing: "가지고 있는 이력서나 경력을 적은 글을 주세요. PDF·Word 파일 경로, 붙여 넣은 글, 어느 것이든 됩니다."
 
 - Read the file with the host's own reader. If it can't open the file or finds no text in it (a scan), ask the user to paste the text.
-- No resume: take it as direct input, in the order of `modes/tailor.md` step 1.
+- No resume: ask for it directly, with the "Nothing to read" questions in `modes/tailor.md` step 1.
 - Git logs, GitLab, a blog and API keys are not asked for here. Mention in one line that they can be added later and make the evidence stronger.
 
 ### 2. Draft, then confirm once
