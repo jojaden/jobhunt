@@ -67,7 +67,7 @@ The per-posting page that the report's "준비 자료" button opens (fictional c
 
 Rendered from the fictional sample [`examples/example.yaml`](examples/example.yaml).
 
-| A · Editorial | B · Swiss Grid | C · Dark Masthead | D · Open Space (default) |
+| A · Editorial | B · Swiss Grid | C · Flow Line | D · Open Space (default) |
 |:---:|:---:|:---:|:---:|
 | <img src="assets/design-a-p1.png" alt="Design A" width="260"/> | <img src="assets/design-b-p1.png" alt="Design B" width="260"/> | <img src="assets/design-c-p1.png" alt="Design C" width="260"/> | <img src="assets/design-d-p1.png" alt="Design D" width="260"/> |
 

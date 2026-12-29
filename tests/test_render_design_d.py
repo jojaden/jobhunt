@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""D안이 비교 본문의 장점·단점·보완과 결과 값의 전후를 나누되 글자를 잃지 않는지."""
+"""C·D안이 비교 본문의 장점·단점·보완과 결과 값의 전후를 나누되 글자를 잃지 않는지."""
 import re
 import unittest
 
@@ -41,6 +41,13 @@ class DesignD(unittest.TestCase):
                 h = render.kpis_d([{"value": v, "label": "라벨"}])
                 self.assertEqual(text(h), text(render.md(v)) + "라벨")
                 self.assertEqual(re.findall(r'class="to">(.*?)<', h), after)
+
+    def test_c_keeps_every_part_of_a_project(self):
+        p = {"title": "제목", "period": "2025", "role": "설계", "techs": ["Go"], "summary": "요약", "rows": [
+            {"label": "결과", "kpis": [{"value": "3 → 1", "label": "회"}]},
+            {"label": "묶음", "options": [{"title": "가", "body": "**장점** 빠름"}, {"title": "나", "adopted": True}]},
+            {"group": {"title": "하위", "rows": [{"label": "배운 점", "text": "끝"}]}}]}
+        self.assertEqual(text(render.project(1, p, "C")), "01제목설계·Go2025요약결과3→1회묶음가장점빠름나채택하위배운점끝")
 
     def test_name_cannot_break_the_page_style(self):
         self.assertNotIn("</style", render.running_head('홍"길동</style>'))
