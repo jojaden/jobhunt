@@ -139,4 +139,7 @@ def alive(url: str) -> Optional[bool]:
     ends = [(base.get("post") or {}).get("postingEndAt"),
             ((base.get("overview") or {}).get("recruitment") or {}).get("applicationEndAt")]
     now = datetime.now().isoformat()[:19]
-    return base.get("statusType") == "POSTING" and not base.get("deleted") and all(e[:19] > now for e in ends if e)
+    state = base.get("statusType")
+    if state == "CLOSE" or base.get("deleted") or any(e[:19] <= now for e in ends if e):
+        return False
+    return True if state == "POSTING" else None

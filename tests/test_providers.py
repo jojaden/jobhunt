@@ -275,6 +275,14 @@ class Jobkorea(unittest.TestCase):
         with self.assertRaisesRegex(K.Blocked, "차단됨"), replay({self.URL.format(1): {"status": 403}}):
             providers.jobkorea.collect({"keywords": ["go"]})
 
+    def test_alive_unknown_state(self):
+        """상태 값이 없거나 모르는 값이면 마감으로 읽지 않는다."""
+        url = "https://www.jobkorea.co.kr/Recruit/GI_Read/1"
+        for base in ({"jobHubId": "X1"}, {"jobHubId": "X1", "statusType": "RENAMED"}):
+            page = {providers.jobkorea.READ.format(1): {"next_flight": [{"base": base}]}}
+            with self.subTest(base=base), replay(page):
+                self.assertIsNone(providers.jobkorea.alive(url))
+
     def test_broken_flight_is_shape_error(self):
         body = 'self.__next_f.push([1,"\\x41"])'
         with self.assertRaises(K.ShapeError), replay({self.URL.format(1): {"html": body}}):
