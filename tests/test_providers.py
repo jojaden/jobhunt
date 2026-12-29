@@ -200,6 +200,17 @@ class Saramin(unittest.TestCase):
         self.assertEqual((len(jobs), len(calls)), (150, 2))
         self.assertNotIsInstance(jobs, K.Partial)
 
+    def test_unreadable_total_stops_after_first_page(self):
+        """총건수를 못 읽으면 끝을 알 수 없어(넘겨 요청하면 다른 목록이 온다) 1쪽에서 멈추고 알린다."""
+        url = self.URL.format("&exp_cd=2")
+        jobs, calls = self.collect({url: _saramin_page(range(100))}, max_pages=3)
+        self.assertEqual((len(jobs), calls), (100, [url]))
+        self.assertIn("'go' 총건수를 못 읽어 1쪽만 받음", jobs.why)
+        self.assertNotIn("max_pages", jobs.why)          # 늘려도 더 받지 않는다
+        self.assertFalse(jobs.broken)
+        jobs, _ = self.collect({url: _saramin_page(range(30))}, max_pages=3)
+        self.assertNotIsInstance(jobs, K.Partial)
+
     def test_career(self):
         for career, part in (("신입", "&exp_cd=1"), ("전체", ""), ("경력", "&exp_cd=2")):
             with self.subTest(career=career):

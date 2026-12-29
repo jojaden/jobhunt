@@ -74,7 +74,7 @@ def _job(blk: str) -> Optional[Job]:
 
 def collect(cfg: dict) -> List[Job]:
     jobs: Dict[str, Job] = {}
-    cuts = []
+    cuts, unread = [], []
     failed: Optional[Exception] = None
     exp = EXP[board_career(cfg, "saramin")]
     pages = max_pages(cfg, "boards.saramin", 1)
@@ -88,15 +88,19 @@ def collect(cfg: dict) -> List[Job]:
                     total = count
                 got += len(blocks)
                 jobs.update((j.id, j) for j in map(_job, blocks) if j)
-                if len(blocks) < PAGE or (total is not None and page * PAGE >= total):
+                # 총건수를 모르면 끝을 알 수 없는데, 끝을 넘겨 요청하면 다른 목록이 온다
+                if len(blocks) < PAGE or total is None or page * PAGE >= total:
                     break
-            if (page * PAGE < total) if total is not None else len(blocks) == PAGE:
+            if total is None:
+                if len(blocks) == PAGE:
+                    unread.append(f"'{kw}' 총건수를 못 읽어 1쪽만 받음({got}건, 더 있을 수 있음)")
+            elif page * PAGE < total:
                 cuts.append((kw, got, total))
     except (ShapeError, OSError) as e:
         if not jobs:
             raise
         failed = e
-    return partial(list(jobs.values()), failed, cut_note("saramin", cuts))
+    return partial(list(jobs.values()), failed, cut_note("saramin", cuts), *unread)
 
 
 def detail(job: Job) -> str:
