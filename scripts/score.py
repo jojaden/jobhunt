@@ -51,7 +51,9 @@ SECTIONS = [("preferred", r"우대|Preferred|Nice to have|Plus|더\s*좋(아요|
 _USE = r"(?:언어|프로그래밍|개발|(?:사용|활용)\s*(?:경험|능력|역량|가능)|(?:을|를)\s*(?:사용|활용|이용|다루)|(?:으)?로\s)"
 _SWIFT = (rf"SwiftUI|(?<!OpenStack )(?-i:Swift)(?=[^.]{{0,20}}?iOS|\s*(?:{_USE}|\d+\s*년|앱|전문가|전문성|코드\s*리뷰|에?\s*(?:능숙|능통|익숙|숙련)|[,/·]?\s*(?:Objective|UIKit|iOS)))"
           r"|(?:iOS|Objective[- ]?C|UIKit|Xcode)[^.]{0,20}?(?-i:Swift)(?!\s*(?:전문|메시지|망))")
-_DART = rf"(?-i:Dart)(?=\s*(?:{_USE}|앱|에?\s*(?:능숙|능통|익숙|숙련)))|Flutter"
+_DART = r"(?-i:Dart)(?=\s*(?:언어|프로그래밍|개발|앱))|Flutter"
+# 이 말이 있는 줄의 Swift 는 은행망·객체 저장소일 수 있다
+_NOT_SWIFT = r"송금|외환|금융망|은행|결제망|전문(?!가|성)|오픈\s*스택|OpenStack|Ceph|Object\s*Storage|스토리지"
 _R_JOIN = r"(?:,|/|·|및|또는|혹은|이나|나|와|과|or|and)"
 _R_PEER = r"(?:Python|SQL|SAS|MATLAB|SPSS|STATA)"
 _R = (rf"(?<![&/\-])(?-i:R)(?=\s*(?:언어|프로그래밍|기반|패키지|{_USE}))|(?-i:RStudio|R\s?Shiny)"
@@ -69,7 +71,9 @@ _OPEN = (r"등|예[:)]|예를\s*들|하나\s*이상|1\s*개\s*이상|가리지|�
 _SOFT = r"우대|좋아요|좋습니다|더\s*좋|이면\s*좋|키울\s*수|plus|preferred|nice to have|학습\s*의지|기본\s*이해|관심"
 # 둘 중 하나면 되는 요건의 갈림목. 한쪽이라도 모르는 것이면 사용자가 그쪽일 수 있다
 _EITHER = (r"또는|혹은|\bor\b(?!\s+(?:more|above|higher))|(?<=Native)\s*/|(?<=Flutter)\s*/|/\s*(?=React\s*Native|Flutter)"
-           r"|(?<=Android)\s*/\s*(?=iOS)|(?<=iOS)\s*/\s*(?=Android)")
+           r"|(?<=Android)\s*/\s*(?=iOS)|(?<=안드로이드)\s*/\s*(?=iOS)|(?<=iOS)\s*/\s*(?=Android|안드로이드)")
+# "A, B 중 하나" 는 쉼표·빗금도 갈림목이다
+_ONE_OF = r"중\s*(?:하나|한\s*가지|1|택)|택\s*[1일]"
 _NEED = r"경험|경력|능숙|능통|숙련|숙달|익숙|이해|역량|활용|가능\s*하|개발|운영|다뤄|사용해|사용\s*언어|experience|proficien|familiar|fluent|expert|knowledge|skilled|strong"
 
 
@@ -276,7 +280,8 @@ def init(path: str) -> Judgment:
 
 
 def _langs(line: str) -> List[str]:
-    return [k for k, p in LANG_PATS.items() if re.search(rf"(?<![A-Za-z])(?:{p})(?![A-Za-z])", line, re.I)]
+    return [k for k, p in LANG_PATS.items() if re.search(rf"(?<![A-Za-z])(?:{p})(?![A-Za-z])", line, re.I)
+            and not (k == "Swift" and re.search(_NOT_SWIFT, line, re.I))]
 
 
 def _named(name: str, line: str) -> bool:
@@ -299,7 +304,8 @@ def stack_draft(required: List[Line], known: Optional[List[str]]) -> str:
     for x in lines:
         if re.search(_OPEN, x, re.I) or re.search(_SOFT, x, re.I) or not re.search(_NEED, x, re.I):
             continue
-        if _langs(x) and all(_langs(side) for side in re.split(_EITHER, x, flags=re.I)):
+        either = _EITHER + (r"|[,/·]" if re.search(_ONE_OF, x) else "")
+        if _langs(x) and all(_langs(side) for side in re.split(either, x, flags=re.I)):
             return x
     return ""
 

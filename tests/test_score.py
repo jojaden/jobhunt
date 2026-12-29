@@ -145,12 +145,19 @@ class Score(unittest.TestCase):
                             ("SQL, R/3 운영 경험", ["Java"]), ("React Native 또는 Flutter 개발 경험", ["TypeScript"]),
                             ("Android 또는 iOS(Swift) 앱 개발 경험", ["Kotlin"]), ("React Native/Flutter 앱 개발 경험", ["TypeScript"]),
                             ("Android/iOS(Swift) 앱 개발 경험", ["Kotlin"]), ("SAS 또는 R 활용 역량", ["Java"]),
-                            ("OpenStack Swift 개발 경험", ["Java"])):
+                            ("OpenStack Swift 개발 경험", ["Java"]),
+                            ("해외송금 Swift 개발 경험", ["Java"]), ("외환/Swift 개발 업무 경험", ["Java"]),
+                            ("오픈스택 Swift 개발 경험", ["Java"]), ("OpenStack Nova/Swift 개발 경험", ["Java"]),
+                            ("Ceph, Swift 개발 및 운영 경험", ["Java"]), ("Dart를 활용한 재무 분석 경험", ["Java"]),
+                            ("Flutter, React Native 중 하나의 개발 경험", ["TypeScript"]),
+                            ("안드로이드 / iOS(Swift) 앱 개발 경험", ["Kotlin"]),
+                            ("Android, iOS(Swift) 중 하나의 앱 개발 경험", ["Kotlin"])):
             self.assertEqual(S.stack_draft(req(line), known), "", (line, known))
         for line, known in (("iOS(Swift) 앱 개발 경험", ["Kotlin"]), ("Swift, Objective-C 경험", ["Java"]),
                             ("Swift에 능숙하신 분", ["Java"]),
                             ("Swift 기반 iOS 앱 개발 경험", ["Java"]), ("Swift 3년 이상 개발 경험", ["Java"]), ("Kotlin 또는 Go 개발 경험", ["Java"]),
-                            ("3 or more years of Go experience", ["Java"]), ("Android/Kotlin 개발 경험", ["Java"])):
+                            ("3 or more years of Go experience", ["Java"]), ("Android/Kotlin 개발 경험", ["Java"]),
+                            ("Kotlin, Go 중 하나의 개발 경험", ["Java"])):
             self.assertEqual(S.stack_draft(req(line), known), line, (line, known))
 
     def test_init_stack_draft(self):
