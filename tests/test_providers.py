@@ -373,6 +373,12 @@ class JobkoreaDeadline(unittest.TestCase):
                     self.assertTrue(self.alive_at(17, 30, end, tz=tz))
                     self.assertFalse(self.alive_at(18, 30, end, tz=tz))
 
+    def test_date_only_deadline_lasts_the_whole_day(self):
+        for tz in ("UTC", "Pacific/Auckland"):
+            with self.subTest(tz=tz):
+                self.assertTrue(self.alive_at(23, 30, "2026-12-29", tz=tz))
+                self.assertFalse(self.alive_at(0, 30, "2026-12-28", tz=tz))
+
     def test_unreadable_deadline_is_unknown(self):
         for end in ("채용시까지", 20261229):
             with self.subTest(end=end):

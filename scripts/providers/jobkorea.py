@@ -125,11 +125,13 @@ def handles(url: str) -> bool:
 
 
 def _when(value: str) -> datetime:
-    """사이트가 준 시각. 시간대가 없으면 한국 시각. 읽을 수 없으면 ValueError."""
+    """사이트가 준 마감 시각. 시간대가 없으면 한국 시각, 날짜만 있으면 그날 끝. 읽을 수 없으면 ValueError."""
     if not isinstance(value, str):
         raise ValueError(f"시각이 아님: {value!r}")
     # Python 3.10 의 fromisoformat 은 Z 와 6자리가 아닌 소수 초를 못 읽는다
     at = datetime.fromisoformat(re.sub(r"\.\d+", "", value).replace("Z", "+00:00"))
+    if re.fullmatch(r"[\d-]+", value):
+        at = at.replace(hour=23, minute=59, second=59)
     return at if at.tzinfo else at.replace(tzinfo=KST)
 
 
