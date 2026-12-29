@@ -109,7 +109,7 @@ def to_prep(cid: int, name: str, table: Dict[str, str], source: int, today: str)
         row: Dict[str, Any] = dict(label=label, value=table.get(key, "확인 못 함"), as_of=today, source=source)
         if key == "평균연봉" and key in table:
             row["note"] = SALARY_NOTE
-        if key == "고용보험 가입 사원수" and re.fullmatch(r"0\s*명", table.get(key, "")):
+        if key in ("고용보험 가입 사원수", "국민연금 가입 사원수") and re.fullmatch(r"0\s*명", table.get(key, "")):
             row.update(value="확인 못 함", note="원티드에 0명으로 표시됨. 실제 인원인지 확인되지 않은 값")
         numbers.append(row)
     company: Dict[str, Any] = dict(numbers=numbers)

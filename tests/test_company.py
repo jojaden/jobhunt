@@ -101,6 +101,9 @@ class Info(unittest.TestCase):
         out = company.to_prep(900, "가나다랩", {"고용보험 가입 사원수": "10명"}, 1, "2026-11-02")
         row = next(n for n in out["company"]["numbers"] if n["label"] == "고용보험 가입자")
         self.assertEqual((row["value"], row.get("note")), ("10명", None))
+        out = company.to_prep(900, "가나다랩", {"국민연금 가입 사원수": "0 명"}, 1, "2026-11-02")
+        row = next(n for n in out["company"]["numbers"] if n["label"] == "국민연금 가입자")
+        self.assertEqual(row["value"], "확인 못 함")
 
     def test_prep_yaml(self):
         """낸 YAML 은 준비 자료에 그대로 합쳐지고, 준비 쪽 검사에 걸리지 않는다."""
