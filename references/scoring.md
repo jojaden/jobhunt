@@ -95,8 +95,8 @@ same_as: ""             # url of the same opening on another site whose judgment
 | accepts an unnamed substitute | has neither | `no`, `gap: core`, `alt: true` |
 | asks for the degree or major and offers no substitute | has not | `no`, `gap: core` |
 
-- Under 관련·유관, these count as the asked major itself (`yes`): 컴퓨터, 소프트웨어, 전산, 정보통신, 정보보호, 인공지능, and the major the seat's work rests on (전자·전기 for embedded and firmware, 통계·수학 for data and ML).
-- A named alternative ("전공자 또는 관련 경력 2년 이상") is `yes` when the user has either one, `no`, `gap: core` when neither.
+- A renamed computing department (컴퓨터, 소프트웨어, 전산) is the same major as 컴퓨터공학: `yes`, with or without 관련. Under 관련·유관 the list is wider: 정보통신, 정보보호, 인공지능, and the major the seat's work rests on (전자·전기 for embedded and firmware, 통계·수학 for data and ML) also count as the asked major itself (`yes`).
+- A named alternative ("전공자 또는 관련 경력 2년 이상"): judge each alternative on its own, a degree one by the table, and take the best result (`yes`, then `partial`). `no`, `gap: core` when every one is `no`.
 - 졸업 예정 counts as the degree when the posting admits 졸업 예정자 or gives a date the user meets; `partial` when it says nothing about graduation status; `no`, `gap: core` when it takes 기졸업자 only.
 - "학력 무관" asks for nothing: leave the line out.
 - Under 우대 the same facts give `yes` / `partial` / `no`, never `key`.
