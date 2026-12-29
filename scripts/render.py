@@ -226,6 +226,7 @@ li {{ margin:4px 0; }}
 li::marker {{ color:{C['acc']}; }}
 .s-skills {{ float:right; width:29%; }}
 .s-skills + .s-experience {{ clear:none; margin-right:34%; }}
+.s-skills.solo {{ float:none; width:auto; }}
 .skills .line {{ margin:0 0 9px; }}
 .skills .line b {{ display:block; }}
 .nb {{ white-space:nowrap; }}
@@ -339,10 +340,10 @@ def dots(h):
     return h if "<" in h else re.sub(r"(\S+ ·) ", r'<span class="nb">\1</span> ', h)
 
 
-def section(key_or_title, body, design):
+def section(key_or_title, body, design, mark=""):
     en, ko = TITLES.get(key_or_title, key_or_title) if isinstance(key_or_title, str) else key_or_title
     t = f'<div class="stitle">{esc(ko if design == "C" else en)}</div>'
-    cls = f"section s-{key_or_title}" if isinstance(key_or_title, str) else "section"
+    cls = f"section s-{key_or_title}{mark}" if isinstance(key_or_title, str) else "section"
     return f'<div class="{cls if design in SPLIT else "section"}">{t}{body}</div>'
 
 
@@ -529,7 +530,8 @@ def body_sections(resume, design):
         elif key == "skills" and resume.get("skills"):
             items = (lambda t: dots(md(t))) if design in SPLIT else md
             lines = "".join(f'<div class="line"><b>{esc(s["name"])}</b><span>{items(s["items"])}</span></div>' for s in resume["skills"])
-            out.append(section(key, f'<div class="skills">{lines}</div>', design))
+            alone = design == "C" and (not resume.get("experience") or "experience" in omit)      # 옆에 둘 경력이 없음
+            out.append(section(key, f'<div class="skills">{lines}</div>', design, " solo" if alone else ""))
         elif key == "experience" and resume.get("experience"):
             blocks = []
             for e in resume["experience"]:
@@ -656,6 +658,7 @@ def main(argv=None):
         print(f"PNG  {p}")
 
     if not a.no_check:
+        resume.setdefault("meta", {})["design"] = design      # --design 으로 바꾼 것도 검사가 알게
         report = check.run_all(resume, pdf_path, offline=a.offline)
         check.print_report(report)
         return 1 if report["errors"] else 0

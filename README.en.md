@@ -327,7 +327,7 @@ Say "A사, B사 준비해줘" after reading the report and [`modes/prep.md`](mod
 | [공공데이터포털](https://www.data.go.kr/data/3046071/openapi.do) | 국민연금 headcount (against a year earlier), an average salary estimated from the month's contributions, hires and leavers over the last year | sign up → apply for "국민연금공단_국민연금 가입 사업장 내역" (approved automatically, 10,000 calls a day) → the general key (Decoding) under My Page. It can take an hour or two after issue before it works |
 | [OpenDART](https://opendart.fss.or.kr) | CEO, revenue and operating profit for the last three years (from 사업보고서, or the 손익계산서 of 감사보고서 for unlisted companies) | 인증키 신청 → user type "개인" → email confirmation (issued at once, 20,000 calls a day) → log in → 인증키 신청/관리 → the 40-character API Key under **오픈API 이용현황** |
 
-Store each key in a terminal with `jobhunt keys set data_go_kr` and `jobhunt keys set dart` (hidden input, saved to `~/.config/jobhunt/keys` with mode 600), or set `JOBHUNT_DATA_GO_KR_KEY` / `JOBHUNT_DART_KEY`. `jobhunt keys` tests the keys and shows how to get the missing ones. Don't paste a key into the conversation.
+Copy a key and run `jobhunt keys set data_go_kr --clipboard` (or `dart`) to store it straight from the clipboard (or tell your agent you copied it and it runs the command). To type it in a terminal instead, use `jobhunt keys set data_go_kr` and `jobhunt keys set dart` (hidden input, saved to `~/.config/jobhunt/keys` with mode 600), or set `JOBHUNT_DATA_GO_KR_KEY` / `JOBHUNT_DART_KEY`. `jobhunt keys` tests the keys and shows how to get the missing ones. Don't paste a key into the conversation.
 
 `jobhunt report` builds a page per preparation file and adds a "준비 자료 · 남은 n" button to the posting's row. The script computes operating margin and year-over-year growth. When preparation is done the agent asks whether to tailor the resume for the posting, and the resume, cover letter and interview modes read this file.
 
@@ -369,6 +369,7 @@ The agent reads one writing guide, depending on the model it runs on. Newer mode
 | Placeholders | `【 】`, `TODO`, `TBD`, `[확인 필요]` … | Error |
 | Banned words & symbols | `references/style_rules.yaml` | Error |
 | Translationese | `translationese` in the same file | Warning |
+| Blank space | in design C, whether a section placed between skills and experience leaves the left side empty | Warning |
 | Project layout & trade-offs | same row labels, order and shape in every project; pros and cons for each option | Warning |
 | Summary tone | Every sentence in the first summary paragraph ends in `~니다` | Error |
 

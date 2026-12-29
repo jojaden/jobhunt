@@ -75,7 +75,7 @@ python3 scripts/tracker.py add|set|report [--alive]
 python3 scripts/cover_check.py <cover.yaml>          # cover-letter answers: character counts vs limit + style rules
 python3 scripts/discover.py collect|probe|report|missing|set <file.tsv>|promote [--min S] [--dry-run]
 python3 scripts/company.py <Wanted posting URL | company URL | name> [--source N] [--dart CODE] [--nps-addr PART]   # company numbers → YAML lines for a prep file (국민연금 · DART too when keys exist)
-python3 scripts/keys.py [set data_go_kr|dart]     # the user's own API keys: status and how to get them / store one (hidden input)
+python3 scripts/keys.py [set data_go_kr|dart [--clipboard]]     # the user's own API keys: status and how to get them / store one (hidden input)
 
 python3 assets/src/render.py                      # regenerate README preview PNGs
 ```

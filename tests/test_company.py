@@ -54,6 +54,12 @@ class CompanyId(unittest.TestCase):
             with self.assertRaises(LookupError):
                 company.company_id("없음")
 
+    def test_unknown_name_is_null(self):
+        """원티드는 모르는 이름에 companies: null 을 준다. 형식 변경이 아니라 '찾지 못함'이다."""
+        with replay({SEARCH + "%EC%97%86%EC%9D%8C": {"json": {"companies": None}}}):
+            with self.assertRaisesRegex(LookupError, "찾지 못함"):
+                company.company_id("없음")
+
     def test_not_wanted(self):
         with self.assertRaises(ValueError):
             company.company_id("https://example.com/jobs/1")
@@ -86,6 +92,18 @@ class Info(unittest.TestCase):
         with replay({COMPANY: {"html": PAGE.replace("<title", "<meta name=").replace("</title>", "")}}):
             with self.assertRaises(K.ShapeError):
                 company.fetch(900)
+
+    def test_zero_insured_is_unconfirmed(self):
+        out = company.to_prep(900, "가나다랩", {"고용보험 가입 사원수": "0명"}, 1, "2026-11-02")
+        row = next(n for n in out["company"]["numbers"] if n["label"] == "고용보험 가입자")
+        self.assertEqual(row["value"], "확인 못 함")
+        self.assertIn("0명", row["note"])
+        out = company.to_prep(900, "가나다랩", {"고용보험 가입 사원수": "10명"}, 1, "2026-11-02")
+        row = next(n for n in out["company"]["numbers"] if n["label"] == "고용보험 가입자")
+        self.assertEqual((row["value"], row.get("note")), ("10명", None))
+        out = company.to_prep(900, "가나다랩", {"국민연금 가입 사원수": "0 명"}, 1, "2026-11-02")
+        row = next(n for n in out["company"]["numbers"] if n["label"] == "국민연금 가입자")
+        self.assertEqual(row["value"], "확인 못 함")
 
     def test_prep_yaml(self):
         """낸 YAML 은 준비 자료에 그대로 합쳐지고, 준비 쪽 검사에 걸리지 않는다."""

@@ -70,6 +70,8 @@ def company_id(query: str) -> int:
     if re.match(r"https?://", query):
         raise ValueError(f"원티드 주소가 아님: {query} (회사 이름으로 찾거나 원티드 회사 주소를 주세요)")
     d = _json(f"{BASE}/api/chaos/search/v1/autocomplete?query={urllib.parse.quote(query)}", "회사 검색")
+    if isinstance(d, dict) and "companies" in d and d["companies"] is None:     # 모르는 이름이면 null
+        raise LookupError(f"원티드에서 '{query}' 회사를 찾지 못함")
     if not isinstance(d, dict) or not isinstance(d.get("companies"), list):
         raise K.ShapeError("원티드 회사 검색에 companies 없음")
     found = [(c["id"], c.get("name", "")) for c in d["companies"] if isinstance(c, dict) and "id" in c]
@@ -107,6 +109,8 @@ def to_prep(cid: int, name: str, table: Dict[str, str], source: int, today: str)
         row: Dict[str, Any] = dict(label=label, value=table.get(key, "확인 못 함"), as_of=today, source=source)
         if key == "평균연봉" and key in table:
             row["note"] = SALARY_NOTE
+        if key in ("고용보험 가입 사원수", "국민연금 가입 사원수") and re.fullmatch(r"0\s*명", table.get(key, "")):
+            row.update(value="확인 못 함", note="원티드에 0명으로 표시됨. 실제 인원인지 확인되지 않은 값")
         numbers.append(row)
     company: Dict[str, Any] = dict(numbers=numbers)
     if table.get("대표자명"):
