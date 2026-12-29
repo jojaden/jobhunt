@@ -83,7 +83,7 @@ Write `targets.yaml` using the key structure of `targets.example.yaml`, never it
 
 ### 5. Fit the search conditions
 
-Build `data/search/sources.yaml` from the structure of `sources.example.yaml`. Its values fit a backend developer with four years, so go through each one:
+Build `data/search/sources.yaml` from the structure of `sources.example.yaml`. Its values fit a backend developer with four years, so for a new file go through each one. In a user's existing file, edit only what their change touches and keep the rest, `companies` and boards included: the replacements and empty lists below are for a new file.
 
 - `title_filter`: postings often name two roles or both levels in one title ("프론트엔드/백엔드 개발자", "신입/경력"), so a word that would hit such a title goes under `negative_unless`, not `negative`.
   - `positive`: the target roles, Korean and English spellings.
@@ -99,7 +99,7 @@ Build `data/search/sources.yaml` from the structure of `sources.example.yaml`. I
   - Confirm with a dry run that each board returns postings of the target role; a board that cannot be set gets `enabled: false`, and you tell the user which one and why. A refused or rate-limited request (403, 429) is not a setting problem: leave that board as it is and tell the user.
 - `companies`: start with an empty list; drop the fictional ones. Offer `jobhunt discover` later (`modes/scan.md` step 0).
 
-Run `jobhunt scan --dry-run`, show the count and a few titles, and adjust the filters if they look wrong for the user.
+Run `jobhunt scan --dry-run`, show the count and a few titles, and adjust the filters if they look wrong for the user. After loosening an existing `title_filter` (a word moved to `negative_unless`, a new `positive` word), run `jobhunt scan --recheck`: postings it skipped by title stay recorded and come back only through that (`--dry-run` first shows the count).
 
 ### 6. First results, then calibrate
 
@@ -111,7 +111,7 @@ Run `jobhunt status` (everything should be 완료), then offer the first scan (`
 
 ## Changing conditions later
 
-For "내 조건 바꿀래" or "목표 역할 추가": change `targets.yaml` (keep the old value, per `_shared.md` "Getting sharper"), then carry the change through the files built from it: `brief.md` (step 4), and `sources.yaml` (step 5) when the role, years (and with them the career level) or place changed. Done when `jobhunt status` shows every item 완료 and the user has seen the new brief.
+For "내 조건 바꿀래", "수집 조건 맞춰줘" or "목표 역할 추가": change `targets.yaml` (keep the old value, per `_shared.md` "Getting sharper"), then carry the change through the files built from it: `brief.md` (step 4), and `sources.yaml` (step 5) when the role, years (and with them the career level) or place changed. Done when `jobhunt status` shows every item 완료 and the user has seen the new brief.
 
 ## Keep learning
 
