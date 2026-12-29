@@ -6,7 +6,7 @@
   python3 scripts/render.py examples/example.yaml --profile examples/profile.example.yaml
 옵션
   --profile PATH   개인정보 yaml (기본: data/profile/profile.yaml)
-  --design A|B|C   디자인 (기본: yaml meta.design, 없으면 B)
+  --design A|B|C|D 디자인 (기본: yaml meta.design, 없으면 B)
   --out DIR        산출물 폴더 (기본: data/output)
   --no-png         PNG 미리보기 생략
   --no-check       빌드 후 검사 생략
@@ -262,7 +262,79 @@ li {{ margin:4px 0; }}
 .other li {{ margin:7px 0; }}
 """
 
-DESIGNS = {"A": CSS_A, "B": CSS_B, "C": CSS_C}
+# ── D안 · 라벨 열 (무채색 + 결과 값에만 파랑) ──
+# 왼쪽 열은 "이 칸이 무엇인가"(섹션명·번호·행 라벨), 오른쪽 열은 내용. 라벨과 내용이 같은 줄이라 글자로 뽑아도 붙어 나온다.
+D = dict(ink="#14171b", body="#2a3037", mut="#59626c", hair="#d3d8de", rule="#98a1ab", acc="#1a47b0")
+CSS_D = BREAKS + f"""
+@page {{ size:A4; margin:15mm 16mm 15mm 16mm; }}
+body {{ margin:0; background:#fff; color:{D['body']}; font:9.4pt/1.6 {SANS}; }}
+a {{ color:{D['ink']}; text-decoration:underline; text-decoration-thickness:0.6px; text-underline-offset:2.5px; }}
+b {{ color:{D['ink']}; }}
+code {{ font-family:{MONO}; font-size:8.7pt; color:{D['ink']}; background:#f1f3f5; padding:0 3px; }}
+mark.confirm {{ font-size:8.4pt; }}
+.hd .who {{ display:flex; flex-wrap:wrap; align-items:baseline; column-gap:12px; color:{D['ink']}; }}
+.hd .name {{ font-weight:800; font-size:23pt; letter-spacing:-0.03em; line-height:1.2; }}
+.hd .role {{ font-weight:600; font-size:14pt; letter-spacing:-0.02em; }}
+.hd .contact {{ margin-top:5px; font-size:9pt; }}
+.pf {{ font-size:9pt; }}
+.section, .row {{ display:grid; grid-template-columns:26mm minmax(0,1fr); column-gap:3mm; align-items:baseline; }}
+.section {{ margin-top:13px; padding-top:10px; border-top:1px solid {D['rule']}; }}
+.hd + .section, .section.projects {{ border-top:1.5px solid {D['ink']}; }}
+/* 라벨이 내용과 같은 줄이라 "라벨 뒤에서 끊지 않기"가 섹션 전체로 번지고, 모두 묶여 이름만 1쪽에 남는다 */
+.stitle, .row .label {{ page-break-after:auto; }}
+.section.projects {{ display:block; }}
+.section.stack > .stitle, .row.stack > .label, .projects > .stitle {{ page-break-after:avoid; }}
+.projects > .stitle {{ margin-bottom:6px; }}
+.projects ~ .section {{ page-break-inside:avoid; }}   /* 섹션 가로선만 앞쪽 끝에 남는 것을 막는다 */
+.section.stack > :last-child, .row.stack > .body {{ margin-left:29mm; }}
+.nb {{ white-space:nowrap; }}
+.section.stack, .row.stack {{ display:block; }}
+.stitle {{ font-weight:700; font-size:8.8pt; color:{D['ink']}; letter-spacing:0.05em; }}
+.summary-lead {{ margin:0 0 6px; font-size:11pt; line-height:1.55; font-weight:600; color:{D['ink']}; }}
+li {{ margin:2px 0; }}
+.skills {{ display:grid; grid-template-columns:minmax(26mm,max-content) minmax(0,1fr); gap:2px 3mm; }}
+.skills .line {{ display:contents; }}
+.exp {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; }}
+.exp + .exp {{ margin-top:11px; }}
+.exp h3 {{ font-size:10.5pt; margin:0; color:{D['ink']}; font-weight:700; }}
+.exp .period {{ font-size:9pt; color:{D['mut']}; }}
+.exp p, .exp ul {{ flex:0 0 100%; margin:1px 0 0; }}
+.timeline {{ display:table; padding:0; }}
+.timeline li {{ display:table-row; }}
+.timeline li > b:first-child {{ display:table-cell; width:29mm; padding-right:3mm; white-space:nowrap; font-weight:500; color:{D['mut']}; }}
+.project {{ margin-top:15px; padding-top:13px; border-top:1px solid {D['hair']}; }}
+.project h2 {{ display:grid; grid-template-columns:26mm minmax(0,1fr); column-gap:3mm; font-size:12.5pt; line-height:1.4; margin:0; font-weight:700; color:{D['ink']}; letter-spacing:-0.02em; }}
+.meta {{ margin:2px 0 0 29mm; display:flex; flex-wrap:wrap; justify-content:space-between; column-gap:14px; font-size:9pt; color:{D['mut']}; }}
+.meta .role {{ font-weight:600; color:{D['ink']}; }}
+.summary {{ margin:5px 0 9px 29mm; }}
+.row {{ margin:7px 0 0; }}
+.row .label {{ font-size:9pt; font-weight:700; color:{D['ink']}; }}
+.row .body p {{ margin:0 0 4px; }}
+.row ul, .keep {{ page-break-inside:avoid; }}
+.pstart > .keep {{ page-break-inside:auto; }}   /* 두 겹으로 묶으면 한 쪽을 넘는 칸에서 제목만 앞쪽에 남는다 */
+.result {{ page-break-inside:avoid; }}
+.kpi {{ display:flex; flex-wrap:wrap; align-items:baseline; column-gap:12px; }}
+.kpi .v {{ min-width:44mm; font-size:12pt; line-height:1.5; letter-spacing:-0.02em; font-weight:400; color:{D['mut']}; }}
+.kpi .v .to {{ font-weight:700; color:{D['acc']}; display:inline-block; }}
+.kpi .v .to b {{ color:inherit; }}
+.kpi .k {{ flex:1 1 45mm; font-size:9pt; color:{D['body']}; }}
+.options {{ page-break-inside:auto; }}
+.opt {{ page-break-inside:avoid; color:{D['mut']}; }}
+.opt + .opt {{ margin-top:6px; }}
+.opt .t {{ font-weight:500; }}
+.opt .pt {{ display:grid; grid-template-columns:8mm minmax(0,1fr); column-gap:1.5mm; }}
+.opt .pt b {{ font-weight:500; color:inherit; }}
+.opt.adopted {{ color:{D['body']}; }}
+.opt.adopted .t {{ font-weight:700; color:{D['ink']}; }}
+.opt .pick {{ font-size:8.2pt; font-weight:700; color:#fff; background:{D['ink']}; padding:1px 6px; margin-left:5px; white-space:nowrap; }}
+.related {{ margin:7px 0 0 29mm; font-size:9pt; color:{D['mut']}; page-break-before:avoid; }}
+.sub-block {{ margin-top:11px; padding-top:9px; border-top:1px solid {D['hair']}; }}
+.sub-title {{ margin:9px 0 0 29mm; font-size:10pt; font-weight:700; color:{D['ink']}; }}
+.sub-block .sub-title {{ margin-top:0; }}
+.sub-title span {{ margin-right:5px; }}
+"""
+
+DESIGNS = {"A": CSS_A, "B": CSS_B, "C": CSS_C, "D": CSS_D}
 
 # 섹션 제목 (영문, C안 한글 부제). 순서는 고정: 헤더 → PORTFOLIO → 아래 순서.
 TITLES = {
@@ -276,8 +348,23 @@ SECTION_ORDER = ["summary", "skills", "experience", "projects", "other"]
 
 
 # ══════════════════════════════ 조각 렌더러 ══════════════════════════════
+def label_cls(base, text):
+    """D안 왼쪽 열에 한 줄로 안 들어가는 라벨은 내용 위로 올린다. 두 줄이 되면 뽑은 글에서 라벨 사이에 본문이 끼어든다."""
+    width = sum(1 if ord(c) > 0x2000 else 0.62 for c in text)
+    return base + " stack" if width > 8 else base
+
+
+def dots(h):
+    """가운뎃점으로 이은 목록이 줄을 바꿀 때 점이 다음 줄 첫머리로 가지 않게 앞말에 붙인다. 마크업이 있으면 그대로 둔다."""
+    return h if "<" in h else re.sub(r"(\S+ ·) ", r'<span class="nb">\1</span> ', h)
+
+
 def section(key_or_title, body, design):
     en, ko = TITLES.get(key_or_title, key_or_title) if isinstance(key_or_title, str) else key_or_title
+    if design == "D":
+        if key_or_title == "projects":
+            return f'<div class="section projects"><div class="stitle">{esc(en)}</div>{body}</div>'
+        return f'<div class="{label_cls("section", en)}"><div class="stitle">{esc(en)}</div><div>{body}</div></div>'
     if design == "C":
         t = f'<div class="stitle"><span class="ov">{esc(en)}</span>{esc(ko)}</div>'
     else:
@@ -291,6 +378,44 @@ def bullets(items):
 
 def chips(techs):
     return "".join(f'<span class="chip">{esc(t)}</span>' for t in techs or [])
+
+
+_POINT = re.compile(r"\*\*(장점|단점|보완)\*\*\s*")
+
+
+def points(body):
+    """비교 본문을 [(표시, 문장)] 으로 나눈다. 표시 앞의 글이나 표시가 없는 본문은 표시 자리가 빈 문자열이다."""
+    head, *rest = _POINT.split(str(body or ""))
+    out = [("", head.strip())] if head.strip() else []
+    return out + [(k, phrase(t.strip())) for k, t in zip(rest[::2], rest[1::2])]
+
+
+def phrase(t):
+    """한 구절이면 끝 마침표를 뗀다. 한 문단을 줄로 나누면 마지막 구절에만 마침표가 없어 줄마다 달라 보인다."""
+    one = t.endswith(".") and not t.endswith("..") and not re.search(r"[.!?…]\s", t)
+    return t[:-1] if one else t
+
+
+def options_d(items):
+    out = []
+    for o in items:
+        pick = ' <span class="pick">채택</span>' if o.get("adopted") else ""
+        body = "".join(f'<div class="pt"><b>{k}</b><span>{md(t)}</span></div>' if k else f"<div>{md(t)}</div>"
+                       for k, t in points(o.get("body")))
+        out.append(f'<div class="opt{" adopted" if pick else ""}"><div class="t">{md(o["title"])}{pick}</div>{body}</div>')
+    return f'<div class="options">{"".join(out)}</div>'
+
+
+def kpis_d(items):
+    out = []
+    for k in items:
+        before, arrow, after = str(k["value"]).rpartition("→")
+        if arrow and not re.search(r"[*`\[]", before + after):      # 굵게·코드·링크가 화살표를 걸치면 나눌 수 없다
+            v = f'{esc(before.strip())} <span class="to">→ {esc(after.strip())}</span>'
+        else:
+            v = f'<span class="to">{md(k["value"])}</span>'
+        out.append(f'<div class="kpi"><div class="v">{v}</div><div class="k">{md(k.get("label", ""))}</div></div>')
+    return f'<div class="result">{"".join(out)}</div>'
 
 
 def options(items):
@@ -315,7 +440,7 @@ def related(links):
         f'<a href="{l["url"]}">{esc(l["title"])}</a>' for l in links) + "</div>"
 
 
-def row(r):
+def row(r, design="B"):
     """프로젝트 본문 한 행. 키로 종류를 구분한다.
     text: 문단(문자열 또는 문단 리스트) / options: 선택지 / bullets: 불릿 / kpis: 결과 KPI
     sub: {num, title} 소제목 / group: {num, title, rows} 점선으로 나뉜 하위 블록
@@ -325,7 +450,7 @@ def row(r):
         return f'<div class="sub-title"><span>{esc(s.get("num", ""))}</span>{md(s["title"])}</div>'
     if "group" in r:
         g = r["group"]
-        inner = "".join(row(x) for x in g.get("rows", []))
+        inner = "".join(rows_d(g.get("rows", [])) if design == "D" else [row(x) for x in g.get("rows", [])])
         return (f'<div class="sub-block"><div class="sub-title"><span>{esc(g.get("num", ""))}</span>'
                 f'{md(g["title"])}</div>{inner}</div>')
     label = esc(r.get("label", ""))
@@ -333,22 +458,45 @@ def row(r):
         paras = r["text"] if isinstance(r["text"], list) else [r["text"]]
         body = "".join(f"<p>{md(p)}</p>" for p in paras)
     elif "options" in r:
-        body = options(r["options"])
+        body = options_d(r["options"]) if design == "D" else options(r["options"])
     elif "bullets" in r:
         body = bullets(r["bullets"])
     elif "kpis" in r:
-        body = kpis(r["kpis"])
+        body = kpis_d(r["kpis"]) if design == "D" else kpis(r["kpis"])
     else:
         raise ValueError(f"알 수 없는 행 형식: {r}")
-    return f'<div class="row"><div class="label">{label}</div><div class="body">{body}</div></div>'
+    cls = label_cls("row", str(r.get("label", ""))) if design == "D" else "row"
+    return f'<div class="{cls}"><div class="label">{label}</div><div class="body">{body}</div></div>'
 
 
-def project(num, p):
+def rows_d(rows):
+    """결과 칸을 바로 다음 칸과 묶는다. 갈리면 다음 쪽이 무엇에 대한 선택인지 모른 채 시작한다."""
+    out, held = [], ""
+    for i, r in enumerate(rows):
+        held += row(r, "D")
+        if "kpis" in r and i + 1 < len(rows) and "group" not in rows[i + 1] and "sub" not in rows[i + 1]:
+            continue
+        out.append(f'<div class="keep">{held}</div>' if "kpis" in rows[i - 1] and i else held)
+        held = ""
+    return out
+
+
+def meta_d(p):
+    left = [f'<span class="role">{esc(p["role"])}</span>'] if p.get("role") else []
+    if p.get("techs"):
+        left.append(dots(" · ".join(esc(t) for t in p["techs"])))
+    period = f'<span class="period">{esc(p["period"])}</span>' if p.get("period") else ""
+    return f'<div class="meta"><span>{" · ".join(left)}</span>{period}</div>'
+
+
+def project(num, p, design="B"):
     h = [f'<div class="project"><div class="phead"><h2><span class="num">{num:02d}</span><span>{esc(p["title"])}</span></h2>',
          f'<div class="meta"><span>{esc(p.get("period", ""))}</span><span>·</span>'
          f'<span class="role">{esc(p.get("role", ""))}</span><span>·</span>{chips(p.get("techs"))}</div>',
          f'<div class="summary">{md(p.get("summary", ""))}</div></div>']
-    rows = [row(r) for r in p.get("rows", [])]
+    if design == "D":
+        h[1] = meta_d(p)
+    rows = rows_d(p.get("rows", [])) if design == "D" else [row(r) for r in p.get("rows", [])]
     if rows:
         h[0] = '<div class="project"><div class="pstart">' + h[0][len('<div class="project">'):]
         h.append(rows[0] + "</div>")
@@ -371,6 +519,11 @@ def header(profile, resume, design):
     pf_items = pf.get("items") or []
     link_html = [f'<a href="{i["url"]}">{esc(i.get("label") or i["url"])}</a>' for i in pf_items]
     basic = [esc(x) for x in (profile.get("email"), profile.get("phone")) if x]
+
+    if design == "D":        # 링크를 한 번만 적는다: 설명이 있는 줄이 포트폴리오 줄
+        line = " · ".join(link_html) + (f' {md(pf["desc"])}' if pf.get("desc") else "")
+        return (f'<div class="hd"><div class="who"><div class="name">{name}</div>{role}</div>'
+                f'<div class="contact">{" · ".join(basic)}</div>{f"<div class=pf>{line}</div>" if link_html else ""}</div>')
 
     pf_box = ""
     if pf_items:
@@ -404,7 +557,8 @@ def body_sections(resume, design):
             s = resume["summary"]
             out.append(section(key, f'<p class="summary-lead">{md(s.get("lead", ""))}</p>{bullets(s.get("bullets", []))}', design))
         elif key == "skills" and resume.get("skills"):
-            lines = "".join(f'<div class="line"><b>{esc(s["name"])}</b><span>{md(s["items"])}</span></div>' for s in resume["skills"])
+            items = (lambda t: dots(md(t))) if design == "D" else md
+            lines = "".join(f'<div class="line"><b>{esc(s["name"])}</b><span>{items(s["items"])}</span></div>' for s in resume["skills"])
             out.append(section(key, f'<div class="skills">{lines}</div>', design))
         elif key == "experience" and resume.get("experience"):
             blocks = []
@@ -419,7 +573,7 @@ def body_sections(resume, design):
                               f'{"<ul class=timeline>" + tl + "</ul>" if tl else ""}</div>')
             out.append(section(key, "".join(blocks), design))
         elif key == "projects" and resume.get("projects"):
-            out.append(section(key, "".join(project(i + 1, p) for i, p in enumerate(resume["projects"])), design))
+            out.append(section(key, "".join(project(i + 1, p, design) for i, p in enumerate(resume["projects"])), design))
         elif key == "other" and resume.get("other"):
             out.append(section(key, f'<ul class="other">{"".join(f"<li>{md(o)}</li>" for o in resume["other"])}</ul>', design))
         # 사용자가 추가한 섹션: after 로 위치 지정 (기본 other 뒤)
@@ -430,8 +584,17 @@ def body_sections(resume, design):
     return "".join(out)
 
 
+def running_head(name):
+    """D안 2쪽부터 위 여백에 이름과 쪽 번호. 아래에 두면 check.py 가 쪽 끝 제목을 찾을 때 본문 한 줄로 센다."""
+    text = re.sub(r"[\\\"<\n]", " ", str(name))         # CSS 문자열과 <style> 을 끊을 수 있는 글자
+    return ('@page { @top-right { content:"' + text + ' · " counter(page) " / " counter(pages); '
+            f'font:8.6pt {SANS}; color:{D["mut"]}; }} }} @page :first {{ @top-right {{ content:none; }} }}')
+
+
 def build_html(resume, profile, design="B"):
     css = DESIGNS[design]
+    if design == "D":
+        css += running_head(profile["name"])
     return (f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>{esc(profile["name"])}</title>'
             f'<style>{css}</style></head><body>{header(profile, resume, design)}{body_sections(resume, design)}</body></html>')
 

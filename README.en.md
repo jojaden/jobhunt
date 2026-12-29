@@ -67,9 +67,9 @@ The per-posting page that the report's "준비 자료" button opens (fictional c
 
 Rendered from the fictional sample [`examples/example.yaml`](examples/example.yaml).
 
-| A · Editorial | B · Swiss Grid (default) | C · Dark Masthead |
-|:---:|:---:|:---:|
-| <img src="assets/design-a-p1.png" alt="Design A" width="260"/> | <img src="assets/design-b-p1.png" alt="Design B" width="260"/> | <img src="assets/design-c-p1.png" alt="Design C" width="260"/> |
+| A · Editorial | B · Swiss Grid (default) | C · Dark Masthead | D · Label column |
+|:---:|:---:|:---:|:---:|
+| <img src="assets/design-a-p1.png" alt="Design A" width="260"/> | <img src="assets/design-b-p1.png" alt="Design B" width="260"/> | <img src="assets/design-c-p1.png" alt="Design C" width="260"/> | <img src="assets/design-d-p1.png" alt="Design D" width="260"/> |
 
 <details>
 <summary>Design B, page 2</summary>
@@ -351,7 +351,7 @@ The agent reads one writing guide, depending on the model it runs on. Newer mode
 
 | Option | Description |
 |---|---|
-| `--design A\|B\|C` | Design (default: `meta.design` in the YAML, otherwise B) |
+| `--design A\|B\|C\|D` | Design (default: `meta.design` in the YAML, otherwise B) |
 | `--profile PATH` | Personal info YAML (default: `data/profile/profile.yaml`) |
 | `--out DIR` | Output folder (default: `data/output`) |
 | `--offline` | Skip link reachability checks |
@@ -421,7 +421,7 @@ scripts/
   cover_check.py             Cover-letter character counts and style checks
   eval_golden.py             Compare agent judgments with the golden set (after changing classification rules)
   weekly.py                  Weekly scan (scan → alive → report; weekly.sh keeps the old path working)
-  render.py                  YAML → HTML → PDF + PNG, designs A/B/C
+  render.py                  YAML → HTML → PDF + PNG, designs A/B/C/D
   check.py · check_links.py  Post-build checks, link reachability
   git_log.sh                 Extract your own commits from a local git repo
   setup.sh · setup_ui.py     Install: skill link + Chromium, fonts, poppler (run by jobhunt setup) · the selection screen

@@ -89,7 +89,7 @@ jobs:
         run: bash scripts/setup.sh --no-skill
       - name: 예시 이력서 빌드 · 검사
         run: |
-          for d in A B C; do
+          for d in A B C D; do
             python3 scripts/render.py examples/example.yaml --profile data/profile/profile.example.yaml \
               --offline --design "$d" --out "$RUNNER_TEMP/resume-$d"
           done

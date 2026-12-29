@@ -33,7 +33,7 @@ class ResumeSchema(unittest.TestCase):
              ("projects[0].rows[0]", "text · options · bullets · kpis · sub · group 중 하나만 있어야 함")),
             ({"projects": [{"title": "t", "rows": [{"group": {"title": "g", "rows": [{"txt": "x"}]}}]}]},
              ("projects[0].rows[0].group.rows[0]", "모르는 키 'txt' — 'text' 아닌가요?")),
-            ({"meta": {"design": "D"}}, ("meta.design", "쓸 수 없는 값 'D' (가능: A, B, C)")),
+            ({"meta": {"design": "E"}}, ("meta.design", "쓸 수 없는 값 'E' (가능: A, B, C, D)")),
             ({"meta": {"target_pages": [2]}}, ("meta.target_pages", "2개여야 함 (지금 1개)")),
             ({"meta": {"omit_sections": ["education"]}}, ("meta.omit_sections[0]", "쓸 수 없는 값 'education' (가능: summary, skills, experience, projects, other)")),
             ({"skills": "Go, Java"}, ("skills", "목록이어야 함 (지금 글자)")),

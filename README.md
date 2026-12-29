@@ -65,9 +65,9 @@
 
 가상 인물 예시 [`examples/example.yaml`](examples/example.yaml)로 만든 결과입니다.
 
-| A · 에디토리얼 | B · 스위스 그리드 (기본) | C · 다크 마스트헤드 |
-|:---:|:---:|:---:|
-| <img src="assets/design-a-p1.png" alt="디자인 A" width="260"/> | <img src="assets/design-b-p1.png" alt="디자인 B" width="260"/> | <img src="assets/design-c-p1.png" alt="디자인 C" width="260"/> |
+| A · 에디토리얼 | B · 스위스 그리드 (기본) | C · 다크 마스트헤드 | D · 라벨 열 |
+|:---:|:---:|:---:|:---:|
+| <img src="assets/design-a-p1.png" alt="디자인 A" width="260"/> | <img src="assets/design-b-p1.png" alt="디자인 B" width="260"/> | <img src="assets/design-c-p1.png" alt="디자인 C" width="260"/> | <img src="assets/design-d-p1.png" alt="디자인 D" width="260"/> |
 
 <details>
 <summary>디자인 B, 2쪽</summary>
@@ -349,7 +349,7 @@ AI 에이전트가 공고를 한 줄씩 분류하면(해 본 일인지, 필수 �
 
 | 옵션 | 설명 |
 |---|---|
-| `--design A\|B\|C` | 디자인 (기본: yaml `meta.design`, 없으면 B) |
+| `--design A\|B\|C\|D` | 디자인 (기본: yaml `meta.design`, 없으면 B) |
 | `--profile PATH` | 개인정보 yaml (기본: `data/profile/profile.yaml`) |
 | `--out DIR` | 산출물 폴더 (기본: `data/output`) |
 | `--offline` | 링크 접속 검사 생략 |
