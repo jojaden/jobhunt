@@ -369,6 +369,7 @@ The agent reads one writing guide, depending on the model it runs on. Newer mode
 | Placeholders | `【 】`, `TODO`, `TBD`, `[확인 필요]` … | Error |
 | Banned words & symbols | `references/style_rules.yaml` | Error |
 | Translationese | `translationese` in the same file | Warning |
+| Blank space | in design C, whether a section placed between skills and experience leaves the left side empty | Warning |
 | Project layout & trade-offs | same row labels, order and shape in every project; pros and cons for each option | Warning |
 | Summary tone | Every sentence in the first summary paragraph ends in `~니다` | Error |
 

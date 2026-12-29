@@ -233,7 +233,7 @@ def lint(resume, rules=None, texts=None):
 
 # ══════════════════════════════ PDF 검사 ══════════════════════════════
 def layout_issues(resume):
-    """프로젝트끼리 틀이 다른 곳: 칸 이름·순서·모양(글/수치/비교), 비교 칸의 장점·단점·보완. 모두 경고."""
+    """프로젝트끼리 틀이 다른 곳(칸 이름·순서·모양, 비교 칸의 장점·단점·보완)과 C안의 빈칸. 모두 경고."""
     issues = []
 
     def add(where, kind, msg, text=""):
@@ -255,6 +255,14 @@ def layout_issues(resume):
             if layout != common:
                 add(f"projects[{i}].rows", "프로젝트 틀", f"다른 프로젝트는 '{show(common)}'인데 여기는 '{show(layout)}'",
                     resume["projects"][i].get("title", ""))
+
+    meta = resume.get("meta") or {}
+    shown = {k for k in ("skills", "experience") if resume.get(k)} - set(meta.get("omit_sections", []))
+    if meta.get("design", "C") == "C" and len(shown) == 2:
+        for i, x in enumerate(resume.get("extra_sections") or []):
+            if x.get("after") == "skills":
+                add(f"extra_sections[{i}].after", "빈칸", "C안은 '기술' 옆에 '경력'이 놓여서, 사이에 섹션을 넣으면 왼쪽이 빕니다. "
+                    "after 를 experience 로 바꾸세요", x.get("title", ""))
 
     opts = [(f"projects[{i}].rows[{k}].options[{n}]", o)
             for i, p in enumerate(resume.get("projects") or []) for k, r in enumerate(p.get("rows") or [])
