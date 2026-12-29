@@ -705,6 +705,18 @@ class ConfigValues(unittest.TestCase):
                 self.assertIn("job_ids=678&country", self.first_request("wanted", {"job_ids": value}))
 
 
+class NinehireBotBlock(unittest.TestCase):
+    def test_posting_page_429_is_a_standing_refusal(self):
+        """목록은 열어 두고 공고 페이지만 429 로 막는 회사가 있어, 잠시 뒤 다시 받으라고 하지 않는다."""
+        url = "https://ganadalab.ninehire.site/job_posting/AbCd1234"
+        job = K.Job("ninehire", "r1", url, "가나다랩", "백엔드 개발자")
+        with replay({url: {"status": 429}}), self.assertRaises(K.Blocked) as caught:
+            providers.ninehire.detail(job)
+        self.assertNotIsInstance(caught.exception, K.RateLimited)
+        self.assertIn(f"나인하이어 HTTP 429: {url}", str(caught.exception))
+        self.assertNotIn("잠시 뒤", str(caught.exception))
+
+
 class Blocked(unittest.TestCase):
     def test_status_error(self):
         """403·429 는 응답 형식 변경이 아니다. 형식 변경을 잡던 곳은 그대로 잡는다."""

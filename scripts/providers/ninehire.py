@@ -10,7 +10,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import P, Job, ShapeError, html_body, get_json, http_get, load_yaml, url_part, Blocked, status_error, partial
+from jobkit import P, Job, ShapeError, html_body, get_json, http_get, load_yaml, url_part, Blocked, RateLimited, status_error, partial
 
 API = "https://api.ninehire.com/identity-access/homepage/recruitments"
 _ND = re.compile(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', re.S)
@@ -88,7 +88,11 @@ def collect(cfg: dict) -> List[Job]:
 
 
 def detail(job: Job) -> str:
-    jp = ((_next_data(job.url).get("props") or {}).get("pageProps") or {}).get("jobPosting") or {}
+    try:
+        nd = _next_data(job.url)
+    except RateLimited:   # 공고 페이지의 429 는 잠깐의 제한이 아니라 봇 차단이라 다음 수집에 미루지 않는다 (2026-10-06)
+        raise Blocked(f"차단됨(우회하지 않음): 나인하이어 HTTP 429: {job.url}")
+    jp = ((nd.get("props") or {}).get("pageProps") or {}).get("jobPosting") or {}
     return html_body(jp.get("content") or "")
 
 

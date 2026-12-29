@@ -84,13 +84,16 @@ def _collect(run: Run, seen_urls: FrozenSet[str]) -> Tuple[List[K.Job], Optional
 
 def _detail(mod: providers.Collector, j: K.Job, site: str, limited: Set[Tuple[str, str]],
             refused: Dict[str, Tuple[int, str]]) -> None:
-    """429 를 받은 (공급원, 사이트)에는 더 요청하지 않고, 요청하지 못한 공고는 다음 수집에 미룬다(extra["deferred"]).
+    """429 를 받으면 더 요청하지 않고, 요청하지 못한 공고는 다음 수집에 미룬다(extra["deferred"]). 멈추는 범위는
+    회사 사이트는 공고 주소의 호스트(같은 채용 시스템의 다른 회사에 번지지 않게), 채용 보드는 (공급원, 사이트)다
+    (보드는 공고 주소의 호스트가 갈려도 본문 요청이 한 곳으로 간다).
     403 은 공고 주소의 호스트에서 이어서 두 번이면 멈춘다(htmllinks 와 같은 규칙). 이때 요청하지 못한 공고는 본문 없이
     기록한다: 영영 막힌 곳이면 미뤄서는 한 번도 못 들어온다.
     refused: 호스트 → (이어진 403 수, 이유). 사이트마다 스레드 하나라 같은 칸을 겹쳐 쓰지 않는다."""
-    board, host = (mod.__name__, site), urlsplit(j.url).hostname or ""
+    host = urlsplit(j.url).hostname or ""
+    scope = (mod.__name__, site if mod in providers.BOARDS.values() else host)
     listed = bool(j.text)       # 목록에서 본문까지 받아 둔 공고는 요청이 없어, 막거나 403 수를 지우지 않는다
-    if not listed and board in limited:
+    if not listed and scope in limited:
         j.extra["deferred"] = True
         return
     count, why = refused.get(host, (0, ""))
@@ -103,7 +106,7 @@ def _detail(mod: providers.Collector, j: K.Job, site: str, limited: Set[Tuple[st
         except Exception as e:
             why = K.describe(e)
             if isinstance(e, K.RateLimited):
-                limited.add(board)
+                limited.add(scope)
             elif isinstance(e, K.Blocked):
                 refused[host] = (count + 1, why)
             elif not listed:

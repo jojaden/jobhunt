@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import yaml
 
-from support import TMP, K
+from support import TMP, K, providers, replay
 
 import scan
 
@@ -404,6 +404,65 @@ class BodyRefusal(unittest.TestCase):
         self.assertEqual([r["status"] for r in K.read_history()], ["added"] * 10)
         self.assertIn("본문을 못 받은 공고 7건", out)
         self.assertNotIn("미룬 공고", out)
+
+    def test_ninehire_bot_block_does_not_hold_back_postings(self):
+        """나인하이어의 공고 페이지 429 는 잠깐의 요청 제한이 아니라 봇 차단이라, 미루지 않고 본문 없이 기록한다."""
+        ninehire = providers.ninehire
+        responses, runs = {}, []
+        for letter, company, count, page in (
+                ("a", "너더식품", 4, {"status": 429, "html": "Too Many Requests"}),
+                ("b", "러머물산", 2, {"next_data": {"props": {"pageProps": {"jobPosting": {"content": "<p>서버 개발</p>"}}}}})):
+            results = [{"status": "in_progress", "recruitmentId": f"{letter}{n}", "addressKey": f"{letter}{n}",
+                        "title": f"백엔드 개발자 {n}"} for n in range(1, count + 1)]
+            responses[f"{ninehire.API}?companyId={letter}&page=1&countPerPage=50&order=created_at_desc"] = {
+                "json": {"count": count, "results": results}}
+            responses.update({f"https://{letter}.ninehire.site/job_posting/{r['addressKey']}": page for r in results})
+            runs.append((company, ninehire, {"name": company, "careers_url": f"https://{letter}.ninehire.site", "company_id": letter}))
+
+        with replay(responses) as fake:
+            _, out = self.run_scan(*runs)
+        self.assertEqual(sum("a.ninehire.site/job_posting/" in u for u, _ in fake.calls), 2)
+        self.assertEqual([r["status"] for r in K.read_history()], ["added"] * 6)
+        for name in ("b1", "b2"):
+            self.assertIn("서버 개발", K.read_text(os.path.join(K.P["inbox"], f"{K.TODAY}_ninehire-b_{name}.md")))
+        self.assertIn("본문을 못 받은 공고 4건", out)
+        self.assertNotIn("미룬 공고", out)
+
+    def test_rate_limit_stays_with_its_company(self):
+        """같은 채용 시스템을 써도 한 회사의 429 로 다른 회사의 본문을 미루지 않는다."""
+        greetinghr = providers.greetinghr
+        query = {"queryKey": ["getOpeningById"], "state": {"data": {"data": {"openingsInfo": {"detail": "<p>서버 개발</p>"}}}}}
+        page = {"next_data": {"props": {"pageProps": {"dehydratedState": {"queries": [query]}}}}}
+        responses, runs = {}, []
+        for letter, company, count, response in (("a", "너더식품", 3, {"status": 429}), ("b", "러머물산", 2, page)):
+            jobs = [K.Job("greetinghr", f"{letter}{n}", f"https://{letter}.career.greetinghr.com/ko/o/{n}", company,
+                          f"백엔드 개발자 {n}") for n in range(1, count + 1)]
+            responses.update({j.url: response for j in jobs})
+            mod = SimpleNamespace(__name__=greetinghr.__name__, detail=greetinghr.detail, collect=lambda cfg, jobs=jobs: jobs)
+            runs.append((company, mod, {}))
+
+        with replay(responses) as fake:
+            _, out = self.run_scan(*runs)
+        self.assertEqual([u for u, _ in fake.calls],
+                         [f"https://{h}.career.greetinghr.com/ko/o/{n}" for h, n in (("a", 1), ("b", 1), ("b", 2))])
+        self.assertEqual([r["url"][8] + r["url"][-1] for r in K.read_history()], ["a1", "b1", "b2"])
+        self.assertRegex(out, r"너더식품 +본문 요청 제한\(429\)으로 다음 수집에 미룬 공고 2건")
+
+    def test_rate_limit_covers_every_host_of_a_job_board(self):
+        """공고 주소가 kr. 와 www. 로 갈려도 본문 요청은 한 곳으로 가므로, 429 뒤에는 더 요청하지 않는다."""
+        linkedin = providers.linkedin
+        jobs = [K.Job("linkedin", jid, f"https://{sub}.linkedin.com/jobs/view/{jid}", company, "백엔드 개발자")
+                for jid, sub, company in (("11111111", "kr", "너더식품"), ("22222222", "www", "러머물산"), ("33333333", "kr", "버서상사"))]
+        saved = linkedin.collect, linkedin.time.sleep
+        linkedin.collect, linkedin.time.sleep = lambda cfg: jobs, lambda s: None
+        try:
+            with replay({f"{linkedin.BASE}/jobPosting/11111111": {"status": 429}}) as fake:
+                _, out = self.run_scan(("linkedin", linkedin, {}))
+        finally:
+            linkedin.collect, linkedin.time.sleep = saved
+        self.assertEqual({u for u, _ in fake.calls}, {f"{linkedin.BASE}/jobPosting/11111111"})
+        self.assertEqual([r["url"][-8:] for r in K.read_history()], ["11111111"])
+        self.assertIn("본문 요청 제한(429)으로 다음 수집에 미룬 공고 2건", out)
 
 
 if __name__ == "__main__":
