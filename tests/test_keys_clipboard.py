@@ -12,10 +12,12 @@ from unittest import mock
 
 from support import HERE  # noqa: F401  (scripts 경로와 임시 keys.FILE)
 
+import dart
 import keys
 
 DART = "0123456789abcdef0123456789abcdef01234567"
 NPS = "Fake+Key/" * 9 + "abc=="
+OLD = "f" * 40
 
 
 class Clipboard(unittest.TestCase):
@@ -103,6 +105,61 @@ class Clipboard(unittest.TestCase):
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             self.assertEqual(keys.main(["set", "dart", "--clipboard"]), 1)
         self.assertNotIn(DART, out.getvalue())
+
+    # ── 이미 저장한 키가 있을 때: 클립보드의 엉뚱한 글이 쓰던 키를 지우지 않는다
+    def replace(self, pings, env=None):
+        """pings: 키 값 → ping 이 낼 예외 (None 이면 성공)."""
+        keys.save("dart", OLD)
+        self.tool("pbpaste", DART)
+
+        def ping(name, key):
+            if pings.get(key):
+                raise pings[key]
+        out = io.StringIO()
+        with mock.patch.object(keys, "ping", side_effect=ping), mock.patch.dict(os.environ, env or {}), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = keys.main(["set", "dart", "--clipboard"])
+        for key in (DART, OLD, *(env or {}).values()):
+            self.assertNotIn(key, out.getvalue())
+        return code, keys._read_file()["dart"], out.getvalue()
+
+    def test_old_key_kept_when_new_is_rejected(self):
+        code, stored, shown = self.replace({DART: RuntimeError(dart.KEY_HELP)})
+        self.assertEqual((code, stored), (1, OLD))
+        self.assertIn("그대로", shown)
+
+    def test_new_key_kept_when_old_is_rejected_too(self):
+        code, stored, _ = self.replace({DART: RuntimeError(dart.KEY_HELP), OLD: RuntimeError(dart.KEY_HELP)})
+        self.assertEqual((code, stored), (1, DART))
+
+    def test_old_key_kept_when_check_says_nothing(self):
+        for failure in (OSError("x"), RuntimeError("DART 요청 제한 (하루 2만 건): 내일 다시")):
+            with self.subTest(failure=type(failure).__name__):
+                code, stored, _ = self.replace({DART: failure, OLD: failure})
+                self.assertEqual((code, stored), (1, OLD))
+
+    def test_passing_key_replaces_old(self):
+        self.assertEqual(self.replace({})[:2], (0, DART))
+
+    def test_checks_the_stored_value_not_the_environment(self):
+        code, stored, shown = self.replace({DART: RuntimeError(dart.KEY_HELP)}, env={"JOBHUNT_DART_KEY": "e" * 40})
+        self.assertEqual((code, stored), (1, OLD))
+        self.tool("pbpaste", DART)
+        os.remove(keys.FILE)
+        with mock.patch.object(keys, "ping") as ping, mock.patch.dict(os.environ, {"JOBHUNT_DART_KEY": "e" * 40}), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(keys.main(["set", "dart", "--clipboard"]), 0)
+        ping.assert_called_once_with("dart", DART)
+        self.assertIn("JOBHUNT_DART_KEY", out.getvalue())
+
+    def test_bom_and_refusal_names_the_fallback(self):
+        self.tool("pbpaste", "\ufeff" + DART + "\r\n")
+        self.assert_saved("dart", DART)
+        for text in ("", "\ufeff", "메모"):
+            self.tool("pbpaste", text)
+            code, shown = self.run_set()
+            self.assertEqual(code, 1)
+            self.assertIn("jobhunt keys set dart 로", shown)
 
 
 class Guide(unittest.TestCase):

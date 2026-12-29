@@ -58,8 +58,10 @@ def _read_file() -> Dict[str, str]:
 def get(name: str) -> Optional[str]:
     """키 값. 환경 변수 → 설정 파일. 공공데이터포털의 인코딩된 키(%2B …)를 넣었어도 원래 값으로 푼다."""
     v = os.environ.get(KEYS[name]["env"]) or _read_file().get(name)
-    if not v:
-        return None
+    return _decode(name, v) if v else None
+
+
+def _decode(name: str, v: str) -> str:
     return urllib.parse.unquote(v) if name == "data_go_kr" and "%" in v else v
 
 
@@ -138,6 +140,27 @@ def read_clipboard() -> Optional[str]:
     return None
 
 
+def _check(name: str, value: str) -> Optional[Exception]:
+    """환경 변수가 아니라 받은 값 그대로 불러 본다. 써지면 None."""
+    try:
+        ping(name, _decode(name, value))
+    except (RuntimeError, K.ShapeError, OSError) as e:
+        return e
+    return None
+
+
+def _why(e: Exception) -> str:
+    # 연결 오류의 글에는 키가 든 주소가 있을 수 있어 종류만 쓴다
+    return f"연결 실패 ({type(e).__name__})" if isinstance(e, OSError) else str(e)
+
+
+def _rejected(name: str, value: str) -> bool:
+    """서비스가 이 키를 거절했는가. 연결 실패나 요청 제한처럼 키 탓이 아닌 실패는 거절이 아니다."""
+    import dart
+    import nps
+    return str(_check(name, value)) == (nps.KEY_HELP if name == "data_go_kr" else dart.KEY_HELP)
+
+
 def set_key(name: str, clipboard: bool = False) -> int:
     if clipboard:
         text = read_clipboard()
@@ -145,12 +168,12 @@ def set_key(name: str, clipboard: bool = False) -> int:
             print(f"클립보드를 읽을 수 없습니다. 터미널에서 jobhunt keys set {name} 로 직접 입력하세요. "
                   "아무것도 바꾸지 않았습니다.", file=sys.stderr)
             return 1
-        value = text.strip()
+        value = text.strip().lstrip("\ufeff").strip()
         # 40자리 영숫자는 DART 키: 그대로 받으면 공공데이터포털에 보내게 된다
         dart_left = name == "data_go_kr" and re.fullmatch(KEYS["dart"]["shape"], value)
         if dart_left or not re.fullmatch(KEYS[name]["shape"], value):
-            print(f"클립보드의 글이 {name} 키 모양이 아닙니다 (내용은 보여 주지 않음). 키를 다시 복사하세요. "
-                  "아무것도 바꾸지 않았습니다.", file=sys.stderr)
+            print(f"클립보드의 글이 {name} 키 모양이 아닙니다 (내용은 보여 주지 않음). 키를 다시 복사하거나 "
+                  f"터미널에서 jobhunt keys set {name} 로 직접 입력하세요. 아무것도 바꾸지 않았습니다.", file=sys.stderr)
             return 1
     elif sys.stdin.isatty():
         print(guide(name), file=sys.stderr)
@@ -161,18 +184,27 @@ def set_key(name: str, clipboard: bool = False) -> int:
     if not value:
         print("키를 받지 못했습니다. 아무것도 바꾸지 않았습니다.", file=sys.stderr)
         return 1
+    # 클립보드 글은 사용자가 눈으로 보지 않은 값이라, 쓰던 키가 있으면 확인하고 나서 덮는다
+    old = _read_file().get(name)
+    guard = bool(clipboard and old and old != value)
+    failed = _check(name, value) if guard else None
+    if failed and old and not _rejected(name, old):
+        print(f"확인 실패: {_why(failed)}\n원래 저장돼 있던 키를 그대로 두고 새 값은 저장하지 않았습니다. "
+              f"새 키가 맞으면 잠시 뒤 다시 하거나 jobhunt keys set {name} 로 직접 입력하세요.")
+        return 1
     save(name, value)
     print(f"저장함: {FILE} (권한 600)")
     if os.environ.get(KEYS[name]["env"]):
         print(f"주의: 환경 변수 {KEYS[name]['env']} 가 설정 파일보다 먼저 쓰입니다.")
-    try:
-        ping(name, get(name) or "")
-        print("확인: 이 키로 불러 써짐")
-    except (RuntimeError, K.ShapeError) as e:
-        print(f"확인 실패: {e}")
+    if not guard:
+        failed = _check(name, value)
+    if isinstance(failed, OSError):
+        print(f"확인하지 못함, {_why(failed)}. 저장은 됐습니다.")
+    elif failed:
+        print(f"확인 실패: {failed}")
         return 1
-    except OSError as e:
-        print(f"확인하지 못함, 연결 실패 ({type(e).__name__}). 저장은 됐습니다.")
+    else:
+        print("확인: 이 키로 불러 써짐")
     return 0
 
 
