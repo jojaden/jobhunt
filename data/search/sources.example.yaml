@@ -10,8 +10,8 @@ title_filter:
   # words 가 있으면 제외하되 unless 의 말이 함께 있으면 남긴다: "프론트엔드/백엔드 개발자", "백엔드 (신입/경력)".
   # 다른 직군 이름은 negative 가 아니라 여기 둔다. unless 에는 내 직군 말만 (Software Engineer 처럼 넓은 말은 넣지 않는다)
   negative_unless:
-    - { words: [프론트엔드, Frontend, iOS, Android], unless: [백엔드, Backend, 서버, Server Engineer, Server Developer, Server/, /Server] }
-    - { words: [인턴], unless: [/경력, 경력/, ·경력, 경력·, 년 이상, 시니어, Senior] }     # "(인턴/신입/경력)" 은 남긴다
+    - { words: [프론트엔드, Frontend, iOS, Android], unless: [백엔드, Backend, 서버, Server] }
+    - { words: [인턴], unless: [경력, 년 이상, 시니어, Senior] }     # "(인턴/신입/경력)" 은 남긴다
     - { words: [신입, Junior], unless: [경력, 시니어, Senior, 년차, 년 이상] }
 
 # 연차: 공고에 연차 숫자가 있을 때만 적용(원티드·점핏).
