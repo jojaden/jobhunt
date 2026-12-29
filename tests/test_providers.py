@@ -408,16 +408,48 @@ class EveryProviderBlocked(unittest.TestCase):
                 with self.assertRaisesRegex(K.Blocked, "차단됨"):
                     mod.collect(cfg)
 
-    def test_htmllinks_page_blocked(self):
-        """공고 쪽 하나가 403 이면 조용히 빼지 않고, 더 요청하지 않는다."""
-        base = "https://careers.example/jobs"
-        cfg = {"careers_url": base, "links": r"/jobs/\d+", "name": "가나다랩"}
-        responses = {base: {"html": '<title>채용</title><a href="/jobs/1">a</a><a href="/jobs/2">b</a><a href="/jobs/3">c</a>'},
-                     f"{base}/1": {"html": '<title>백엔드 개발자</title>'}, f"{base}/2": {"status": 403}}
-        with replay(responses):
-            jobs = providers.htmllinks.collect(cfg)
-        self.assertEqual([j.id for j in jobs], ["1"])
+    BASE = "https://careers.example/jobs"
+
+    def htmllinks(self, *statuses):
+        """공고 링크를 상태 값 수만큼 걸고, 쪽마다 그 상태를 돌려준다. (결과, 요청한 공고 번호)"""
+        links = "".join(f'<a href="/jobs/{i}">x</a>' for i in range(1, len(statuses) + 1))
+        responses = {self.BASE: {"html": f"<title>채용</title>{links}"}}
+        for i, status in enumerate(statuses, 1):
+            responses[f"{self.BASE}/{i}"] = {"status": status, "html": "<title>백엔드 개발자</title>"}
+        cfg = {"careers_url": self.BASE, "links": r"/jobs/\d+", "name": "가나다랩"}
+        with replay(responses) as fake:
+            try:
+                return providers.htmllinks.collect(cfg), [u.rsplit("/", 1)[1] for u, _ in fake.calls[1:]]
+            except K.Blocked as e:
+                return e, [u.rsplit("/", 1)[1] for u, _ in fake.calls[1:]]
+
+    def test_htmllinks_one_refused_page_is_skipped(self):
+        """공고 쪽 하나의 403 은 그 공고만 빼고, 주소를 알린다."""
+        jobs, asked = self.htmllinks(403, 200, 200)
+        self.assertEqual(([j.id for j in jobs], asked), (["2", "3"], ["1", "2", "3"]))
+        self.assertFalse(jobs.broken)
+        self.assertIn(f"{self.BASE}/1", jobs.why)
+        self.assertIn("403", jobs.why)
+
+    def test_htmllinks_two_refusals_in_a_row_stop(self):
+        jobs, asked = self.htmllinks(403, 200, 403, 403, 200)
+        self.assertEqual(([j.id for j in jobs], asked), (["2"], ["1", "2", "3", "4"]))
+        self.assertTrue(jobs.broken)
         self.assertIn("차단됨", jobs.why)
+        self.assertIn(f"{self.BASE}/1", jobs.why)
+
+    def test_htmllinks_rate_limit_stops_at_once(self):
+        jobs, asked = self.htmllinks(200, 429, 200)
+        self.assertEqual(([j.id for j in jobs], asked), (["1"], ["1", "2"]))
+        self.assertFalse(jobs.broken)
+        self.assertIn("요청 제한", jobs.why)
+
+    def test_htmllinks_nothing_received_raises(self):
+        for statuses, count in (((403, 403, 200), 2), ((403, 404, 403), 3), ((429, 200), 1)):
+            with self.subTest(statuses):
+                error, asked = self.htmllinks(*statuses)
+                self.assertIsInstance(error, K.Blocked)
+                self.assertEqual(len(asked), count)
 
 
 class LaterPageKeepsJobs(unittest.TestCase):

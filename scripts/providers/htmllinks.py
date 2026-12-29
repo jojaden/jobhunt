@@ -56,19 +56,28 @@ def collect(cfg: dict) -> List[Job]:
     m = re.search(r"<title[^>]*>(.*?)</title>", body, re.S)
     site = _site(html_text(m.group(1)) if m else "")
     jobs: List[Job] = []
-    failed: Optional[Exception] = None
+    refused: List[str] = []
+    in_a_row = 0
+    stop = last = None
     for url in urls:
         status, title, text = _page(url)
-        if status in (403, 429):                     # 조용히 빼지 않고, 더 요청하지 않는다
-            error = status_error(status, f"공고 쪽 HTTP {status}: {url}")
-            if not jobs:
-                raise error
-            failed = error
-            break
+        if status in (403, 429):                     # 조용히 빼지 않는다
+            last = status_error(status, f"공고 쪽 HTTP {status}: {url}")
+            in_a_row += 1
+            # 403 하나는 그 공고만 막은 것일 수 있다. 이어서 막히거나 429 면 사이트가 거절하는 것이라 더 요청하지 않는다
+            if status == 429 or in_a_row == 2:
+                stop = last
+                break
+            refused.append(url)
+            continue
+        in_a_row = 0
         title = _clean(title, site)
         if status == 200 and title:
             jobs.append(Job(f"html:{host}", url.rstrip("/").rsplit("/", 1)[-1], url, cfg.get("name") or host, title, text=text))
-    return partial(jobs, failed)
+    if last and not jobs:
+        raise last
+    skipped = f"차단됨(403) 공고 쪽 {len(refused)}개는 건너뜀: {', '.join(refused)}" if refused else ""
+    return partial(jobs, stop, skipped)
 
 
 def detail(job: Job) -> str:
