@@ -588,6 +588,20 @@ class LaterPageKeepsJobs(unittest.TestCase):
         self.assertEqual(len(jobs), 1)
         self.assertTrue(jobs.broken)
 
+    def test_greetinghr_later_refusal_is_named(self):
+        """공고 하나가 형식 변경으로 실패한 뒤 403 을 받으면 차단됨을 알린다."""
+        base = "https://careers.example.com"
+        links = [f"https://ganadalab.career.greetinghr.com/ko/o/{i}" for i in (1, 2, 3)]
+        nd = {"props": {"pageProps": {"dehydratedState": {"queries": [
+            {"queryKey": ["getOpeningById"], "state": {"data": {"data": {"openingsInfo": {"status": "OPEN", "title": "백엔드"}}}}}]}}}}
+        first = {"html": f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(nd)}</script>'}
+        gone = {"status": 404}
+        with replay({base + "/ko/home": gone, base: gone, base + "/jobs": [gone, {"html": " ".join(links)}],
+                     links[0]: first, links[1]: {"html": "<html></html>"}, links[2]: {"status": 403}}):
+            jobs = providers.greetinghr.collect({"careers_url": base + "/jobs"})
+        self.assertIn("차단됨", jobs.why)
+        self.assertTrue(jobs.broken)
+
     def test_broken_json_on_later_page(self):
         """다음 쪽이 200 인데 JSON 이 아니어도(점검 화면·잘린 응답) 받은 공고는 남긴다."""
         url = providers.ninehire.API + "?companyId=c1&page={}&countPerPage=50&order=created_at_desc"

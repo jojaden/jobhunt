@@ -83,7 +83,7 @@ def _from_links(cfg: dict) -> Optional[List[Job]]:
         try:
             nd = _next_data(url)
         except (ShapeError, OSError, ValueError) as e:
-            if failed is None or isinstance(failed, RateLimited):     # 429 보다 다른 실패를 남긴다
+            if failed is None or not isinstance(e, RateLimited):     # 429 가 앞선 다른 실패를 덮지 않는다
                 failed = e
             if isinstance(e, Blocked):
                 break
