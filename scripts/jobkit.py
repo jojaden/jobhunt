@@ -144,7 +144,7 @@ def http_post(url: str, body: Union[dict, str], **kw: Any) -> Tuple[int, str]:
 def get_json(url: str, **kw: Any) -> Any:
     status, body = http_get(url, **kw)
     if status != 200:
-        raise ShapeError(f"HTTP {status}: {url}")
+        raise status_error(status, f"HTTP {status}: {url}")
     try:
         return json.loads(body)
     except ValueError:
@@ -153,6 +153,29 @@ def get_json(url: str, **kw: Any) -> Any:
 
 class ShapeError(Exception):
     """응답 형식이 예상과 다름. 조용히 0건으로 넘기지 않고 보고한다."""
+
+
+class Blocked(ShapeError):
+    """HTTP 403·429: 사이트가 요청을 거절함. 응답 형식 변경이 아니라 차단됨·요청 제한으로 보고하고 우회하지 않는다.
+    ShapeError 를 잇는 것은, 막히면 다른 방법을 쓰던 곳(except ShapeError)이 그대로 동작하게 하기 위해서다."""
+
+
+class RateLimited(Blocked):
+    """HTTP 429. 잠시 뒤 다시 받으면 되는 것이라, 받은 것이 있으면 실패로 치지 않는다."""
+
+
+def status_error(status: int, what: str) -> ShapeError:
+    """200 이 아닌 응답에 올릴 오류. what 에는 HTTP 번호와 무엇을 받다 그랬는지를 적는다."""
+    if status == 403:
+        return Blocked(f"차단됨(우회하지 않음): {what}")
+    if status == 429:
+        return RateLimited(f"요청 제한(잠시 뒤 다시): {what}")
+    return ShapeError(what)
+
+
+def describe(e: BaseException) -> str:
+    """보고에 적을 오류 글. 차단은 글 자체가 설명이라 클래스 이름을 붙이지 않는다."""
+    return str(e) if isinstance(e, Blocked) else f"{type(e).__name__}: {e}"
 
 
 def url_part(pattern: str, url: str, group: int = 0) -> str:
@@ -164,19 +187,73 @@ def url_part(pattern: str, url: str, group: int = 0) -> str:
     return m.group(group)
 
 
+JOBKOREA_ID = re.compile(r"jobkorea\.co\.kr/Recruit/GI_Read/(\d+)", re.I)
+
+
 def url_key(url: str) -> str:
     """같은 공고인지 비교할 때 쓰는 주소 열쇠. LinkedIn 은 공고 내용이 바뀌면 주소의 제목·회사 조각도 바꾸지만
-    끝의 공고 번호는 그대로라 linkedin:{번호} 로 맞춘다. 그 밖의 주소는 그대로. 기록하는 주소는 바꾸지 않는다."""
+    끝의 공고 번호는 그대로라 linkedin:{번호} 로 맞춘다. 잡코리아는 들어온 길에 따라 주소 꼬리(?Oem_Code=…)가 달라
+    jobkorea:{번호} 로 맞춘다. 그 밖의 주소는 그대로. 기록하는 주소는 바꾸지 않는다."""
+    jk = JOBKOREA_ID.search(url or "")
+    if jk:
+        return f"jobkorea:{jk.group(1)}"
     m = re.search(r"linkedin\.com/jobs/view/(?:[^/?#]*?-)?(\d{8,})(?:[/?#]|$)", url or "")
     return f"linkedin:{m.group(1)}" if m else url
 
 
 class Partial(list):
-    """일부만 받은 collect 결과 (예: 요청 제한으로 멈춤). 받은 공고는 그대로 쓰고, why 는 수집 보고에 남긴다."""
+    """일부만 받은 collect 결과 (요청 제한·차단으로 멈춤, 쪽수 상한). 받은 공고는 그대로 쓰고, why 는 수집 보고에 남긴다.
+    broken 이면 실패해서 덜 받은 것이라 수집이 실패(종료 코드 1)로 끝난다."""
 
-    def __init__(self, jobs: Iterable[Job], why: str) -> None:
+    def __init__(self, jobs: Iterable[Job], why: str, broken: bool = False) -> None:
         super().__init__(jobs)
         self.why = why
+        self.broken = broken
+
+
+def partial(jobs: List[Job], failed: Optional[BaseException] = None, *notes: str) -> List[Job]:
+    """중간에 실패했거나(failed) 덜 받은 까닭(notes: 쪽수 상한·요청 제한 등)이 있으면 Partial, 아니면 그대로."""
+    why = ([f"{describe(failed)} — 받은 것까지만 씀"] if failed else []) + [n for n in notes if n]
+    broken = failed is not None and not isinstance(failed, RateLimited)
+    return Partial(jobs, "; ".join(why), broken) if why else jobs
+
+
+def cut_note(board: str, cuts: Sequence[Tuple[str, int, Optional[int]]]) -> str:
+    """쪽수 상한 때문에 덜 받은 검색어 (검색어, 받은 수, 총건수) → 보고 글. 덜 받은 것이 없으면 빈 글."""
+    if not cuts:
+        return ""
+    each = ", ".join(f"'{kw}' {total}건 중 {got}건" if total is not None else f"'{kw}' {got}건(총건수를 못 읽음, 더 있을 수 있음)"
+                     for kw, got, total in cuts)
+    return f"{each}만 받음 — 더 받으려면 sources.yaml boards.{board}.max_pages 를 늘림"
+
+
+CAREERS = ("신입", "경력", "전체")
+
+
+def board_career(cfg: dict, board: str) -> str:
+    """sources.yaml boards.<board>.career. 없으면 경력."""
+    v = cfg.get("career", "경력")
+    if v not in CAREERS:
+        raise ValueError(f"sources.yaml boards.{board}.career 는 {' | '.join(CAREERS)} 중 하나: {v!r}")
+    return v
+
+
+def max_pages(cfg: dict, where: str, default: int) -> int:
+    """sources.yaml 의 <where>.max_pages. 없으면 default."""
+    v = cfg.get("max_pages", default)
+    if type(v) is not int or v < 1:          # true 는 int 의 하위 타입이라 type 으로 본다
+        raise ValueError(f"sources.yaml {where}.max_pages 는 1 이상의 정수여야 함: {v!r}")
+    return v
+
+
+def config_list(cfg: dict, key: str, default: Sequence = ()) -> list:
+    """sources.yaml 의 목록 값. 하나만 적은 값(keywords: 백엔드, job_ids: 678)은 글자마다 돌지 않게 한 칸짜리 목록으로 본다."""
+    v = cfg.get(key)
+    if v is None:
+        return list(default)
+    if v == "":
+        return []
+    return [v] if isinstance(v, (str, int)) else list(v)
 
 
 def html_text(s: Optional[str]) -> str:

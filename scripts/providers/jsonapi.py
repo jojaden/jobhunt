@@ -28,10 +28,10 @@ import json
 import re
 import sys
 from functools import lru_cache
-from typing import List, Optional
+from typing import List, Optional, Tuple
 from urllib.parse import parse_qs, urlencode, urlparse
 
-from jobkit import P, Job, ShapeError, html_text, http_get, http_post, load_yaml, norm_company
+from jobkit import P, Job, ShapeError, html_text, http_get, http_post, load_yaml, norm_company, status_error, partial
 
 _ND = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
 _FIELD = re.compile(r"\{([\w.]+)\}")
@@ -161,34 +161,42 @@ def _request(url: str, post=None, headers=None):
 def _fetch(url: str, post=None, headers=None):
     status, body = _request(url, post, headers)
     if status != 200:
-        raise ShapeError(f"HTTP {status}: {url}")
-    if body.lstrip().startswith(("{", "[")):
-        return json.loads(body)
-    m = _ND.search(body)
-    if m:
-        return json.loads(m.group(1))
+        raise status_error(status, f"HTTP {status}: {url}")
+    try:
+        if body.lstrip().startswith(("{", "[")):
+            return json.loads(body)
+        m = _ND.search(body)
+        if m:
+            return json.loads(m.group(1))
+    except ValueError:
+        raise ShapeError(f"JSON 이 깨짐: {url}")
     raise ShapeError(f"JSON 도 __NEXT_DATA__ 도 아님: {url}")
 
 
-def _items(spec: dict) -> list:
+def _items(spec: dict) -> Tuple[list, Optional[Exception]]:
+    """(목록, 중간에 실패한 이유)."""
     post, headers = spec.get("post"), spec.get("headers")
     data = _fetch(spec["list"], post, headers)
     items = _get(data, spec["items"])
     if not isinstance(items, list):
         raise ShapeError(f"목록 위치 {spec['items']} 에 목록이 없음: {spec['list']}")
     total = _get(data, spec["total"]) if spec.get("total") else None
-    for _ in range(50):
-        if not (isinstance(total, int) and len(items) < total and spec.get("offset") and isinstance(post, dict)):
-            break
-        post = dict(post, **{spec["offset"]: len(items)})
-        more = _get(_fetch(spec["list"], post, headers), spec["items"]) or []
-        if not more:
-            break
-        items += more
-    if isinstance(total, int) and len(items) < total:
+    failed: Optional[Exception] = None
+    try:
+        for _ in range(50):
+            if not (isinstance(total, int) and len(items) < total and spec.get("offset") and isinstance(post, dict)):
+                break
+            post = dict(post, **{spec["offset"]: len(items)})
+            more = _get(_fetch(spec["list"], post, headers), spec["items"]) or []
+            if not more:
+                break
+            items += more
+    except (ShapeError, OSError) as e:
+        failed = e
+    if not failed and isinstance(total, int) and len(items) < total:
         raise ShapeError(f"전체 {total}건 중 {len(items)}건만 받음 (페이지 설정 확인): {spec['list']}")
     where = spec.get("where") or {}
-    return [x for x in items if all(_get(x, k) == v for k, v in where.items())]
+    return [x for x in items if all(_get(x, k) == v for k, v in where.items())], failed
 
 
 _MONTHS = "january february march april may june july august september october november december".split()
@@ -209,8 +217,9 @@ def _date(v) -> str:
 def collect(cfg: dict) -> List[Job]:
     spec = spec_of(cfg)
     src = f"{cfg.get('ats') or 'api'}:{norm_company(cfg.get('name') or urlparse(cfg['careers_url']).netloc)}"
-    jobs = []
-    for x in _items(spec):
+    jobs: List[Job] = []
+    items, failed = _items(spec)
+    for x in items:
         jid, title = _val(x, spec["id"]), _val(x, spec["title"])
         if jid in (None, "") or not title:
             raise ShapeError(f"id·제목 필드 없음 ({spec['id']}, {spec['title']}): {spec['list']}")
@@ -220,7 +229,7 @@ def collect(cfg: dict) -> List[Job]:
         jobs.append(Job(src, str(jid), _fill(spec["url"], x), cfg.get("name") or src, html_text(str(title)),
                         location=str(_val(x, spec.get("location")) or ""), closes_at=_date(_val(x, spec.get("closes"))),
                         text=html_text(str(_val(x, spec.get("text")) or "")), extra=extra))
-    return jobs
+    return partial(jobs, failed)
 
 
 def _strings(o, out):
@@ -243,7 +252,7 @@ def _plain(html: str) -> str:
 def _detail_text(url: str, post=None, headers=None) -> str:
     status, body = _request(url, post, headers)
     if status != 200:
-        raise ShapeError(f"상세 HTTP {status}: {url}")
+        raise status_error(status, f"상세 HTTP {status}: {url}")
     if body.lstrip().startswith(("{", "[")):
         return "\n\n".join(_plain(s) for s in _strings(json.loads(body), []))
     return _plain(body)

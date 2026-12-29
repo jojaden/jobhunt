@@ -12,7 +12,7 @@ from typing import Dict, List, Optional, Protocol
 
 from jobkit import Job
 
-from . import greenhouse, greetinghr, hiworks, htmllinks, jsonapi, jumpit, kakao, lever, line, linkedin, naver, nhn, ninehire, remember, saramin, toss, wanted, woowa
+from . import greenhouse, greetinghr, hiworks, htmllinks, jobkorea, jsonapi, jumpit, kakao, lever, line, linkedin, naver, nhn, ninehire, remember, saramin, toss, wanted, woowa
 
 
 
@@ -32,10 +32,19 @@ class Provider(Collector, Protocol):
     def handles(self, url: str) -> bool: ...
 
 
-BOARDS: Dict[str, Provider] = {"wanted": wanted, "jumpit": jumpit, "linkedin": linkedin, "saramin": saramin, "remember": remember}
-ALL: List[Provider] = [wanted, jumpit, linkedin, saramin, remember, greenhouse, lever, toss, nhn, kakao, greetinghr, ninehire, naver, woowa, line, hiworks, htmllinks, jsonapi]
+BOARDS: Dict[str, Provider] = {"wanted": wanted, "jumpit": jumpit, "linkedin": linkedin, "saramin": saramin, "jobkorea": jobkorea,
+                              "remember": remember}
+ALL: List[Provider] = [wanted, jumpit, linkedin, saramin, jobkorea, remember, greenhouse, lever, toss, nhn, kakao, greetinghr, ninehire, naver, woowa, line, hiworks, htmllinks, jsonapi]
 BY_ATS: Dict[str, Provider] = {"greetinghr": greetinghr, "ninehire": ninehire, "greenhouse": greenhouse, "hiworks": hiworks,   # sources.yaml 의 ats: (discover.py 가 적음)
           **{name: jsonapi for name in jsonapi.PRESETS}}                                               # workday·recruiter·roundhr·workable·ashby·skcareers
+
+
+def board(name: str, cfg: dict) -> Optional[Provider]:
+    """sources.yaml boards 항목 → 공급원 모듈 (없으면 None: 직접 확인 채널).
+    검색어 없이 jobkorea 를 켜 둔 설정은 직접 확인용으로 쓰던 것이라 그대로 둔다."""
+    if name == "jobkorea" and not cfg.get("keywords"):
+        return None
+    return BOARDS.get(name)
 
 
 def for_company(c: dict) -> Optional[Provider]:

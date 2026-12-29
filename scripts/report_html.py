@@ -192,11 +192,11 @@ def _manual(pipe: str):
     """스크립트가 못 도는 채널과 그 확인 결과, 그리고 판정하지 못한 공고 (references/judgment.md §2)."""
     import providers
     src, checks = K.load_yaml(K.P["sources"]), K.load_yaml(K.P["checks"])
-    chans = [(n, c) for n, c in (src.get("boards") or {}).items() if c.get("enabled") and n not in providers.BOARDS]
+    chans = [(n, c) for n, c in (src.get("boards") or {}).items() if c.get("enabled") and providers.board(n, c) is None]
     chans += [(c["name"], c) for c in src.get("companies") or [] if providers.for_company(c) is None]
     names = {x for x, _ in chans}
     # 자동 수집되는 보드·회사 (별칭 포함). 자동 수집으로 바뀌기 전의 직접 확인 기록은 다시 볼 곳이 아니다
-    auto = {K.norm_company(n) for n, c in (src.get("boards") or {}).items() if c.get("enabled") and n in providers.BOARDS}
+    auto = {K.norm_company(n) for n, c in (src.get("boards") or {}).items() if c.get("enabled") and providers.board(n, c)}
     auto |= {K.norm_company(c["name"]) for c in src.get("companies") or [] if providers.for_company(c) is not None}
     chans += [(n, {}) for n in checks if n not in names and K.norm_company(n) not in auto]   # sources.yaml 밖에서 따로 확인한 채널
     sites, leads = [], []
@@ -205,6 +205,9 @@ def _manual(pipe: str):
         sites.append(dict(name=BOARD_NAMES.get(n, n), url=b.get("url") or c.get("careers_url") or "", how=b.get("how") or "",
                           result=k.get("result") or "확인 기록 없음", checked=str(k.get("checked") or ""),
                           memo=k.get("memo") or b.get("note") or ""))
+    # 잡코리아는 손으로 확인하다 자동 수집으로 바뀐 곳이라, 그때 적어 둔 판정 못 한 공고는 계속 보인다
+    for n in dict.fromkeys([x for x, _ in chans] + ["jobkorea"]):
+        k = checks.get(n) or {}
         for l in k.get("leads") or []:
             l = l if isinstance(l, dict) else dict(title=l)
             leads.append(dict(company=BOARD_NAMES.get(n, n), title=l.get("title") or "", url=l.get("url") or "",

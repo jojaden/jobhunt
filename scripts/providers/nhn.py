@@ -3,7 +3,7 @@
 import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, get_json, html_text
+from jobkit import Job, ShapeError, get_json, html_text, partial
 
 API = "https://careers.nhn.com/v1/job-postings"
 
@@ -24,7 +24,8 @@ def collect(cfg: dict) -> List[Job]:
         jobs.append(Job("nhn", p["id"], f"https://careers.nhn.com/recruits/{p['id']}", (p.get("corporation") or {}).get("name", "NHN"),
                         p["name"], location=m.group(1) if m else "", closes_at=(p.get("postingEndDatetime") or "")[:10],
                         extra=dict(career=(p.get("careerType") or {}).get("name"))))
-    return jobs
+    total, got = d.get("totalCount"), len(d["result"])
+    return partial(jobs, None, f"{total}건 중 {got}건만 받음 — 한 번에 100건까지만 읽음" if isinstance(total, int) and total > got else "")
 
 
 def _strings(o):

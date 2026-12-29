@@ -9,7 +9,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, html_text, http_get, url_part
+from jobkit import Job, ShapeError, html_text, http_get, url_part, status_error, partial
 
 Q = "rcrt/loadJobList.do?annoId=&sw=&subJobCdArr=&sysCompanyCdArr=&empTypeCdArr=&entTypeCdArr=&workAreaCdArr=&firstIndex={}"
 HOSTS = ("recruit.navercorp.com", "recruit.navercloudcorp.com", "recruit.naverfincorp.com", "recruit.webtoonscorp.com")
@@ -21,28 +21,35 @@ def _host(url: str) -> str:
 
 
 def collect(cfg: dict) -> List[Job]:
-    host, jobs, first = _host(cfg["careers_url"]), [], 0
-    while True:
-        status, body = http_get(f"https://{host}/" + Q.format(first))
-        if status != 200:
-            raise ShapeError(f"네이버 채용 목록 HTTP {status}: {host}")
-        try:
-            d = json.loads(body)
-        except ValueError:
-            raise ShapeError(f"네이버 채용 목록 JSON 아님: {host}")
-        if not isinstance(d.get("list"), list):          # 공고가 없어도 "list": [] 가 온다 (2026-10-08 실측)
-            raise ShapeError(f"네이버 채용 목록에 list 없음: {host}")
-        for x in d["list"]:
-            end = x.get("endYmd") or ""
-            jobs.append(Job(f"naver:{host.split('.')[1]}", str(x["annoId"]), f"https://{host}/rcrt/view.do?annoId={x['annoId']}",
-                            x.get("sysCompanyCdNm") or cfg.get("name") or host, re.sub(r"^\[[^\]]+\]\s*", "", x["annoSubject"]),
-                            location="판교" if x.get("workAreaCd") == "0010" else "",
-                            closes_at=f"{end[:4]}-{end[4:6]}-{end[6:8]}" if len(end) == 8 else "상시",
-                            extra=dict(entry=x.get("entTypeCdNm"), job=x.get("subJobCdNm"))))
-        first += 10
-        if first >= int(d.get("totalSize") or 0) or not d.get("list"):
-            break
-    return jobs
+    host, first = _host(cfg["careers_url"]), 0
+    failed: Optional[Exception] = None
+    jobs: List[Job] = []
+    try:
+        while True:
+            status, body = http_get(f"https://{host}/" + Q.format(first))
+            if status != 200:
+                raise status_error(status, f"네이버 채용 목록 HTTP {status}: {host}")
+            try:
+                d = json.loads(body)
+            except ValueError:
+                raise ShapeError(f"네이버 채용 목록 JSON 아님: {host}")
+            if not isinstance(d.get("list"), list):          # 공고가 없어도 "list": [] 가 온다 (2026-10-08 실측)
+                raise ShapeError(f"네이버 채용 목록에 list 없음: {host}")
+            for x in d["list"]:
+                end = x.get("endYmd") or ""
+                jobs.append(Job(f"naver:{host.split('.')[1]}", str(x["annoId"]), f"https://{host}/rcrt/view.do?annoId={x['annoId']}",
+                                x.get("sysCompanyCdNm") or cfg.get("name") or host, re.sub(r"^\[[^\]]+\]\s*", "", x["annoSubject"]),
+                                location="판교" if x.get("workAreaCd") == "0010" else "",
+                                closes_at=f"{end[:4]}-{end[4:6]}-{end[6:8]}" if len(end) == 8 else "상시",
+                                extra=dict(entry=x.get("entTypeCdNm"), job=x.get("subJobCdNm"))))
+            first += 10
+            if first >= int(d.get("totalSize") or 0) or not d.get("list"):
+                break
+    except (ShapeError, OSError) as e:
+        if not jobs:
+            raise
+        failed = e
+    return partial(jobs, failed)
 
 
 def _view(url: str) -> str:
@@ -50,7 +57,7 @@ def _view(url: str) -> str:
     if status == 404:
         return ""
     if status != 200:
-        raise ShapeError(f"네이버 채용 상세 HTTP {status}")
+        raise status_error(status, f"네이버 채용 상세 HTTP {status}")
     return html
 
 

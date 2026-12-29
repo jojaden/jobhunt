@@ -10,7 +10,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, html_text, http_get, url_part
+from jobkit import Job, ShapeError, html_text, http_get, url_part, status_error
 
 API = "https://recruit-api.gabiaoffice.hiworks.com/v1/career-site"
 _VIEW = re.compile(r"^(https?://[^/]+)/recruit/view/([a-z0-9]{6})/?$")
@@ -26,7 +26,7 @@ def _get(path: str, domain: str):
     if status == 404:
         return None
     if status != 200:
-        raise ShapeError(f"하이웍스 채용 HTTP {status}: {path}")
+        raise status_error(status, f"하이웍스 채용 HTTP {status}: {path}")
     try:
         return json.loads(body).get("data")
     except ValueError:

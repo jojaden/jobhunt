@@ -8,7 +8,7 @@
 import json
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, html_text, http_get
+from jobkit import Job, ShapeError, html_text, http_get, status_error, partial
 
 BASE = "https://career.woowahan.com"
 
@@ -16,7 +16,7 @@ BASE = "https://career.woowahan.com"
 def _get(path: str) -> dict:
     status, body = http_get(BASE + path)
     if status != 200:
-        raise ShapeError(f"우아한형제들 HTTP {status}: {path}")
+        raise status_error(status, f"우아한형제들 HTTP {status}: {path}")
     try:
         return json.loads(body)
     except ValueError:
@@ -24,21 +24,28 @@ def _get(path: str) -> dict:
 
 
 def collect(cfg: dict) -> List[Job]:
-    jobs, page = [], 0
-    while True:
-        d = (_get(f"/w1/recruits?page={page}&size=50") or {}).get("data") or {}
-        if not isinstance(d.get("list"), list):          # 공고가 없어도 data.list: [] 가 온다 (2026-10-08 실측)
-            raise ShapeError("우아한형제들 목록에 data.list 없음")
-        for x in d["list"]:
-            end = (x.get("recruitEndDate") or "")[:10]
-            jobs.append(Job("woowa", x["recruitNumber"], f"{BASE}/recruitment/{x['recruitNumber']}/detail",
-                            cfg.get("name") or "우아한형제들", x["recruitName"], location="서울 송파",
-                            closes_at="상시" if end.startswith("9999") or not end else end,
-                            extra=dict(career=(x.get("careerRestrictionMinYears"), x.get("careerRestrictionMaxYears")))))
-        page += 1
-        if page >= int(d.get("totalPageNumber") or 0):
-            break
-    return jobs
+    jobs: List[Job] = []
+    page = 0
+    failed: Optional[Exception] = None
+    try:
+        while True:
+            d = (_get(f"/w1/recruits?page={page}&size=50") or {}).get("data") or {}
+            if not isinstance(d.get("list"), list):          # 공고가 없어도 data.list: [] 가 온다 (2026-10-08 실측)
+                raise ShapeError("우아한형제들 목록에 data.list 없음")
+            for x in d["list"]:
+                end = (x.get("recruitEndDate") or "")[:10]
+                jobs.append(Job("woowa", x["recruitNumber"], f"{BASE}/recruitment/{x['recruitNumber']}/detail",
+                                cfg.get("name") or "우아한형제들", x["recruitName"], location="서울 송파",
+                                closes_at="상시" if end.startswith("9999") or not end else end,
+                                extra=dict(career=(x.get("careerRestrictionMinYears"), x.get("careerRestrictionMaxYears")))))
+            page += 1
+            if page >= int(d.get("totalPageNumber") or 0):
+                break
+    except (ShapeError, OSError) as e:
+        if not jobs:
+            raise
+        failed = e
+    return partial(jobs, failed)
 
 
 def detail(job: Job) -> str:

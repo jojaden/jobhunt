@@ -272,12 +272,13 @@ jobhunt where                        # 개인 자료 폴더 위치 (jobhunt --he
 | 원티드, 점핏 | 공개 JSON 목록·상세 | `scan.py` |
 | LinkedIn | 비로그인 공개 API, 한국어 공고만 (영어 전용 JD 제외) | `scan.py` |
 | 사람인 | 검색 페이지 HTML → 공고 상세 | `scan.py` |
+| 잡코리아 | 검색 페이지 → 공고 본문 | `scan.py` (`keywords` 가 있을 때) |
 | 리멤버 | 공개 검색 API (목록에 본문 포함) | `scan.py` |
 | Greenhouse·Lever 기업 (당근, 쿠팡, 크래프톤, 채널톡 …) | 공식 공개 API | `scan.py` |
 | 토스 전 계열사, 네이버, 카카오, NHN, greetinghr·나인하이어 기업, 공고 링크가 HTML에 있는 채용 페이지 | 채용 사이트 JSON·HTML | `scan.py` (회사는 `discover.py`가 찾아 넣음) |
 | Workday·Workable·Ashby·잡플렉스(recruiter.co.kr)·라운드HR·SK Careers 기업 | 채용 시스템 공개 목록 API | `scan.py` (`discover.py`가 채용 시스템을 판별·검증) |
 | 첫 화면에 공고 목록이 없는 자체 채용 사이트 (탭·버튼 뒤, 스크립트로 그림) | 탐색 때 한 번 찾은 목록 API(`jsonapi`)·사이트맵 | `scan.py` (`discover.py probe`가 헤드리스 브라우저로 찾아 둠, 매주 수집은 브라우저 없이) |
-| 잡코리아, 봇 차단·토큰이 필요한 기업 사이트 | HTML·브라우저·Firecrawl | AI 에이전트가 회사별 읽는 법(`sources.yaml`의 `browse`)과 [`references/judgment.md`](references/judgment.md) §2 유형표대로 수집하고 `jobhunt scan --add`로 넣음. 결과는 공고 현황표의 "직접 확인한 곳" 장에 남김(자동 수집으로 바뀐 회사는 빠짐) |
+| 봇 차단·토큰이 필요한 기업 사이트 | HTML·브라우저·Firecrawl | AI 에이전트가 회사별 읽는 법(`sources.yaml`의 `browse`)과 [`references/judgment.md`](references/judgment.md) §2 유형표대로 수집하고 `jobhunt scan --add`로 넣음. 결과는 공고 현황표의 "직접 확인한 곳" 장에 남김(자동 수집으로 바뀐 회사는 빠짐) |
 
 - **거르는 기준:** 제목 키워드, 요구 연차(숫자가 있을 때), 근무지, 이미 본 공고(다른 사이트에 같은 공고 포함. 회사 이름의 `(주)` 같은 법인 표기와 '개발자'·'개발' 차이는 무시), 제외 회사, 지원 후 재지원 쿨다운(기본 6개월), 영어 전용 JD(설정 시).
 - **같은 공고일 수 있는 공고:** 다른 사이트에 같은 회사의 거의 같은 제목, 또는 이름 앞이 같은 회사(계열사·바뀐 이름)의 같은 제목으로 올라온 공고는 거르지 않고 대기함 줄에 `[같은 공고일 수 있음]`을 붙입니다. 선별 때 본문이 같으면 먼저 한 판정을 그대로 씁니다. 회사 이름이 바뀌었다면 `sources.yaml`의 `company_aliases`에 예전 이름을 넣어 두세요.

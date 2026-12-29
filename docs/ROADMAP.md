@@ -75,7 +75,7 @@ scan ──► search/pipeline.md ──► 1차 선별(brief.md) ──► eval
 | Greenhouse | `boards-api.greenhouse.io/v1/boards/{회사}/jobs` (당근·쿠팡·크래프톤 등) | 공식 공개 API |
 | 기업 채용 사이트 | 토스·NHN·네이버 JSON, greetinghr·roundhr 페이지 | 회사별로 확인하며 추가 |
 | 사람인 | 검색 페이지 + `relay/view-detail?rec_idx=` 상세, 공식 OpenAPI는 키 필요 | 2단계에서 확인 |
-| 잡코리아 | 검색 페이지 + `/Recruit/GI_Read/{id}` 상세 | 2단계에서 확인 |
+| 잡코리아 | 검색 페이지 + `/Recruit/GI_Read/{id}` 상세 | 수집 중 (2026-12-29) |
 | 프로그래머스 커리어 | 도메인 없음 | 제외 |
 
 원티드·점핏·기업 사이트 JSON은 비공식 엔드포인트다. 개인 용도로 요청 간격을 두고 쓰며, 형식이 바뀌면 `references/sources.md`를 고친다.
@@ -88,7 +88,7 @@ scan ──► search/pipeline.md ──► 1차 선별(brief.md) ──► eval
 |---|---|---|
 | 1 | 데이터 계약, 모드 문서(`modes/`), 수집 방법 문서, `SKILL.md` 라우터, 기존 career-ops 개인 설정 이전 | 완료 (2026-09-29) |
 | 2 | `scripts/scan.py` + `scripts/providers/`(원티드·점핏·LinkedIn·Greenhouse·토스·NHN·카카오·greetinghr). 회사 별칭(`company_aliases`)으로 사이트 간 중복 제거. 제목·연차·근무지 필터, 중복·제외 회사·쿨다운, `pipeline.md`·`scan-history.tsv`·`inbox/` 기록, `alive.py` 마감 확인, `weekly.sh` | 완료 (2026-09-29) |
-| 2b | 사람인 공급원 (검색 페이지 HTML, 2026-10-06 완료) · 잡코리아·리멤버 (HTML·브라우저 필요, 지금은 `references/sources.md`대로 수동) | 일부 완료 |
+| 2b | 사람인 공급원 (검색 페이지 HTML, 2026-10-06) · 리멤버 공급원 (검색 API, 2026-10-15) · 잡코리아 공급원 (검색 페이지, 2026-12-29) | 완료 (2026-12-29) |
 | 3 | 평가 리포트 형식 고정, `tracker.py`(상태값 검증, 재지원 쿨다운 연동, 통합 보고표) | 지원 현황 부분 완료 (2026-09-29) |
 | 4 | 평가의 요구사항 대응표 → 맞춤 yaml 자동 초안 (프로젝트 순서, SKILLS 교집합, 용어 치환) | 예정 |
 | 5 | 학습 루프: 결과(서류 합격·탈락)와 피드백을 모아 선별 기준·강조점 조정 제안 | 예정 |

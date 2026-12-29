@@ -10,7 +10,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import P, Job, ShapeError, html_body, http_get, load_yaml, url_part
+from jobkit import P, Job, ShapeError, html_body, get_json, http_get, load_yaml, url_part, Blocked, RateLimited, status_error, partial
 
 API = "https://api.ninehire.com/identity-access/homepage/recruitments"
 _ND = re.compile(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', re.S)
@@ -20,8 +20,10 @@ def _next_data(url: str) -> dict:
     status, body = http_get(url, accept="text/html")
     if status == 404:
         return {}
+    if status != 200:
+        raise status_error(status, f"나인하이어 HTTP {status}: {url}")
     m = _ND.search(body)
-    if status != 200 or not m:
+    if not m:
         raise ShapeError(f"나인하이어 __NEXT_DATA__ 없음: {url}")
     return json.loads(m.group(1))
 
@@ -44,42 +46,53 @@ def _company_from_posting(careers_url: str):
 def collect(cfg: dict) -> List[Job]:
     base = _base(cfg["careers_url"])
     cid = cfg.get("company_id")   # 채용 사이트 첫 화면이 봇 차단(HTTP 429)일 때도 목록 API 는 열려 있다 (2026-10-06)
+    blocked = None
     if not cid:
         try:
             hp = (((_next_data(base).get("props") or {}).get("pageProps") or {}).get("homepageProps") or {}).get("homepage") or {}
-        except ShapeError:
-            hp = {}
+        except ShapeError as e:
+            hp, blocked = {}, e if isinstance(e, Blocked) else None
         cid = hp.get("companyId")
     if not cid:
         cid, site = _company_from_posting(cfg["careers_url"])
         base = site or base
     if not cid:
+        if blocked:
+            raise blocked
         raise ShapeError(f"나인하이어 companyId 없음 (첫 화면 차단이면 sources.yaml 에 company_id 지정): {base}")
-    jobs, page = [], 1
-    while True:
-        status, body = http_get(f"{API}?companyId={cid}&page={page}&countPerPage=50&order=created_at_desc")
-        if status != 200:
-            raise ShapeError(f"나인하이어 목록 HTTP {status}")
-        d = json.loads(body)
-        if not isinstance(d.get("results"), list):
-            raise ShapeError("나인하이어 목록에 results 없음")
-        for r in d["results"]:
-            if r.get("status") != "in_progress" or r.get("isPrivate"):
-                continue
-            loc = " ".join(x.get("addressName") or "" for x in r.get("jobLocations") or [])
-            car = (r.get("career") or {}).get("range") or {}
-            jobs.append(Job(f"ninehire:{base.split('//')[1].split('.')[0]}", r["recruitmentId"], f"{base}/job_posting/{r['addressKey']}",
-                            cfg.get("name") or base, r.get("externalTitle") or r["title"], location=loc,
-                            closes_at=(r.get("deadlineValue") or "")[:10] or "상시",
-                            extra=dict(career=(car.get("over"), car.get("below")), group=(r.get("jobGroup") or {}).get("title"))))
-        if page * 50 >= (d.get("count") or 0):
-            break
-        page += 1
-    return jobs
+    jobs: List[Job] = []
+    page = 1
+    failed: Optional[Exception] = None
+    try:
+        while True:
+            d = get_json(f"{API}?companyId={cid}&page={page}&countPerPage=50&order=created_at_desc")
+            if not isinstance(d.get("results"), list):
+                raise ShapeError("나인하이어 목록에 results 없음")
+            for r in d["results"]:
+                if r.get("status") != "in_progress" or r.get("isPrivate"):
+                    continue
+                loc = " ".join(x.get("addressName") or "" for x in r.get("jobLocations") or [])
+                car = (r.get("career") or {}).get("range") or {}
+                jobs.append(Job(f"ninehire:{base.split('//')[1].split('.')[0]}", r["recruitmentId"], f"{base}/job_posting/{r['addressKey']}",
+                                cfg.get("name") or base, r.get("externalTitle") or r["title"], location=loc,
+                                closes_at=(r.get("deadlineValue") or "")[:10] or "상시",
+                                extra=dict(career=(car.get("over"), car.get("below")), group=(r.get("jobGroup") or {}).get("title"))))
+            if page * 50 >= (d.get("count") or 0):
+                break
+            page += 1
+    except (ShapeError, OSError) as e:
+        if not jobs:
+            raise
+        failed = e
+    return partial(jobs, failed)
 
 
 def detail(job: Job) -> str:
-    jp = ((_next_data(job.url).get("props") or {}).get("pageProps") or {}).get("jobPosting") or {}
+    try:
+        nd = _next_data(job.url)
+    except RateLimited:   # 공고 페이지의 429 는 잠깐의 제한이 아니라 봇 차단이라 다음 수집에 미루지 않는다 (2026-10-06)
+        raise Blocked(f"차단됨(우회하지 않음): 나인하이어 HTTP 429: {job.url}")
+    jp = ((nd.get("props") or {}).get("pageProps") or {}).get("jobPosting") or {}
     return html_body(jp.get("content") or "")
 
 
@@ -93,7 +106,7 @@ def _open_keys(cid: str) -> set:
     while True:
         status, body = http_get(f"{API}?companyId={cid}&page={page}&countPerPage=50&order=created_at_desc")
         if status != 200:
-            raise ShapeError(f"나인하이어 목록 HTTP {status}")
+            raise status_error(status, f"나인하이어 목록 HTTP {status}")
         d = json.loads(body)
         if not isinstance(d.get("results"), list):         # 형식이 바뀐 것을 '모두 마감'으로 읽지 않게
             raise ShapeError("나인하이어 목록에 results 없음")
