@@ -262,80 +262,56 @@ li {{ margin:4px 0; }}
 .other li {{ margin:7px 0; }}
 """
 
-# ── D안 · 라벨 열 (무채색 + 결과 값에만 파랑) ──
-# 왼쪽 열은 "이 칸이 무엇인가"(섹션명·번호·행 라벨), 오른쪽 열은 내용. 라벨과 내용이 같은 줄이라 글자로 뽑아도 붙어 나온다.
-D = dict(ink="#14171b", body="#2a3037", mut="#59626c", hair="#d3d8de", rule="#98a1ab", acc="#1a47b0")
-CSS_D = BREAKS + f"""
-@page {{ size:A4; margin:15mm 16mm 15mm 16mm; }}
-body {{ margin:0; background:#fff; color:{D['body']}; font:9.4pt/1.6 {SANS}; }}
-a {{ color:{D['ink']}; text-decoration:underline; text-decoration-thickness:0.6px; text-underline-offset:2.5px; }}
-b {{ color:{D['ink']}; }}
-code {{ font-family:{MONO}; font-size:8.7pt; color:{D['ink']}; background:#f1f3f5; padding:0 3px; }}
-mark.confirm {{ font-size:8.4pt; }}
-.hd .who {{ display:flex; flex-wrap:wrap; align-items:baseline; column-gap:12px; color:{D['ink']}; }}
-.hd .name {{ font-weight:800; font-size:23pt; letter-spacing:-0.03em; line-height:1.2; }}
-.hd .role {{ font-weight:600; font-size:14pt; letter-spacing:-0.02em; }}
-.hd .contact {{ margin-top:5px; font-size:9pt; }}
-.pf {{ font-size:9pt; }}
-.section, .row {{ display:grid; grid-template-columns:26mm minmax(0,1fr); column-gap:3mm; align-items:baseline; }}
-.section {{ margin-top:13px; padding-top:10px; border-top:1px solid {D['rule']}; }}
-.hd + .section, .section.projects {{ border-top:1.5px solid {D['ink']}; }}
-/* 라벨이 내용과 같은 줄이라 "라벨 뒤에서 끊지 않기"가 섹션 전체로 번지고, 모두 묶여 이름만 1쪽에 남는다 */
-.stitle, .row .label {{ page-break-after:auto; }}
-.section.projects {{ display:block; }}
-.section.stack > .stitle, .row.stack > .label, .projects > .stitle {{ page-break-after:avoid; }}
-.projects > .stitle {{ margin-bottom:6px; }}
-.projects ~ .section {{ page-break-inside:avoid; }}   /* 섹션 가로선만 앞쪽 끝에 남는 것을 막는다 */
-.section.stack > :last-child, .row.stack > .body {{ margin-left:29mm; }}
-.nb {{ white-space:nowrap; }}
-.section.stack, .row.stack {{ display:block; }}
-.stitle {{ font-weight:700; font-size:8.8pt; color:{D['ink']}; letter-spacing:0.05em; }}
-.summary-lead {{ margin:0 0 6px; font-size:11pt; line-height:1.55; font-weight:600; color:{D['ink']}; }}
+# ── D안 · 나란히 비교 (B안의 틀 + 두 안을 좌우 카드로) ──
+# B안 위에 다른 점만 덮어쓴다. 틀(본문 1단, 파란 번호, 요약 상자, 결과 띠)은 B안을 따라간다.
+CSS_D = CSS_B + f"""
+.hd {{ border-bottom-width:2px; padding-bottom:10px; }}
+.hd > div:first-child {{ display:flex; align-items:baseline; gap:12px; }}
+.hd .role {{ font-size:12pt; font-weight:600; color:{B['ink']}; margin:0; }}
+.pf {{ margin-top:8px; }}
+.section {{ margin-top:13px; }}
+.stitle {{ display:flex; align-items:center; gap:10px; margin-bottom:6px; }}
+.stitle::after {{ flex:1; width:auto; height:1px; margin:0; background:#aeb7c2; }}
+.summary-lead {{ font-size:10.4pt; font-weight:600; color:{B['ink']}; margin-bottom:5px; }}
 li {{ margin:2px 0; }}
-.skills {{ display:grid; grid-template-columns:minmax(26mm,max-content) minmax(0,1fr); gap:2px 3mm; }}
-.skills .line {{ display:contents; }}
+.skills .line {{ margin:2px 0; }}
 .exp {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; }}
-.exp + .exp {{ margin-top:11px; }}
-.exp h3 {{ font-size:10.5pt; margin:0; color:{D['ink']}; font-weight:700; }}
-.exp .period {{ font-size:9pt; color:{D['mut']}; }}
-.exp p, .exp ul {{ flex:0 0 100%; margin:1px 0 0; }}
+.exp .period {{ margin:0; }}
+.exp p, .exp ul {{ flex:0 0 100%; margin:2px 0 0; }}
 .timeline {{ display:table; padding:0; }}
 .timeline li {{ display:table-row; }}
-.timeline li > b:first-child {{ display:table-cell; width:29mm; padding-right:3mm; white-space:nowrap; font-weight:500; color:{D['mut']}; }}
-.project {{ margin-top:16px; padding-top:12px; border-top:1.5px solid {D['ink']}; }}
-.projects > .stitle + .project {{ border-top:none; margin-top:0; padding-top:0; }}
-.project h2 {{ display:grid; grid-template-columns:26mm minmax(0,1fr); column-gap:3mm; font-size:12.5pt; line-height:1.4; margin:0; font-weight:700; color:{D['ink']}; letter-spacing:-0.02em; }}
-.meta {{ margin:2px 0 0 29mm; display:flex; flex-wrap:wrap; justify-content:space-between; column-gap:14px; font-size:9pt; color:{D['mut']}; }}
-.meta .role {{ font-weight:600; color:{D['ink']}; }}
-.summary {{ margin:5px 0 0 29mm; }}
-/* 칸 안의 줄 간격과 칸 사이 간격이 비슷하면 어디까지가 한 칸인지 안 보인다. 연한 선은 칸, 진한 선은 프로젝트를 나눈다 */
-.row {{ margin:8px 0 0; padding-top:7px; border-top:1px solid {D['hair']}; line-height:1.48; }}
-.row li {{ margin:1px 0; }}
-.row .label {{ font-size:9pt; font-weight:700; color:{D['ink']}; }}
-.row .body p {{ margin:0 0 4px; }}
-.row ul, .keep {{ page-break-inside:avoid; }}
+.timeline li > b:first-child {{ display:table-cell; width:1%; padding-right:18px; white-space:nowrap; font-weight:600; }}
+.sub-title {{ margin-top:11px; }}
+.sub-block .sub-title {{ margin-top:0; }}
+.project {{ margin-top:16px; padding-top:13px; border-top:1px solid #aeb7c2; }}
+.stitle + .project {{ border-top:none; margin-top:0; padding-top:0; }}
+.project h2 {{ margin-bottom:1px; }}
+.meta {{ justify-content:space-between; margin-bottom:0; font-size:8.8pt; }}
+.summary {{ background:none; border-left:3px solid {B['acc']}; padding:0 0 0 11px; margin:7px 0 0; }}
+.row {{ margin:9px 0 0; }}
+.row ul, .options, .result, .keep {{ page-break-inside:avoid; }}
 .pstart > .keep {{ page-break-inside:auto; }}   /* 두 겹으로 묶으면 한 쪽을 넘는 칸에서 제목만 앞쪽에 남는다 */
-.result {{ page-break-inside:avoid; }}
-.kpi {{ display:flex; flex-wrap:wrap; align-items:baseline; column-gap:12px; }}
-.kpi .v {{ min-width:44mm; font-size:12pt; line-height:1.35; letter-spacing:-0.02em; font-weight:400; color:{D['mut']}; }}
-.kpi .v .to {{ font-weight:700; color:{D['acc']}; display:inline-block; }}
+.result {{ margin-top:3px; padding:5px 0; }}
+.kpi {{ padding:0 12px; display:flex; flex-wrap:wrap; align-items:baseline; column-gap:10px; }}
+.kpi .v {{ font-weight:500; color:{B['mut']}; }}
+.kpi .v .to {{ font-weight:800; color:{B['acc']}; display:inline-block; }}
 .kpi .v .to b {{ color:inherit; }}
-.kpi .k {{ flex:1 1 45mm; font-size:9pt; color:{D['body']}; }}
-.options {{ page-break-inside:auto; }}
-.opt {{ page-break-inside:avoid; color:{D['mut']}; }}
-.opt + .opt {{ margin-top:5px; }}
-.opt .t {{ font-weight:500; }}
-.opt .pt {{ display:grid; grid-template-columns:8mm minmax(0,1fr); column-gap:1.5mm; }}
-.opt .pt b {{ font-weight:500; color:inherit; }}
-.opt.adopted {{ color:{D['body']}; }}
-.opt.adopted .t {{ font-weight:700; color:{D['ink']}; }}
-.opt .pick {{ font-size:8.2pt; font-weight:700; color:#fff; background:{D['ink']}; padding:1px 6px; margin-left:5px; white-space:nowrap; }}
-.related {{ margin:7px 0 0 29mm; font-size:9pt; color:{D['mut']}; page-break-before:avoid; }}
-.sub-block {{ margin-top:11px; padding-top:9px; border-top:1px solid {D['hair']}; }}
-.sub-title {{ margin:8px 0 0; padding:7px 0 0 29mm; border-top:1px solid {D['hair']}; font-size:10pt; font-weight:700; color:{D['ink']}; }}
-.sub-block .sub-title {{ margin-top:0; padding-top:0; border-top:none; }}
-.sub-title + .row, .sub-title + .keep > .row:first-child {{ margin-top:3px; padding-top:0; border-top:none; }}
-.sub-title span {{ margin-right:5px; }}
+.kpi .k {{ font-size:8.6pt; color:{B['body']}; margin:0; }}
+.row.line {{ display:flex; gap:10px; align-items:baseline; }}
+.row.line .label {{ flex-shrink:0; margin:0; }}
+.row.line .body p {{ margin:0; }}
+.options {{ display:grid; gap:9px; margin-top:4px; }}
+.options.side {{ grid-template-columns:repeat(2,minmax(0,1fr)); }}
+.opt, .opt.adopted {{ margin:0; padding:7px 11px 8px; border:1px solid #cfd6de; line-height:1.5; }}
+.opt.adopted {{ border-color:{B['acc']}; background:none; }}
+.opt .t {{ display:block; margin:0 0 3px; }}
+.opt.adopted .t::after {{ content:none; }}
+.opt .pick {{ font-size:7.8pt; font-weight:800; background:{B['acc']}; color:#fff; padding:1px 6px; margin-left:5px; white-space:nowrap; }}
+.opt .pt {{ display:grid; grid-template-columns:8mm minmax(0,1fr); }}
+.opt .pt b {{ font-weight:600; color:inherit; }}
+.related {{ margin-top:6px; page-break-before:avoid; }}
+.other li {{ margin:3px 0; }}
+.projects ~ .section {{ page-break-inside:avoid; }}
 """
 
 DESIGNS = {"A": CSS_A, "B": CSS_B, "C": CSS_C, "D": CSS_D}
@@ -352,12 +328,6 @@ SECTION_ORDER = ["summary", "skills", "experience", "projects", "other"]
 
 
 # ══════════════════════════════ 조각 렌더러 ══════════════════════════════
-def label_cls(base, text):
-    """D안 왼쪽 열에 한 줄로 안 들어가는 라벨은 내용 위로 올린다. 두 줄이 되면 뽑은 글에서 라벨 사이에 본문이 끼어든다."""
-    width = sum(1 if ord(c) > 0x2000 else 0.62 for c in text)
-    return base + " stack" if width > 8 else base
-
-
 def dots(h):
     """가운뎃점으로 이은 목록이 줄을 바꿀 때 점이 다음 줄 첫머리로 가지 않게 앞말에 붙인다. 마크업이 있으면 그대로 둔다."""
     return h if "<" in h else re.sub(r"(\S+ ·) ", r'<span class="nb">\1</span> ', h)
@@ -365,15 +335,12 @@ def dots(h):
 
 def section(key_or_title, body, design):
     en, ko = TITLES.get(key_or_title, key_or_title) if isinstance(key_or_title, str) else key_or_title
-    if design == "D":
-        if key_or_title == "projects":
-            return f'<div class="section projects"><div class="stitle">{esc(en)}</div>{body}</div>'
-        return f'<div class="{label_cls("section", en)}"><div class="stitle">{esc(en)}</div><div>{body}</div></div>'
     if design == "C":
         t = f'<div class="stitle"><span class="ov">{esc(en)}</span>{esc(ko)}</div>'
     else:
         t = f'<div class="stitle">{esc(en)}</div>'
-    return f'<div class="section">{t}{body}</div>'
+    cls = "section projects" if design == "D" and key_or_title == "projects" else "section"
+    return f'<div class="{cls}">{t}{body}</div>'
 
 
 def bullets(items):
@@ -407,7 +374,7 @@ def options_d(items):
         body = "".join(f'<div class="pt"><b>{k}</b><span>{md(t)}</span></div>' if k else f"<div>{md(t)}</div>"
                        for k, t in points(o.get("body")))
         out.append(f'<div class="opt{" adopted" if pick else ""}"><div class="t">{md(o["title"])}{pick}</div>{body}</div>')
-    return f'<div class="options">{"".join(out)}</div>'
+    return f'<div class="options{" side" if len(out) == 2 else ""}">{"".join(out)}</div>'
 
 
 def kpis_d(items):
@@ -469,7 +436,7 @@ def row(r, design="B"):
         body = kpis_d(r["kpis"]) if design == "D" else kpis(r["kpis"])
     else:
         raise ValueError(f"알 수 없는 행 형식: {r}")
-    cls = label_cls("row", str(r.get("label", ""))) if design == "D" else "row"
+    cls = "row line" if design == "D" and isinstance(r.get("text"), str) else "row"      # 한 문단은 이름과 같은 줄에서 시작
     return f'<div class="{cls}"><div class="label">{label}</div><div class="body">{body}</div></div>'
 
 
@@ -525,11 +492,6 @@ def header(profile, resume, design):
     link_html = [f'<a href="{i["url"]}">{esc(i.get("label") or i["url"])}</a>' for i in pf_items]
     basic = [esc(x) for x in (profile.get("email"), profile.get("phone")) if x]
 
-    if design == "D":        # 링크를 한 번만 적는다: 설명이 있는 줄이 포트폴리오 줄
-        line = " · ".join(link_html) + (f' {md(pf["desc"])}' if pf.get("desc") else "")
-        return (f'<div class="hd"><div class="who"><div class="name">{name}</div>{role}</div>'
-                f'<div class="contact">{" · ".join(basic)}</div>{f"<div class=pf>{line}</div>" if link_html else ""}</div>')
-
     pf_box = ""
     if pf_items:
         desc = f' {md(pf["desc"])}' if pf.get("desc") else ""
@@ -540,9 +502,9 @@ def header(profile, resume, design):
         contact = "".join(f"<span>{x}</span>" for x in basic + link_html)
         return (f'<div class="mast"><div class="name">{name}</div>{role}'
                 f'<div class="contact">{contact}</div></div>{pf_box}')
-    if design == "B":
+    if design in ("B", "D"):
         lines = " · ".join(basic)
-        if link_html:
+        if link_html and design == "B":        # D안은 링크를 PORTFOLIO 줄에만 적는다
             lines += "<br>" + " · ".join(link_html)
         return (f'<div class="hd"><div><div class="name">{name}</div>{role}</div>'
                 f'<div class="contact">{lines}</div></div>{pf_box}')
@@ -593,7 +555,7 @@ def running_head(name):
     """D안 2쪽부터 위 여백에 이름과 쪽 번호. 아래에 두면 check.py 가 쪽 끝 제목을 찾을 때 본문 한 줄로 센다."""
     text = re.sub(r"[\\\"<\n]", " ", str(name))         # CSS 문자열과 <style> 을 끊을 수 있는 글자
     return ('@page { @top-right { content:"' + text + ' · " counter(page) " / " counter(pages); '
-            f'font:8.6pt {SANS}; color:{D["mut"]}; }} }} @page :first {{ @top-right {{ content:none; }} }}')
+            f'font:8.6pt {SANS}; color:{B["mut"]}; }} }} @page :first {{ @top-right {{ content:none; }} }}')
 
 
 def build_html(resume, profile, design="B"):
