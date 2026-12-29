@@ -3,7 +3,7 @@
 import os
 import unittest
 
-from support import K
+from support import HERE, K
 
 
 def _write(key, text):
@@ -22,6 +22,26 @@ class Filters(unittest.TestCase):
         self.assertEqual(K.title_ok("백엔드 인턴", tf), "skipped_title")           # 제외어가 우선
         self.assertEqual(K.title_ok("QA 백엔드", tf), "skipped_title")
         self.assertIsNone(K.title_ok("아무 제목", {"negative": ["인턴"]}))       # positive 가 없으면 제외어만
+
+    def test_title_ok_negative_unless(self):
+        """겸직·병기 제목은 남기고, 내 쪽 말 없이 다른 직군·연차만 적힌 제목은 그대로 뺀다."""
+        tf = {"positive": ["백엔드", "Software Engineer"], "negative": ["인턴"],
+              "negative_unless": [{"words": ["프론트엔드", "Frontend", "iOS"], "unless": ["백엔드", "Backend"]},
+                                  {"words": ["신입"], "unless": ["경력"]}]}
+        for t in ("프론트엔드/백엔드 개발자", "백엔드 개발자 (신입/경력)"):
+            self.assertIsNone(K.title_ok(t, tf), t)
+        for t in ("Software Engineer, Frontend", "신입 백엔드 개발자", "백엔드 인턴"):
+            self.assertEqual(K.title_ok(t, tf), "skipped_title", t)
+        no_unless = {"negative_unless": [{"words": ["iOS"]}]}
+        self.assertEqual(K.title_ok("iOS 개발자", no_unless), "skipped_title")   # unless 가 없으면 negative 와 같다
+
+    def test_example_title_filter_keeps_combined_roles(self):
+        """배포 예시(백엔드)로 새로 만든 설정은 겸직·신입/경력 병기 공고를 잃지 않는다."""
+        tf = K.load_yaml(os.path.join(os.path.dirname(HERE), "data", "search", "sources.example.yaml"))["title_filter"]
+        for t in ("프론트엔드/백엔드 개발자", "iOS·Android·Backend 개발자", "백엔드 개발자 (신입/경력)", "백엔드 개발자 (신입~3년차)"):
+            self.assertIsNone(K.title_ok(t, tf), t)
+        for t in ("프론트엔드 개발자", "iOS Software Engineer", "신입 백엔드 개발자", "백엔드 인턴"):
+            self.assertEqual(K.title_ok(t, tf), "skipped_title", t)
 
     def test_location_check(self):
         lf = {"always_allow": ["재택"], "block": ["부산", "경기"], "allow": ["서울", "판교"]}

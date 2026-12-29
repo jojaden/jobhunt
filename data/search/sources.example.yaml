@@ -6,7 +6,12 @@ title_filter:
   # 영어·한글 표기를 둘 다 넣는다 (Cloud Engineer / 클라우드 엔지니어). 게임 서버처럼 언어가 갈리는 직군은 직무명으로 빼지 말고
   # 통과시킨 뒤 자격요건의 언어·엔진으로 거른다 (score.py stack 게이트).
   positive: [백엔드, Backend, 서버 개발, Server Engineer, Software Engineer, Platform Engineer, 플랫폼 엔지니어, Cloud Engineer, 클라우드 엔지니어, 서버 프로그래머, DevOps]
-  negative: [프론트엔드, Frontend, iOS, Android, 인턴, 신입, Junior, QA]
+  negative: [인턴, QA]     # 제목에 있으면 무조건 제외
+  # words 가 있으면 제외하되 unless 의 말이 함께 있으면 남긴다: "프론트엔드/백엔드 개발자", "백엔드 (신입/경력)".
+  # 다른 직군 이름은 negative 가 아니라 여기 둔다. unless 에는 내 직군 말만 (Software Engineer 처럼 넓은 말은 넣지 않는다)
+  negative_unless:
+    - { words: [프론트엔드, Frontend, iOS, Android], unless: [백엔드, Backend, 서버, Server] }
+    - { words: [신입, Junior], unless: [경력, Senior, 년차] }
 
 # 연차: 공고에 연차 숫자가 있을 때만 적용(원티드·점핏).
 career_filter:

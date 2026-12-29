@@ -269,7 +269,13 @@ def _kw_hit(kw: str, title: str) -> bool:
 
 def title_ok(title: str, tf: dict) -> Optional[str]:
     """통과면 None, 아니면 제외 사유."""
-    if any(_kw_hit(k, title) for k in tf.get("negative", [])):
+    def has(words: Optional[Sequence[str]]) -> bool:
+        return any(_kw_hit(k, title) for k in words or [])
+
+    if has(tf.get("negative")):
+        return "skipped_title"
+    # 겸직·병기 제목(프론트엔드/백엔드, 신입/경력)은 내 쪽 말(unless)이 있으면 남긴다
+    if any(has(g.get("words")) and not has(g.get("unless")) for g in tf.get("negative_unless") or []):
         return "skipped_title"
     if tf.get("positive") and not any(_kw_hit(k, title) for k in tf["positive"]):
         return "skipped_title"
