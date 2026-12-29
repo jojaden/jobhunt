@@ -18,7 +18,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from http.client import HTTPMessage
-from typing import Any, Dict, IO, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple, TypedDict, Union, cast
+from typing import IO, Any, Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple, TypedDict, Union, cast
 from urllib.parse import urlsplit
 
 import yaml

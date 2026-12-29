@@ -591,7 +591,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="회사 찾기")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("collect"); p.add_argument("--skip-wanted", action="store_true")
-    p = sub.add_parser("jobs")
+    sub.add_parser("jobs")
     p = sub.add_parser("probe"); p.add_argument("--top", type=int, default=60); p.add_argument("--min", type=float, default=2.5)
     p.add_argument("--no-browser", action="store_true", help="헤드리스 브라우저 관찰(F)을 건너뜀")
     p.add_argument("--again", action="store_true")
