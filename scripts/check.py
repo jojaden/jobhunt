@@ -231,6 +231,42 @@ def lint(resume, rules=None, texts=None):
 
 
 # ══════════════════════════════ PDF 검사 ══════════════════════════════
+def layout_issues(resume):
+    """프로젝트끼리 틀이 다른 곳: 칸 이름·순서·모양(글/수치/비교), 비교 칸의 장점·단점·보완. 모두 경고."""
+    issues = []
+
+    def add(where, kind, msg, text=""):
+        issues.append(dict(level="warn", where=where, kind=kind, msg=msg, text=str(text)))
+
+    shapes = ("text", "bullets", "options", "kpis")
+    names = {"text": "글", "bullets": "목록", "options": "비교", "kpis": "수치"}
+    layouts = []
+    for p in resume.get("projects") or []:
+        rows = p.get("rows") or []
+        layouts.append([(str(r.get("label", "")), next(k for k in shapes if k in r)) for r in rows if any(k in r for k in shapes)])
+
+    def show(layout):
+        return " · ".join(f"{label}({names[k]})" for label, k in layout) or "칸 없음"
+
+    if layouts:
+        common = max(layouts, key=layouts.count)            # 가장 많이 쓴 틀. 같으면 앞 프로젝트의 틀
+        for i, layout in enumerate(layouts):
+            if layout != common:
+                add(f"projects[{i}].rows", "프로젝트 틀", f"다른 프로젝트는 '{show(common)}'인데 여기는 '{show(layout)}'",
+                    resume["projects"][i].get("title", ""))
+
+    opts = [(f"projects[{i}].rows[{k}].options[{n}]", o)
+            for i, p in enumerate(resume.get("projects") or []) for k, r in enumerate(p.get("rows") or [])
+            for n, o in enumerate(r.get("options") or [])]
+    marked = any("장점" in str(o.get("body", "")) and "단점" in str(o.get("body", "")) for _, o in opts)
+    for where, o in opts if marked else []:                 # 장점·단점으로 적기 시작한 이력서에서만 빠진 것을 본다
+        need = ("장점", "단점", "보완") if o.get("adopted") else ("장점", "단점")
+        missing = [w for w in need if w not in str(o.get("body", ""))]
+        if missing:
+            add(where, "비교 칸", f"{' · '.join(missing)} 없음", f'{o.get("title", "")} {o.get("body", "")}')
+    return issues
+
+
 def _norm(s):
     return re.sub(r"\s+", "", s or "")
 
@@ -298,7 +334,7 @@ def run_all(resume, pdf_path=None, offline=False):
     issues = schema_issues(resume)
     if issues:                        # 형식이 틀리면 다른 검사는 엉뚱한 곳에서 멈출 수 있다
         return dict(issues=issues, links=[], pages=None, errors=issues, warns=[])
-    issues = lint(resume)
+    issues = lint(resume) + layout_issues(resume)
     links, pages = [], None
     if pdf_path:
         pi, links, pages = pdf_checks(resume, pdf_path)

@@ -59,6 +59,7 @@ references/company_seed.yaml default candidates for company discovery (well-know
 references/yaml_schema.md   resume yaml format
 references/resume_guide_goal.md · resume_guide_detailed.md  how to write the resume; read only the one `modes/tailor.md` step 4 picks for your model
 references/writing_rules.md sentence rules for resumes and cover letters
+references/reader_check.md  what a first-time reader is asked about a finished resume, and how a remark improves the skill
 references/style_rules.yaml banned words · translationese · symbol limits (read by check.py)
 references/cover_letter.md  cover-letter structure, banned content, length
 references/interview_questions.md how interviewers ask: question styles, follow-up patterns, answer shapes, topic map

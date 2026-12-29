@@ -366,6 +366,7 @@ AI 에이전트가 공고를 한 줄씩 분류하면(해 본 일인지, 필수 �
 | 플레이스홀더 | `【 】`, `TODO`, `TBD`, `[확인 필요]` … | 오류 |
 | 금지어 · 기호 | `references/style_rules.yaml` | 오류 |
 | 번역투 · 개념어 | 같은 파일 `translationese` | 경고 |
+| 프로젝트 틀 · 비교 칸 | 프로젝트마다 칸 이름·순서·모양이 같은지, 견준 안마다 장점·단점이 있는지 | 경고 |
 | SUMMARY 말투 | 첫 문단 문장마다 `~니다`로 끝남 | 오류 |
 
 ## 📈 쓸수록 정확해지는 개인화
@@ -431,6 +432,7 @@ references/
   yaml_schema.md · resume.schema.json   이력서 yaml 형식 (설명 · 검사와 편집기 자동완성용 스키마)
   resume_guide_goal.md · resume_guide_detailed.md   이력서 글쓰기 지침 (모델에 따라 하나만 읽음)
   writing_rules.md           이력서·자소서 문장 규칙
+  reader_check.md            처음 보는 독자에게 묻는 것, 지적으로 스킬을 다듬는 방법
   style_rules.yaml           금지어 · 번역투 · 기호 한도
   cover_letter.md            자기소개서·지원서 문항 작성법
   interview_questions.md     면접 질문 방식·꼬리질문 패턴·답변 구조

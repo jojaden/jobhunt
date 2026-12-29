@@ -12,9 +12,9 @@ For resumes and cover letters. `jobhunt check` and `jobhunt cover-check` catch w
 | SUMMARY bullets, project text, OTHER | clipped (noun endings, `~함`) | "이미지를 화면 크기에 맞춰 내려 첫 화면 4.1초 → 1.6초" |
 
 - Say what was done and what came of it. A line that ends on 참여, 노력 or 기여 has not said it yet.
-- Within a project each fact appears once: the title, the summary box and the rows share the story out.
+- Within a project each fact appears once: the title, the summary box and the rows share the story out. The title may name the result and the choice that the rows then explain.
 - One modifier per phrase. Vary the length and shape of bullets, and the length of lists, instead of a steady three.
-- `→` is for a figure before and after, or a version or library replaced; describe flow and sequence in words.
+- `→` is for a figure before and after, a version or library replaced, or a state before and after in `kpis` ("수동 확인 → 없음"); describe flow and sequence in words.
 
 ## Readers outside the company
 

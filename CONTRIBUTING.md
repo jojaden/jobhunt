@@ -49,6 +49,8 @@ PR을 올리면 CI가 같은 테스트(Ubuntu·macOS × Python 3.10·3.12), ruff
 
 **이력서 형식** — `scripts/render.py`, `references/resume.schema.json`, `references/yaml_schema.md` 를 함께 고칩니다. 문서의 키가 스키마에 없으면 테스트가 실패합니다.
 
+**이력서 시험에서 나온 지적** — 쌓지 않고 합칩니다. 지적을 낳은 지침 문장을 먼저 고치고, 이미 있는 말의 새 예라면 그 말을 다듬거나 그대로 둡니다. 스크립트가 볼 수 있는 것은 `style_rules.yaml` 이나 `check.py` 로 옮기고(걸리는 예와 통과하는 예를 `tests/` 에) 지침에서는 뺍니다. 기준은 `references/reader_check.md` "Learning from a check". 지침을 고친 뒤에는 분야가 다른 가상 인물 두 명 이상의 자료로, 고친 내용을 모르는 작성자에게 써 보게 합니다.
+
 **`data/` 파일 형식** (제목, 표 머리, 키) — 스크립트와 모드 문서 양쪽을 고치고, 기존 사용자 자료를 옮기는 방법을 CHANGELOG 의 "data/ 이전" 줄에 적습니다 (또는 이전 스크립트).
 
 ## 5. 이슈 · 브랜치 · 커밋 · PR

@@ -368,6 +368,7 @@ The agent reads one writing guide, depending on the model it runs on. Newer mode
 | Placeholders | `【 】`, `TODO`, `TBD`, `[확인 필요]` … | Error |
 | Banned words & symbols | `references/style_rules.yaml` | Error |
 | Translationese | `translationese` in the same file | Warning |
+| Project layout & trade-offs | same row labels, order and shape in every project; pros and cons for each option | Warning |
 | Summary tone | Every sentence in the first summary paragraph ends in `~니다` | Error |
 
 ## 📈 Personalization That Compounds
@@ -433,6 +434,7 @@ references/
   yaml_schema.md · resume.schema.json   Resume YAML format (guide · schema for checks and editor autocomplete)
   resume_guide_goal.md · resume_guide_detailed.md   Resume writing guides (one is read, depending on the model)
   writing_rules.md           Sentence rules for resumes and cover letters
+  reader_check.md            What a first-time reader is asked, and how remarks improve the skill
   style_rules.yaml           Banned words, translationese, symbol limits
   cover_letter.md            Cover letter and application-question writing
   interview_questions.md     How interviewers ask: question styles, follow-ups, answer shapes

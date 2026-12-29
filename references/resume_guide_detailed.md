@@ -5,7 +5,7 @@ Step-by-step writing guidance: a project block with fixed parts, and a target fo
 ## Whole document
 
 - A 15-second scan document. Page 1 must show the summary, skills, and the start of the lead project.
-- At most 5 projects; pick, don't include everything. Ones far from the posting drop to one OTHER line.
+- 3–4 projects, 5 at most, picked with the table in `modes/tailor.md` step 1. The rest drop to one OTHER line.
 - With company experience, the EXPERIENCE timeline runs without a long blank stretch (up to 3–4 lines per year). Without it, side, school or open-source projects lead.
 - Tech stack: what overlaps with the posting, up to 8–12 items. Someone who has used fewer lists fewer.
 
@@ -17,13 +17,13 @@ Step-by-step writing guidance: a project block with fixed parts, and a target fo
 요약 바    맡은 범위: 무엇을 누구와 나눠 어디까지 맡았나 1~2줄 (문제와 결과는 아래 칸에서)
 문제       상황 + 왜 중요한지(사용자·서비스·팀에 준 영향) 2~3줄
 원인 규명  어떻게 찾았나 (로그, 재현, 코드 추적, 측정, 사용자 관찰, 데이터 비교) 1~2줄
-선택지     실제로 견준 안만, 3개까지 (없으면 칸을 빼고 고른 이유를 실행에). 기각안은 장점을 먼저 인정하고 단점으로 기각. 채택안은 근거와 약점 통제 방법까지
-실행       불릿 3~4개. 행동 동사 + 구체 기법
-결과       KPI 2~3개 (큰 숫자 + 설명). 숫자가 없으면 달라진 점을 글로
+선택지     실제로 견준 안만, 3개까지. 안마다 **장점** · **단점**을 같은 말로 적고, 채택안에는 단점을 어떻게 다뤘는지 **보완**까지 (자료에 없으면 묻고, 모르면 뺌)
+실행       불릿 1~4개. 위 칸에서 말하지 않은 것만. 행동 동사 + 구체 기법
+결과       KPI 1~3개 (큰 숫자 + 설명). 숫자가 없으면 달라진 점을 짧은 말로 같은 칸에 ("수동 확인 → 없음")
 ↳ 관련 글  1~2개
 ```
 
-- Write each part from the material. A part the material says nothing about, or that would repeat the part before it, is left out, not filled.
+- Write each part from the material. A part the material says nothing about, or that would repeat the part before it, is left out, not filled. All projects keep the same parts in the same order, so leave such a part out of every project. 선택지 and 결과 are the exception and always stay: with nothing else weighed, 선택지 holds only the adopted option, and a project with no change to show goes to OTHER.
 - Interviewers look at "why that choice" more than execution. The options row matters most.
 - Keep each paragraph within 3 lines and each bullet within one and a half; split a 5–7 line project paragraph.
 
@@ -35,8 +35,8 @@ rows:
   - { label: 원인 규명, text: "…" }
   - label: 선택지
     options:
-      - { title: "① DB 읽기 복제본 추가", adopted: false, body: "장점. 그러나 단점" }
-      - { title: "② 조회 묶기 + 캐시 키 분산", adopted: true, body: "채택 근거 + 약점 통제" }
+      - { title: "① DB 읽기 복제본 추가", adopted: false, body: "**장점** … **단점** …" }
+      - { title: "② 조회 묶기 + 캐시 키 분산", adopted: true, body: "**장점** … **단점** … **보완** …" }
   - { label: 실행, bullets: ["…", "…"] }
   - { label: 결과, kpis: [{ value: "820ms → 240ms", label: "주문 API p99" }] }
 ```
