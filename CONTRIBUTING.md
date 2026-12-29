@@ -23,7 +23,7 @@ python3 scripts/<고친 스크립트>.py ...     # 실제로 한 번 돌려 본�
 uv tool install --force --python 3.12 .   # 선택: 설치본으로 확인 (jobhunt …, 개인 자료는 JOBHUNT_HOME, 설치 때 고른 폴더, ~/jobhunt 순)
 ```
 
-PR을 올리면 CI가 같은 테스트(Ubuntu·macOS × Python 3.10·3.12), ruff·mypy, 개인 자료 검사, Ubuntu 설치·예시 이력서 빌드, uv 로 설치한 `jobhunt` 명령 검사를 돌립니다.
+PR을 올리면 CI가 같은 테스트(Ubuntu × Python 3.10·3.12), ruff·mypy, 개인 자료 검사, Ubuntu 설치·예시 이력서 빌드, uv 로 설치한 `jobhunt` 명령 검사를 돌립니다.
 `main` 에는 PR 로만 들어갑니다. CI 를 모두 통과하고 관리자(코드 소유자, [`.github/CODEOWNERS`](.github/CODEOWNERS))의 승인을 받아야 병합됩니다.
 
 ## 3. 저장소 규칙
