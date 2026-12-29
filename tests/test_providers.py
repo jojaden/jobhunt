@@ -223,6 +223,13 @@ class Jumpit(unittest.TestCase):
     def page(self, ids, total):
         return {"json": {"result": {"totalCount": total, "positions": [{"id": i, "title": "백엔드", "companyName": "가나다랩"} for i in ids]}}}
 
+    def test_default_requests(self):
+        """새 키가 없으면 예전과 같은 주소를, 쪽이 덜 찰 때까지 차례로 요청한다."""
+        sizes = {1: range(16), 2: range(16, 32), 3: range(32, 40)}
+        with replay({self.URL.format(n): self.page(ids, 40) for n, ids in sizes.items()}) as fake:
+            providers.jumpit.collect({"keywords": ["go"]})
+        self.assertEqual([u for u, _ in fake.calls], [self.URL.format(n) for n in (1, 2, 3)])
+
     def test_cap_warning(self):
         responses = {self.URL.format(1): self.page(range(16), 40), self.URL.format(2): self.page(range(16, 32), 40)}
         with replay(responses):
