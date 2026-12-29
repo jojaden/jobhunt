@@ -47,23 +47,29 @@ SECTIONS = [("preferred", r"우대|Preferred|Nice to have|Plus|더\s*좋(아요|
             ("required", r"자격\s*요건|필수|지원\s*자격|이런\s*분|Requirements|Qualifications|Must")]
 
 # stack 관문 초안: 자격요건 줄의 언어(와 그 언어를 뜻하는 프레임워크)
-# R 은 한 글자라 R&D·A/R·Series R 과 겹친다: 언어를 뜻하는 말이나 다른 분석 언어가 곁에 있을 때만 센다
+# Swift·Dart·R 은 은행망 SWIFT·OpenStack Swift·전자공시 DART·R&D·R/3 과 겹친다: 언어를 뜻하는 말이 곁에 있을 때만 센다
+_USE = r"(?:언어|프로그래밍|개발|(?:사용|활용)\s*(?:경험|능력|역량|가능)|(?:을|를)\s*(?:사용|활용|이용|다루)|(?:으)?로\s)"
+_SWIFT = (rf"SwiftUI|(?<!OpenStack )(?-i:Swift)(?=[^.]{{0,20}}?iOS|\s*(?:{_USE}|\d+\s*년|앱|전문가|전문성|코드\s*리뷰|에?\s*(?:능숙|능통|익숙|숙련)|[,/·]?\s*(?:Objective|UIKit|iOS)))"
+          r"|(?:iOS|Objective[- ]?C|UIKit|Xcode)[^.]{0,20}?(?-i:Swift)(?!\s*(?:전문|메시지|망))")
+_DART = rf"(?-i:Dart)(?=\s*(?:{_USE}|앱|에?\s*(?:능숙|능통|익숙|숙련)))|Flutter"
 _R_JOIN = r"(?:,|/|·|및|또는|혹은|이나|나|와|과|or|and)"
 _R_PEER = r"(?:Python|SQL|SAS|MATLAB|SPSS|STATA)"
-_R = (rf"(?<![&/\-])(?-i:R)(?=\s*(?:언어|프로그래밍|기반|패키지|(?:사용|활용)\s*(?:경험|능력|역량|가능)|(?:을|를)\s*(?:사용|활용|이용|다루)))|(?-i:RStudio|R\s?Shiny)"
-      rf"|{_R_PEER}\s*{_R_JOIN}\s*(?-i:R)(?![0-9]|\s*[&\-])|(?<![&/\-])(?-i:R)\s*{_R_JOIN}\s*{_R_PEER}")
+_R = (rf"(?<![&/\-])(?-i:R)(?=\s*(?:언어|프로그래밍|기반|패키지|{_USE}))|(?-i:RStudio|R\s?Shiny)"
+      rf"|{_R_PEER}\s*{_R_JOIN}\s*(?-i:R)(?!/?[0-9]|\s*[&\-])|(?<![&/\-])(?-i:R)\s*{_R_JOIN}\s*{_R_PEER}")
 LANG_PATS = {
     "Java": r"Java|JVM|Spring(\s*Boot)?|JPA", "Kotlin": r"Kotlin", "Python": r"Python|Django|FastAPI|Flask",
     "Node.js": r"Node\.?js|NestJS|Nest\.js|TypeScript|JavaScript", "C#": r"C#|\.NET", "C++": r"C\+\+",
     "Ruby": r"Ruby|(?-i:Rails)", "PHP": r"PHP|Laravel|CodeIgniter", "Scala": r"Scala", "Rust": r"(?-i:Rust)",
     "Go": r"(?-i:Go|GO)|Golang", "Shell": r"Shell|Bash",
-    # SWIFT(은행망)·DART(전자공시)는 언어가 아니라 대소문자를 가린다
-    "Swift": r"(?-i:Swift(?:UI)?)(?!\s*(?:전문(?!가|성)|메시지|망))", "Objective-C": r"Objective[- ]?C|Obj-?C", "Dart": r"(?<!Open )(?-i:Dart)|Flutter", "R": _R,
+    "Swift": _SWIFT, "Objective-C": r"Objective[- ]?C|Obj-?C", "Dart": _DART, "R": _R,
 }   # 앞뒤가 영문자가 아닐 때만: scalable·Javadoc·Kubernetes node 는 언어가 아니다
 # 언어를 특정하지 않은 것으로 보는 줄: 열린 목록, 대체 허용, 필수 아님
 _OPEN = (r"등|예[:)]|예를\s*들|하나\s*이상|1\s*개\s*이상|가리지|국한되지|무관|상관\s*없|관계\s*없|이에\s*준하는|그에\s*준하는|유사한"
          r"|필수가?\s*아닙|익숙하지\s*않|such as|e\.g\.|or similar|or equivalent|one or more|at least one|any\s+(programming\s+)?language")
 _SOFT = r"우대|좋아요|좋습니다|더\s*좋|이면\s*좋|키울\s*수|plus|preferred|nice to have|학습\s*의지|기본\s*이해|관심"
+# 둘 중 하나면 되는 요건의 갈림목. 한쪽이라도 모르는 것이면 사용자가 그쪽일 수 있다
+_EITHER = (r"또는|혹은|\bor\b(?!\s+(?:more|above|higher))|(?<=Native)\s*/|(?<=Flutter)\s*/|/\s*(?=React\s*Native|Flutter)"
+           r"|(?<=Android)\s*/\s*(?=iOS)|(?<=iOS)\s*/\s*(?=Android)")
 _NEED = r"경험|경력|능숙|능통|숙련|숙달|익숙|이해|역량|활용|가능\s*하|개발|운영|다뤄|사용해|사용\s*언어|experience|proficien|familiar|fluent|expert|knowledge|skilled|strong"
 
 
@@ -293,7 +299,7 @@ def stack_draft(required: List[Line], known: Optional[List[str]]) -> str:
     for x in lines:
         if re.search(_OPEN, x, re.I) or re.search(_SOFT, x, re.I) or not re.search(_NEED, x, re.I):
             continue
-        if _langs(x):
+        if _langs(x) and all(_langs(side) for side in re.split(_EITHER, x, flags=re.I)):
             return x
     return ""
 
