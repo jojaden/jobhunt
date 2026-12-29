@@ -457,6 +457,24 @@ class LaterPageKeepsJobs(unittest.TestCase):
         self.assertNotIn("다음 실행", jobs.why)
 
 
+class SilentCaps(unittest.TestCase):
+    """쪽수 상한에서 멈추면 알린다."""
+    def test_kakao(self):
+        api = providers.kakao.API
+        first = {"json": {"totalPage": 3, "jobList": [{"realId": "P-1", "jobOfferTitle": "백엔드"}]}}
+        with replay({api.format(1): first}):
+            jobs = providers.kakao.collect({"max_pages": 1})
+        self.assertIn("3쪽 중 1쪽", jobs.why)
+        self.assertIn("max_pages", jobs.why)
+
+    def test_nhn(self):
+        item = {"id": 1, "name": "백엔드", "finishYn": "N", "postingYn": "Y", "applicationUseYn": "Y"}
+        url = providers.nhn.API + "?page=0&size=100"
+        with replay({url: {"json": {"totalCount": 130, "result": [item]}}}):
+            jobs = providers.nhn.collect({})
+        self.assertIn("130건 중 1건", jobs.why)
+
+
 class Blocked(unittest.TestCase):
     def test_status_error(self):
         """403·429 는 응답 형식 변경이 아니다. 형식 변경을 잡던 곳은 그대로 잡는다."""

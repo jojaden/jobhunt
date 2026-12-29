@@ -35,7 +35,10 @@ def collect(cfg: dict) -> List[Job]:
         if not jobs:
             raise
         failed = describe(e)
-    return partial(jobs, failed)
+    capped = ""
+    if not failed and page <= total:
+        capped = f"{total}쪽 중 {page - 1}쪽에서 멈춤 — 더 받으려면 sources.yaml companies 의 이 회사에 max_pages 를 늘림"
+    return partial(jobs, failed, capped)
 
 
 def detail(job: Job) -> str:
