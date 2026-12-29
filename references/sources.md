@@ -9,7 +9,7 @@ To widen the set of companies collected, see "Company discovery" below.
 
 - **Fetch the whole job family and judge by body.** Narrowing the search to one language (e.g. Go) drops good postings that name no language. Fetch by job-family words (server, backend, platform, DevOps, Systems) and judge language and years conditions from the qualification text at evaluation time. (After the 2026-09-23 miss)
 - **Space out requests.** 1s+ per site (after the previous response), 1.6s+ for LinkedIn. On 429, stop and leave it for the next run.
-- **HTTP 403 and 429 mean refused, not changed.** The scan reports them as `차단됨` / `요청 제한` (`jobkit.status_error`), never as a changed response shape. Never work around them. What was received before the refusal is kept and the source is marked `⚠ 일부만`.
+- **HTTP 403 and 429 mean refused, not changed.** The scan reports them as `차단됨` / `요청 제한` (`jobkit.status_error`), never as a changed response shape. Never work around them. What was received before the refusal is kept. A failure that cuts a collection short (403, changed shape, connection) is marked `✗ 중간에 실패` and the scan exits 1; a 429 partial is marked `⚠ 일부만` and exits 0 (`jobkit.RateLimited`, `Partial.broken`).
 - **Say when a source returns less than it has.** A search that stops at its page cap is marked `⚠ 일부만` with the count received, the total where the site gives one, and the `boards.<name>.max_pages` to raise.
 - **Judge closing from the detail page or detail API.** "Not in the public list" does not mean closed (during umbrella postings, sub-positions are hidden from the list).
 - **Search-engine `site:` queries are a fallback.** They often come back empty or list-pages only. Prefer the JSON paths below.

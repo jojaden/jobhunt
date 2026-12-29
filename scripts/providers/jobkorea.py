@@ -16,7 +16,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
 
-from jobkit import JOBKOREA_ID, Job, ShapeError, board_career, cut_note, html_body, http_get, partial, status_error, describe
+from jobkit import JOBKOREA_ID, Job, ShapeError, board_career, cut_note, html_body, http_get, partial, status_error
 
 SEARCH = "https://www.jobkorea.co.kr/Search/?stext={}{}&Page_No={}"
 CAREER = {"신입": "&careerType=1,4", "경력": "&careerType=2,4", "전체": ""}
@@ -85,7 +85,8 @@ def collect(cfg: dict) -> List[Job]:
         raise ValueError("잡코리아 검색어가 없음: sources.yaml boards.jobkorea.keywords 를 적어야 함")
     career = CAREER[board_career(cfg, "jobkorea")]
     jobs: Dict[str, Job] = {}
-    cuts, failed = [], ""
+    cuts = []
+    failed: Optional[Exception] = None
     try:
         for kw in keywords:
             got = 0
@@ -104,7 +105,7 @@ def collect(cfg: dict) -> List[Job]:
     except (ShapeError, OSError) as e:
         if not jobs:
             raise
-        failed = describe(e)
+        failed = e
     return partial(list(jobs.values()), failed, cut_note("jobkorea", cuts))
 
 

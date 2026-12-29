@@ -12,7 +12,7 @@ import time
 import urllib.parse
 from typing import List, Optional, Set
 
-from jobkit import Job, ShapeError, cut_note, html_text, http_get, partial, status_error, describe
+from jobkit import Job, ShapeError, cut_note, html_text, http_get, partial, status_error
 
 BASE = "https://www.linkedin.com/jobs-guest/jobs/api"
 DELAY = 1.6
@@ -29,7 +29,8 @@ def collect(cfg: dict) -> List[Job]:
     period = int(cfg.get("period_days", 30)) * 86400
     jobs: List[Job] = []
     seen: Set[str] = set()
-    stopped, cuts, failed = [], [], ""
+    stopped, cuts = [], []
+    failed: Optional[Exception] = None
     try:
         for kw in cfg.get("keywords", ["백엔드 개발자"]):
             got = 0
@@ -67,10 +68,9 @@ def collect(cfg: dict) -> List[Job]:
     except (ShapeError, OSError) as e:
         if not jobs:
             raise
-        failed = describe(e)
-    if stopped:
-        failed = "; ".join(x for x in ("요청 제한(429)으로 못 받음(다음 실행에 다시 받음): " + ", ".join(stopped), failed) if x)
-    return partial(jobs, failed, cut_note("linkedin", cuts))
+        failed = e
+    limited = "요청 제한(429)으로 못 받음(다음 실행에 다시 받음): " + ", ".join(stopped) if stopped else ""
+    return partial(jobs, failed, limited, cut_note("linkedin", cuts))
 
 
 def _detail_html(jid: str):

@@ -13,7 +13,7 @@ from datetime import date
 from typing import Dict, List, Optional, Tuple
 from urllib.parse import quote
 
-from jobkit import Job, ShapeError, board_career, cut_note, html_body, html_text, http_get, partial, status_error, describe
+from jobkit import Job, ShapeError, board_career, cut_note, html_body, html_text, http_get, partial, status_error
 
 SEARCH = "https://www.saramin.co.kr/zf_user/search/recruit?searchword={}&recruitPageCount=100{}&sort=reg_dt"
 EXP = {"신입": "&exp_cd=1", "경력": "&exp_cd=2", "전체": ""}
@@ -74,7 +74,8 @@ def _job(blk: str) -> Optional[Job]:
 
 def collect(cfg: dict) -> List[Job]:
     jobs: Dict[str, Job] = {}
-    cuts, failed = [], ""
+    cuts = []
+    failed: Optional[Exception] = None
     exp = EXP[board_career(cfg, "saramin")]
     try:
         for kw in cfg.get("keywords") or []:
@@ -93,7 +94,7 @@ def collect(cfg: dict) -> List[Job]:
     except (ShapeError, OSError) as e:
         if not jobs:
             raise
-        failed = describe(e)
+        failed = e
     return partial(list(jobs.values()), failed, cut_note("saramin", cuts))
 
 

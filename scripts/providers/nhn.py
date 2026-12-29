@@ -25,7 +25,7 @@ def collect(cfg: dict) -> List[Job]:
                         p["name"], location=m.group(1) if m else "", closes_at=(p.get("postingEndDatetime") or "")[:10],
                         extra=dict(career=(p.get("careerType") or {}).get("name"))))
     total, got = d.get("totalCount"), len(d["result"])
-    return partial(jobs, capped=f"{total}건 중 {got}건만 받음 — 한 번에 100건까지만 읽음" if isinstance(total, int) and total > got else "")
+    return partial(jobs, None, f"{total}건 중 {got}건만 받음 — 한 번에 100건까지만 읽음" if isinstance(total, int) and total > got else "")
 
 
 def _strings(o):

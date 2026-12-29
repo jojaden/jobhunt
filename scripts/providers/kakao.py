@@ -5,7 +5,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, get_json, html_text, http_get, describe, partial
+from jobkit import Job, ShapeError, get_json, html_text, http_get, partial
 
 API = "https://careers.kakao.com/public/api/job-list?part=TECHNOLOGY&company=ALL&page={}"
 DETAIL = "https://careers.kakao.com/public/api/job-detail?id={}&isAvailable=true"
@@ -13,7 +13,8 @@ DETAIL = "https://careers.kakao.com/public/api/job-detail?id={}&isAvailable=true
 
 def collect(cfg: dict) -> List[Job]:
     jobs: List[Job] = []
-    page, total, failed = 1, 1, ""
+    page, total = 1, 1
+    failed: Optional[Exception] = None
     try:
         while page <= total and page <= cfg.get("max_pages", 20):
             d = get_json(API.format(page))
@@ -34,7 +35,7 @@ def collect(cfg: dict) -> List[Job]:
     except (ShapeError, OSError) as e:
         if not jobs:
             raise
-        failed = describe(e)
+        failed = e
     capped = ""
     if not failed and page <= total:
         capped = f"{total}쪽 중 {page - 1}쪽에서 멈춤 — 더 받으려면 sources.yaml companies 의 이 회사에 max_pages 를 늘림"

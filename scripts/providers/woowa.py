@@ -8,7 +8,7 @@
 import json
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, html_text, http_get, status_error, describe, partial
+from jobkit import Job, ShapeError, html_text, http_get, status_error, partial
 
 BASE = "https://career.woowahan.com"
 
@@ -25,7 +25,8 @@ def _get(path: str) -> dict:
 
 def collect(cfg: dict) -> List[Job]:
     jobs: List[Job] = []
-    page, failed = 0, ""
+    page = 0
+    failed: Optional[Exception] = None
     try:
         while True:
             d = (_get(f"/w1/recruits?page={page}&size=50") or {}).get("data") or {}
@@ -43,7 +44,7 @@ def collect(cfg: dict) -> List[Job]:
     except (ShapeError, OSError) as e:
         if not jobs:
             raise
-        failed = describe(e)
+        failed = e
     return partial(jobs, failed)
 
 

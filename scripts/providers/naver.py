@@ -9,7 +9,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, html_text, http_get, url_part, status_error, describe, partial
+from jobkit import Job, ShapeError, html_text, http_get, url_part, status_error, partial
 
 Q = "rcrt/loadJobList.do?annoId=&sw=&subJobCdArr=&sysCompanyCdArr=&empTypeCdArr=&entTypeCdArr=&workAreaCdArr=&firstIndex={}"
 HOSTS = ("recruit.navercorp.com", "recruit.navercloudcorp.com", "recruit.naverfincorp.com", "recruit.webtoonscorp.com")
@@ -21,7 +21,8 @@ def _host(url: str) -> str:
 
 
 def collect(cfg: dict) -> List[Job]:
-    host, first, failed = _host(cfg["careers_url"]), 0, ""
+    host, first = _host(cfg["careers_url"]), 0
+    failed: Optional[Exception] = None
     jobs: List[Job] = []
     try:
         while True:
@@ -47,7 +48,7 @@ def collect(cfg: dict) -> List[Job]:
     except (ShapeError, OSError) as e:
         if not jobs:
             raise
-        failed = describe(e)
+        failed = e
     return partial(jobs, failed)
 
 

@@ -6,7 +6,7 @@
 import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, get_json, partial, describe
+from jobkit import Job, ShapeError, get_json, partial
 
 BASE = "https://www.wanted.co.kr"
 PAGE = 30
@@ -17,7 +17,8 @@ def collect(cfg: dict) -> List[Job]:
     url = (f"{BASE}/api/chaos/navigation/v1/results?job_group_id={cfg.get('job_group_id', 518)}&{q}"
            f"&country=kr&job_sort=job.latest_order&years={cfg.get('years', -1)}&locations=all&limit={PAGE}&offset=0")
     jobs: List[Job] = []
-    failed = capped = ""
+    capped = ""
+    failed: Optional[Exception] = None
     try:
         for _ in range(cfg.get("max_pages", 50)):
             d = get_json(url)
@@ -37,7 +38,7 @@ def collect(cfg: dict) -> List[Job]:
     except (ShapeError, OSError) as e:
         if not jobs:
             raise
-        failed = describe(e)
+        failed = e
     return partial(jobs, failed, capped)
 
 

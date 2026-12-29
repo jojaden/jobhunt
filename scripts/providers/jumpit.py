@@ -6,7 +6,7 @@ import urllib.parse
 from datetime import datetime
 from typing import List, Optional, Set
 
-from jobkit import Job, ShapeError, cut_note, get_json, partial, describe
+from jobkit import Job, ShapeError, cut_note, get_json, partial
 
 API = "https://jumpit-api.saramin.co.kr/api"
 PAGE = 16
@@ -15,7 +15,8 @@ PAGE = 16
 def collect(cfg: dict) -> List[Job]:
     jobs: List[Job] = []
     seen: Set[int] = set()
-    cuts, failed = [], ""
+    cuts = []
+    failed: Optional[Exception] = None
     try:
         for kw in cfg.get("keywords", ["백엔드"]):
             got, total, last = 0, None, 0
@@ -45,7 +46,7 @@ def collect(cfg: dict) -> List[Job]:
     except (ShapeError, OSError) as e:
         if not jobs:
             raise
-        failed = describe(e)
+        failed = e
     return partial(jobs, failed, cut_note("jumpit", cuts))
 
 

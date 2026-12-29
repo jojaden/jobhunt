@@ -56,14 +56,14 @@ def collect(cfg: dict) -> List[Job]:
     m = re.search(r"<title[^>]*>(.*?)</title>", body, re.S)
     site = _site(html_text(m.group(1)) if m else "")
     jobs: List[Job] = []
-    failed = ""
+    failed: Optional[Exception] = None
     for url in urls:
         status, title, text = _page(url)
         if status in (403, 429):                     # 조용히 빼지 않고, 더 요청하지 않는다
             error = status_error(status, f"공고 쪽 HTTP {status}: {url}")
             if not jobs:
                 raise error
-            failed = str(error)
+            failed = error
             break
         title = _clean(title, site)
         if status == 200 and title:

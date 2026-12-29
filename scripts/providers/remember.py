@@ -17,7 +17,7 @@ import re
 from datetime import datetime
 from typing import List, Optional, Set
 
-from jobkit import Job, ShapeError, cut_note, http_get, partial, status_error, describe
+from jobkit import Job, ShapeError, cut_note, http_get, partial, status_error
 
 API = "https://career-api.rememberapp.co.kr/job_postings"
 WEB = "https://career.rememberapp.co.kr/job/posting"
@@ -43,7 +43,8 @@ def _searches(cfg: dict) -> List[dict]:
 def collect(cfg: dict) -> List[Job]:
     jobs: List[Job] = []
     seen: Set[int] = set()
-    stopped, cuts, failed = [], [], ""
+    stopped, cuts = [], []
+    failed: Optional[Exception] = None
     cats = set(cfg.get("job_category_ids") or [])
     try:
         for search in _searches(cfg):
@@ -85,10 +86,9 @@ def collect(cfg: dict) -> List[Job]:
     except (ShapeError, OSError) as e:
         if not jobs:
             raise
-        failed = describe(e)
-    if stopped:
-        failed = "; ".join(x for x in ("요청 제한(429)으로 못 받음(다음 실행에 다시 받음): " + ", ".join(stopped), failed) if x)
-    return partial(jobs, failed, cut_note("remember", cuts))
+        failed = e
+    limited = "요청 제한(429)으로 못 받음(다음 실행에 다시 받음): " + ", ".join(stopped) if stopped else ""
+    return partial(jobs, failed, limited, cut_note("remember", cuts))
 
 
 def detail(job: Job) -> str:

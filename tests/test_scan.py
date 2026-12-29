@@ -226,6 +226,24 @@ class Report(unittest.TestCase):
             scan.plan = saved
         self.assertIn("가짜                     받음    0 · 새 공고 0 · ⚠ 일부만 — 요청 제한(429)으로 못 받음: 'x' 2쪽부터", out.getvalue())
 
+    def test_exit_code_by_partial_cause(self):
+        """중간에 실패해 덜 받았으면 종료 코드 1, 쪽수 상한·요청 제한(429)이면 0."""
+        for label, jobs, code, mark in (
+                ("403", K.partial([], K.status_error(403, "가짜 2쪽")), 1, "✗ 중간에 실패 — 차단됨"),
+                ("형식 변경", K.partial([], K.ShapeError("가짜 2쪽에 목록 없음")), 1, "✗ 중간에 실패 — ShapeError"),
+                ("연결", K.partial([], OSError("연결 끊김")), 1, "✗ 중간에 실패 — OSError"),
+                ("429", K.partial([], K.status_error(429, "가짜 2쪽")), 0, "⚠ 일부만 — 요청 제한"),
+                ("상한", K.partial([], None, "'x' 200건 중 100건만 받음"), 0, "⚠ 일부만 — 'x' 200건")):
+            mod = SimpleNamespace(__name__="fake", collect=lambda cfg, jobs=jobs: jobs, detail=lambda j: "")
+            saved, scan.plan = scan.plan, lambda sources, only, mod=mod: ([("가짜", mod, {})], [])
+            out = io.StringIO()
+            try:
+                with self.subTest(label), contextlib.redirect_stdout(out):
+                    self.assertEqual(scan.main(["--dry-run", "--no-detail"]), code)
+                    self.assertIn(mark, out.getvalue())
+            finally:
+                scan.plan = saved
+
     def test_body_failures_counted(self):
         """본문을 못 받은 공고는 요약에 건수를 남긴다."""
         def detail(job):

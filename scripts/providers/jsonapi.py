@@ -31,7 +31,7 @@ from functools import lru_cache
 from typing import List, Optional, Tuple
 from urllib.parse import parse_qs, urlencode, urlparse
 
-from jobkit import P, Job, ShapeError, html_text, http_get, http_post, load_yaml, norm_company, status_error, describe, partial
+from jobkit import P, Job, ShapeError, html_text, http_get, http_post, load_yaml, norm_company, status_error, partial
 
 _ND = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
 _FIELD = re.compile(r"\{([\w.]+)\}")
@@ -173,7 +173,7 @@ def _fetch(url: str, post=None, headers=None):
     raise ShapeError(f"JSON 도 __NEXT_DATA__ 도 아님: {url}")
 
 
-def _items(spec: dict) -> Tuple[list, str]:
+def _items(spec: dict) -> Tuple[list, Optional[Exception]]:
     """(목록, 중간에 실패한 이유)."""
     post, headers = spec.get("post"), spec.get("headers")
     data = _fetch(spec["list"], post, headers)
@@ -181,7 +181,7 @@ def _items(spec: dict) -> Tuple[list, str]:
     if not isinstance(items, list):
         raise ShapeError(f"목록 위치 {spec['items']} 에 목록이 없음: {spec['list']}")
     total = _get(data, spec["total"]) if spec.get("total") else None
-    failed = ""
+    failed: Optional[Exception] = None
     try:
         for _ in range(50):
             if not (isinstance(total, int) and len(items) < total and spec.get("offset") and isinstance(post, dict)):
@@ -192,7 +192,7 @@ def _items(spec: dict) -> Tuple[list, str]:
                 break
             items += more
     except (ShapeError, OSError) as e:
-        failed = describe(e)
+        failed = e
     if not failed and isinstance(total, int) and len(items) < total:
         raise ShapeError(f"전체 {total}건 중 {len(items)}건만 받음 (페이지 설정 확인): {spec['list']}")
     where = spec.get("where") or {}

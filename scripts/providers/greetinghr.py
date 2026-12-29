@@ -8,7 +8,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, html_text, http_get, url_part, Blocked, status_error, describe, partial
+from jobkit import Job, ShapeError, html_text, http_get, url_part, Blocked, status_error, partial, RateLimited
 
 _ND = re.compile(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', re.S)
 
@@ -83,7 +83,8 @@ def _from_links(cfg: dict) -> Optional[List[Job]]:
         try:
             nd = _next_data(url)
         except (ShapeError, OSError, ValueError) as e:
-            failed = e
+            if failed is None or isinstance(failed, RateLimited):     # 429 보다 다른 실패를 남긴다
+                failed = e
             if isinstance(e, Blocked):
                 break
             continue
@@ -95,7 +96,7 @@ def _from_links(cfg: dict) -> Optional[List[Job]]:
                         closes_at=(oi.get("dueDate") or "")[:10] or "상시"))
     if failed and not jobs:
         raise failed
-    return partial(jobs, describe(failed) if failed else "")
+    return partial(jobs, failed)
 
 
 def _longest(o, best=""):

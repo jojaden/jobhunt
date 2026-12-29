@@ -335,6 +335,7 @@ class CapsAndBlocks(unittest.TestCase):
         with replay({self.WANTED: self.wanted_page(self.NEXT)}):
             jobs = providers.wanted.collect({"job_ids": [872], "max_pages": 1})
         self.assertIn("boards.wanted.max_pages", jobs.why)
+        self.assertFalse(jobs.broken)
         with replay({self.LINKEDIN.format(0): self.linkedin_page()}):
             jobs = providers.linkedin.collect({"keywords": ["go"], "max_pages": 1})
         self.assertIn("boards.linkedin.max_pages", jobs.why)
@@ -355,6 +356,28 @@ class CapsAndBlocks(unittest.TestCase):
                 self.assertIsInstance(jobs, K.Partial)
                 self.assertTrue(len(jobs))
                 self.assertIn("차단됨", jobs.why)
+                self.assertTrue(jobs.broken)
+
+    def test_rate_limit_is_not_a_failure(self):
+        limited = {"status": 429}
+        second = self.LINKEDIN.format(0).replace("keywords=go", "keywords=java")
+        for name, cfg, responses in (
+                ("wanted", {"job_ids": [872]}, {self.WANTED: self.wanted_page(self.NEXT), "https://www.wanted.co.kr" + self.NEXT: limited}),
+                ("remember", {"keywords": ["go"]}, {self.REMEMBER: [self.remember_page(), limited]})):
+            with self.subTest(name), replay(responses):
+                self.assertFalse(getattr(providers, name).collect(cfg).broken)
+        saved, providers.linkedin.time.sleep = providers.linkedin.time.sleep, lambda s: None
+        try:
+            stopped = {self.LINKEDIN.format(0): self.linkedin_page(), self.LINKEDIN.format(10): limited}
+            with replay(stopped):
+                self.assertFalse(providers.linkedin.collect({"keywords": ["go"]}).broken)
+            with replay(dict(stopped, **{second: {"status": 403}})):      # 429 로 멈춘 뒤 다른 검색어가 막히면 실패
+                jobs = providers.linkedin.collect({"keywords": ["go", "java"]})
+            self.assertTrue(jobs.broken)
+            self.assertIn("429", jobs.why)
+            self.assertIn("차단됨", jobs.why)
+        finally:
+            providers.linkedin.time.sleep = saved
 
     def test_first_block_raises(self):
         for name, cfg, url in (("wanted", {"job_ids": [872]}, self.WANTED), ("linkedin", {"keywords": ["go"]}, self.LINKEDIN.format(0)),
@@ -404,6 +427,7 @@ class LaterPageKeepsJobs(unittest.TestCase):
             jobs = mod.collect(cfg)
         self.assertEqual(len(jobs), 1)
         self.assertIn("차단됨", jobs.why)
+        self.assertTrue(jobs.broken)
 
     def test_kakao(self):
         api = providers.kakao.API
@@ -446,6 +470,20 @@ class LaterPageKeepsJobs(unittest.TestCase):
         self.check(providers.greetinghr, {"careers_url": base + "/jobs"},
                    {base + "/ko/home": gone, base: gone, base + "/jobs": [gone, {"html": " ".join(links)}],
                     links[0]: first, links[1]: {"status": 403}})
+
+    def test_greetinghr_failure_outlasts_rate_limit(self):
+        """공고 하나가 형식 변경으로 실패한 뒤 429 로 멈춰도 실패로 남는다."""
+        base = "https://careers.example.com"
+        links = [f"https://ganadalab.career.greetinghr.com/ko/o/{i}" for i in (1, 2, 3)]
+        nd = {"props": {"pageProps": {"dehydratedState": {"queries": [
+            {"queryKey": ["getOpeningById"], "state": {"data": {"data": {"openingsInfo": {"status": "OPEN", "title": "백엔드"}}}}}]}}}}
+        first = {"html": f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(nd)}</script>'}
+        gone = {"status": 404}
+        with replay({base + "/ko/home": gone, base: gone, base + "/jobs": [gone, {"html": " ".join(links)}],
+                     links[0]: first, links[1]: {"html": "<html></html>"}, links[2]: {"status": 429}}):
+            jobs = providers.greetinghr.collect({"careers_url": base + "/jobs"})
+        self.assertEqual(len(jobs), 1)
+        self.assertTrue(jobs.broken)
 
     def test_broken_json_on_later_page(self):
         """다음 쪽이 200 인데 JSON 이 아니어도(점검 화면·잘린 응답) 받은 공고는 남긴다."""

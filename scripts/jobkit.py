@@ -160,12 +160,16 @@ class Blocked(ShapeError):
     ShapeError 를 잇는 것은, 막히면 다른 방법을 쓰던 곳(except ShapeError)이 그대로 동작하게 하기 위해서다."""
 
 
+class RateLimited(Blocked):
+    """HTTP 429. 잠시 뒤 다시 받으면 되는 것이라, 받은 것이 있으면 실패로 치지 않는다."""
+
+
 def status_error(status: int, what: str) -> ShapeError:
     """200 이 아닌 응답에 올릴 오류. what 에는 HTTP 번호와 무엇을 받다 그랬는지를 적는다."""
     if status == 403:
         return Blocked(f"차단됨(우회하지 않음): {what}")
     if status == 429:
-        return Blocked(f"요청 제한(잠시 뒤 다시): {what}")
+        return RateLimited(f"요청 제한(잠시 뒤 다시): {what}")
     return ShapeError(what)
 
 
@@ -198,17 +202,20 @@ def url_key(url: str) -> str:
 
 
 class Partial(list):
-    """일부만 받은 collect 결과 (요청 제한·차단으로 멈춤, 쪽수 상한). 받은 공고는 그대로 쓰고, why 는 수집 보고에 남긴다."""
+    """일부만 받은 collect 결과 (요청 제한·차단으로 멈춤, 쪽수 상한). 받은 공고는 그대로 쓰고, why 는 수집 보고에 남긴다.
+    broken 이면 실패해서 덜 받은 것이라 수집이 실패(종료 코드 1)로 끝난다."""
 
-    def __init__(self, jobs: Iterable[Job], why: str) -> None:
+    def __init__(self, jobs: Iterable[Job], why: str, broken: bool = False) -> None:
         super().__init__(jobs)
         self.why = why
+        self.broken = broken
 
 
-def partial(jobs: List[Job], failed: str = "", capped: str = "") -> List[Job]:
-    """중간에 실패했거나(failed: 오류 글) 상한에서 멈췄으면(capped) Partial, 아니면 그대로."""
-    why = ([f"{failed} — 받은 것까지만 씀"] if failed else []) + ([capped] if capped else [])
-    return Partial(jobs, "; ".join(why)) if why else jobs
+def partial(jobs: List[Job], failed: Optional[BaseException] = None, *notes: str) -> List[Job]:
+    """중간에 실패했거나(failed) 덜 받은 까닭(notes: 쪽수 상한·요청 제한 등)이 있으면 Partial, 아니면 그대로."""
+    why = ([f"{describe(failed)} — 받은 것까지만 씀"] if failed else []) + [n for n in notes if n]
+    broken = failed is not None and not isinstance(failed, RateLimited)
+    return Partial(jobs, "; ".join(why), broken) if why else jobs
 
 
 def cut_note(board: str, cuts: Sequence[Tuple[str, int, Optional[int]]]) -> str:

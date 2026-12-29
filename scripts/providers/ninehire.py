@@ -10,7 +10,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import P, Job, ShapeError, html_body, get_json, http_get, load_yaml, url_part, Blocked, status_error, describe, partial
+from jobkit import P, Job, ShapeError, html_body, get_json, http_get, load_yaml, url_part, Blocked, status_error, partial
 
 API = "https://api.ninehire.com/identity-access/homepage/recruitments"
 _ND = re.compile(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', re.S)
@@ -61,7 +61,8 @@ def collect(cfg: dict) -> List[Job]:
             raise blocked
         raise ShapeError(f"나인하이어 companyId 없음 (첫 화면 차단이면 sources.yaml 에 company_id 지정): {base}")
     jobs: List[Job] = []
-    page, failed = 1, ""
+    page = 1
+    failed: Optional[Exception] = None
     try:
         while True:
             d = get_json(f"{API}?companyId={cid}&page={page}&countPerPage=50&order=created_at_desc")
@@ -82,7 +83,7 @@ def collect(cfg: dict) -> List[Job]:
     except (ShapeError, OSError) as e:
         if not jobs:
             raise
-        failed = describe(e)
+        failed = e
     return partial(jobs, failed)
 
 

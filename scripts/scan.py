@@ -239,7 +239,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                     if key not in lanes:
                         lanes[key] = ThreadPoolExecutor(1)
                     pending.append(lanes[key].submit(_detail, mod, j))
-            stats[name] = (len(jobs), n_new, getattr(jobs, "why", ""))
+            stats[name] = (len(jobs), n_new, getattr(jobs, "why", ""), getattr(jobs, "broken", False))
 
         for i, _ in enumerate(as_completed(pending), 1):
             if i % 25 == 0:
@@ -301,8 +301,9 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     # 보고
     print(f"── 공고 수집 {K.TODAY} {'(dry-run: 파일 안 씀)' if a.dry_run else ''}")
-    for name, (n, new, why) in stats.items():
-        print(f"  {name:<22} 받음 {n:>4} · 새 공고 {new}" + (f" · ⚠ 일부만 — {why}" if why else ""))
+    for name, (n, new, why, broken) in stats.items():
+        mark = "✗ 중간에 실패" if broken else "⚠ 일부만"
+        print(f"  {name:<22} 받음 {n:>4} · 새 공고 {new}" + (f" · {mark} — {why}" if why else ""))
     for name, err in errors.items():
         print(f"  {name:<22} ✗ {err}")
     unread = [j.extra["body_failed"] for _, j in fresh if "body_failed" in j.extra]
@@ -327,7 +328,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("   " + re.sub(r" \| 본문: .*$", "", l)[6:])
     if len(lines) > 40:
         print(f"   … 외 {len(lines) - 40}건")
-    return 1 if errors else 0
+    return 1 if errors or any(broken for *_, broken in stats.values()) else 0
 
 
 if __name__ == "__main__":
