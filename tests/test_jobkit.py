@@ -35,6 +35,16 @@ class Filters(unittest.TestCase):
         no_unless = {"negative_unless": [{"words": ["iOS"]}]}
         self.assertEqual(K.title_ok("iOS 개발자", no_unless), "skipped_title")   # unless 가 없으면 negative 와 같다
 
+    def test_title_ok_negative_unless_shape(self):
+        """낱말 하나는 목록으로 받고, 모양이 틀리면 키 이름을 알려 준다."""
+        one = {"negative_unless": [{"words": "신입", "unless": "경력"}]}
+        self.assertEqual(K.title_ok("신입 백엔드", one), "skipped_title")
+        self.assertIsNone(K.title_ok("백엔드 (신입/경력)", one))
+        self.assertIsNone(K.title_ok("입사 안내", one))                        # 글자 하나씩 견주지 않는다
+        for bad in ({"words": ["신입"]}, "신입", ["신입"], [{"words": 3}], [{"words": ["신입"], "unless": {"a": 1}}]):
+            with self.assertRaisesRegex(ValueError, "negative_unless", msg=repr(bad)):
+                K.title_ok("백엔드", {"negative_unless": bad})
+
     def test_example_title_filter_keeps_combined_roles(self):
         """배포 예시(백엔드)로 새로 만든 설정은 겸직·신입/경력 병기 공고를 잃지 않는다."""
         tf = K.load_yaml(os.path.join(os.path.dirname(HERE), "data", "search", "sources.example.yaml"))["title_filter"]
