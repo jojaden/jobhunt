@@ -274,12 +274,13 @@ jobhunt where                        # where your data folder is (jobhunt --help
 | Wanted, Jumpit | Public JSON list and detail | `scan.py` |
 | LinkedIn | Public guest API, Korean-language postings only (English-only JDs excluded) | `scan.py` |
 | Saramin | Search-page HTML → posting detail | `scan.py` |
+| JobKorea | Search page → posting body | `scan.py` |
 | Remember | Public search API (bodies in the list) | `scan.py` |
 | Greenhouse and Lever companies (Daangn, Coupang, KRAFTON, Channel Talk …) | Official public API | `scan.py` |
 | Toss (all affiliates), NHN, Kakao, greetinghr and Ninehire companies, career pages whose HTML links each posting | Career-site JSON / HTML | `scan.py` (companies found by `discover.py`) |
 | Workday, Workable, Ashby, JOBFLEX (recruiter.co.kr), roundHR and SK Careers companies | Hiring system's public list API | `scan.py` (`discover.py` identifies and verifies the system) |
 | In-house career sites with no posting list on the first screen (behind a tab or button, script-rendered) | List API (`jsonapi`) or sitemap found once during discovery | `scan.py` (`discover.py probe` finds it with a headless browser; the weekly scan needs no browser) |
-| JobKorea, career sites that block bots or need a token | HTML / browser / Firecrawl | The AI agent, following each company's reading recipe (`browse` in `sources.yaml`) and the per-type table in [`references/judgment.md`](references/judgment.md) §2, then adds them with `jobhunt scan --add`; results appear in the report's "직접 확인한 곳" section (a company that moved to automatic collection drops out) |
+| Career sites that block bots or need a token | HTML / browser / Firecrawl | The AI agent, following each company's reading recipe (`browse` in `sources.yaml`) and the per-type table in [`references/judgment.md`](references/judgment.md) §2, then adds them with `jobhunt scan --add`; results appear in the report's "직접 확인한 곳" section (a company that moved to automatic collection drops out) |
 
 - **What gets filtered out:** title keywords, required years (when the posting states them), location, postings you've already seen (including the same posting on another site; legal-form marks such as `(주)` in company names and '개발자' vs '개발' in titles are ignored), blocked companies, companies you applied to recently (6-month cooldown by default), and English-only JDs (when enabled).
 - **Possibly the same posting:** a posting on another site with the same company and a nearly identical title, or the same title at a company whose name starts the same (an affiliate or a renamed company), is kept but tagged `[같은 공고일 수 있음]` in the queue. During triage, if the body is the same, the earlier judgment is reused. When a company was renamed, add the old name to `company_aliases` in `sources.yaml`.

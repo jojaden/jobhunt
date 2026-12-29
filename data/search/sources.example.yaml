@@ -26,6 +26,8 @@ company_aliases:
 
 # 채용 플랫폼
 boards:
+  # job_ids 번호는 `jobhunt discover jobs`. 사람인·잡코리아의 career: 신입 | 경력 | 전체 (없으면 경력).
+  # max_pages: 검색어마다 받을 쪽수 (없으면 사람인 1쪽=100건, 잡코리아 5쪽=100건, 점핏 10쪽). 덜 받으면 수집 보고에 ⚠ 일부만 으로 나온다
   wanted:   { enabled: true, job_group_id: 518, job_ids: [872, 674, 10110], years: 4 }   # 서버 · DevOps · 소프트웨어 엔지니어
   jumpit:   { enabled: true, keywords: [백엔드, 서버, 플랫폼] }
   saramin:  { enabled: true, keywords: [백엔드 개발자, 서버 개발자] }
