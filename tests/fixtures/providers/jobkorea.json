@@ -1,0 +1,889 @@
+{
+ "cases": [
+  {
+   "name": "검색 2쪽 · 경력(기본) · 헤드헌팅 · 지역 · 본문",
+   "cfg": {
+    "keywords": [
+     "backend"
+    ]
+   },
+   "responses": {
+    "https://www.jobkorea.co.kr/Search/?stext=backend&careerType=2,4&Page_No=1": {
+     "next_flight": [
+      {
+       "state": {
+        "data": {
+         "pageSize": 3,
+         "pageNumber": 0,
+         "totalElements": 1,
+         "totalPages": 1,
+         "content": [
+          {
+           "id": "1",
+           "name": "기획전"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "filters": {
+        "area": [
+         {
+          "code": "I000",
+          "parentCode": "",
+          "originName": "서울특별시",
+          "displayName": "서울",
+          "tagDisplayName": "서울"
+         },
+         {
+          "code": "I010",
+          "parentCode": "I000",
+          "originName": "강남구",
+          "originCode": "A1",
+          "displayName": "강남구",
+          "items": [],
+          "type": "area",
+          "tagDisplayName": "서울>강남구"
+         },
+         {
+          "code": "I020",
+          "parentCode": "I000",
+          "originName": "강동구",
+          "originCode": "A2",
+          "displayName": "강동구",
+          "items": [],
+          "type": "area",
+          "tagDisplayName": "서울>강동구"
+         }
+        ]
+       }
+      },
+      {
+       "resultCount": 4,
+       "tabType": "recruit"
+      },
+      {
+       "state": {
+        "data": {
+         "pageSize": 20,
+         "pageNumber": 0,
+         "totalElements": 4,
+         "totalPages": 2,
+         "content": [
+          {
+           "id": "50000001",
+           "legacyJobNo": "90000001",
+           "title": "백엔드 개발자",
+           "createdAt": "2026-12-20T10:00:00.5+09:00",
+           "postingCompanyName": "㈜가나다랩",
+           "userRefType": "C",
+           "areaCodeList": [
+            "I010",
+            "I020"
+           ],
+           "careerType": "2",
+           "careerRange": 5,
+           "companyName": "㈜가나다랩",
+           "applicationPeriod": {
+            "start": "2026-12-20T00:00:00+09:00",
+            "end": "2027-01-31T23:00:00+09:00"
+           }
+          },
+          {
+           "id": "50000002",
+           "legacyJobNo": "90000002",
+           "title": "서버 개발자",
+           "createdAt": "2026-12-20T10:00:00.5+09:00",
+           "postingCompanyName": "㈜마바서치",
+           "userRefType": "S",
+           "areaCodeList": [
+            "I010"
+           ],
+           "careerType": "2",
+           "careerRange": 7,
+           "companyName": "중견기업(300명이상)",
+           "applicationPeriod": {
+            "start": "2026-12-20T00:00:00+09:00",
+            "end": "2027-01-31T23:00:00+09:00"
+           }
+          }
+         ]
+        }
+       }
+      }
+     ]
+    },
+    "https://www.jobkorea.co.kr/Search/?stext=backend&careerType=2,4&Page_No=2": {
+     "next_flight": [
+      {
+       "state": {
+        "data": {
+         "pageSize": 3,
+         "pageNumber": 0,
+         "totalElements": 1,
+         "totalPages": 1,
+         "content": [
+          {
+           "id": "1",
+           "name": "기획전"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "filters": {
+        "area": [
+         {
+          "code": "I000",
+          "parentCode": "",
+          "originName": "서울특별시",
+          "displayName": "서울",
+          "tagDisplayName": "서울"
+         },
+         {
+          "code": "I010",
+          "parentCode": "I000",
+          "originName": "강남구",
+          "originCode": "A1",
+          "displayName": "강남구",
+          "items": [],
+          "type": "area",
+          "tagDisplayName": "서울>강남구"
+         },
+         {
+          "code": "I020",
+          "parentCode": "I000",
+          "originName": "강동구",
+          "originCode": "A2",
+          "displayName": "강동구",
+          "items": [],
+          "type": "area",
+          "tagDisplayName": "서울>강동구"
+         }
+        ]
+       }
+      },
+      {
+       "resultCount": 4,
+       "tabType": "recruit"
+      },
+      {
+       "state": {
+        "data": {
+         "pageSize": 20,
+         "pageNumber": 1,
+         "totalElements": 4,
+         "totalPages": 2,
+         "content": [
+          {
+           "id": "50000001",
+           "legacyJobNo": "90000001",
+           "title": "백엔드 개발자",
+           "createdAt": "2026-12-20T10:00:00.5+09:00",
+           "postingCompanyName": "㈜가나다랩",
+           "userRefType": "C",
+           "areaCodeList": [
+            "I010",
+            "I020"
+           ],
+           "careerType": "2",
+           "careerRange": 5,
+           "companyName": "㈜가나다랩",
+           "applicationPeriod": {
+            "start": "2026-12-20T00:00:00+09:00",
+            "end": "2027-01-31T23:00:00+09:00"
+           }
+          },
+          {
+           "id": "50000003",
+           "legacyJobNo": "90000003",
+           "title": "플랫폼 엔지니어",
+           "createdAt": "2026-12-20T10:00:00.5+09:00",
+           "postingCompanyName": "㈜라마바",
+           "userRefType": "C",
+           "areaCodeList": [
+            "Z999"
+           ],
+           "careerType": "3",
+           "careerRange": 100,
+           "companyName": "㈜라마바",
+           "applicationPeriod": {
+            "start": "2026-12-20T00:00:00+09:00",
+            "end": "2070-01-01T00:00:00+09:00"
+           }
+          }
+         ]
+        }
+       }
+      }
+     ]
+    },
+    "https://www.jobkorea.co.kr/Recruit/GI_Read_Comt_Ifrm?Gno=50000001": {
+     "html": "<div><h3>자격요건</h3><p>Go 또는 Java 서버 개발 경험이 있으신 분. 데이터베이스 설계를 해 보신 분을 찾습니다. 배포 자동화에 관심이 있으면 좋습니다. 함께 문서를 잘 쓰는 분이면 좋겠습니다. 협업 도구를 써 본 분을 환영합니다.</p></div>"
+    },
+    "https://www.jobkorea.co.kr/Recruit/GI_Read_Comt_Ifrm?Gno=50000002&PageGbn=HH": {
+     "html": "<div><p>채용 기업은 가상의 IT 회사입니다. 담당 업무는 서버 개발과 운영입니다.</p></div>"
+    }
+   },
+   "jobs": [
+    {
+     "source": "jobkorea",
+     "id": "50000001",
+     "url": "https://www.jobkorea.co.kr/Recruit/GI_Read/50000001",
+     "company": "㈜가나다랩",
+     "title": "백엔드 개발자",
+     "location": "서울 강남구, 서울 강동구",
+     "posted_at": "2026-12-20",
+     "closes_at": "2027-01-31",
+     "extra": {
+      "career": [
+       5,
+       null
+      ]
+     }
+    },
+    {
+     "id": "50000002",
+     "company": "[헤드헌팅] ㈜마바서치",
+     "extra": {
+      "career": [
+       7,
+       null
+      ],
+      "headhunting": true
+     }
+    },
+    {
+     "id": "50000003",
+     "location": "",
+     "closes_at": "상시",
+     "extra": {
+      "career": [
+       0,
+       null
+      ]
+     }
+    }
+   ],
+   "detail": {
+    "50000001": {
+     "has": [
+      "## 상세요강",
+      "Go 또는 Java",
+      "## 경력",
+      "5년 이상"
+     ]
+    },
+    "50000002": {
+     "has": [
+      "담당 업무는 서버 개발"
+     ]
+    }
+   },
+   "handles": [
+    [
+     "https://www.jobkorea.co.kr/Recruit/GI_Read/50000001",
+     true
+    ],
+    [
+     "https://www.jobkorea.co.kr/Recruit/GI_Read/50000001?Oem_Code=C1",
+     true
+    ],
+    [
+     "https://m.jobkorea.co.kr/Recruit/GI_Read/50000001",
+     true
+    ],
+    [
+     "https://www.jobkorea.co.kr/Search/?stext=backend",
+     false
+    ]
+   ]
+  },
+  {
+   "name": "신입 · 신입·경력무관 조건",
+   "cfg": {
+    "keywords": [
+     "backend"
+    ],
+    "career": "신입"
+   },
+   "responses": {
+    "https://www.jobkorea.co.kr/Search/?stext=backend&careerType=1,4&Page_No=1": {
+     "next_flight": [
+      {
+       "state": {
+        "data": {
+         "pageSize": 3,
+         "pageNumber": 0,
+         "totalElements": 1,
+         "totalPages": 1,
+         "content": [
+          {
+           "id": "1",
+           "name": "기획전"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "filters": {
+        "area": [
+         {
+          "code": "I000",
+          "parentCode": "",
+          "originName": "서울특별시",
+          "displayName": "서울",
+          "tagDisplayName": "서울"
+         },
+         {
+          "code": "I010",
+          "parentCode": "I000",
+          "originName": "강남구",
+          "originCode": "A1",
+          "displayName": "강남구",
+          "items": [],
+          "type": "area",
+          "tagDisplayName": "서울>강남구"
+         },
+         {
+          "code": "I020",
+          "parentCode": "I000",
+          "originName": "강동구",
+          "originCode": "A2",
+          "displayName": "강동구",
+          "items": [],
+          "type": "area",
+          "tagDisplayName": "서울>강동구"
+         }
+        ]
+       }
+      },
+      {
+       "resultCount": 2,
+       "tabType": "recruit"
+      },
+      {
+       "state": {
+        "data": {
+         "pageSize": 20,
+         "pageNumber": 0,
+         "totalElements": 2,
+         "totalPages": 1,
+         "content": [
+          {
+           "id": "50000004",
+           "legacyJobNo": "90000004",
+           "title": "신입 백엔드",
+           "createdAt": "2026-12-20T10:00:00.5+09:00",
+           "postingCompanyName": "㈜가나다랩",
+           "userRefType": "C",
+           "areaCodeList": [
+            "I010"
+           ],
+           "careerType": "1",
+           "careerRange": 0,
+           "companyName": "㈜가나다랩",
+           "applicationPeriod": {
+            "start": "2026-12-20T00:00:00+09:00",
+            "end": "2027-01-31T23:00:00+09:00"
+           }
+          },
+          {
+           "id": "50000005",
+           "legacyJobNo": "90000005",
+           "title": "주니어 백엔드",
+           "createdAt": "2026-12-20T10:00:00.5+09:00",
+           "postingCompanyName": "㈜라마바",
+           "userRefType": "C",
+           "areaCodeList": [
+            "I010"
+           ],
+           "careerType": "4",
+           "careerRange": 0,
+           "companyName": "㈜라마바",
+           "applicationPeriod": {
+            "start": "2026-12-20T00:00:00+09:00",
+            "end": "2027-01-31T23:00:00+09:00"
+           }
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "jobs": [
+    {
+     "id": "50000004",
+     "extra": {
+      "career": [
+       0,
+       null
+      ]
+     }
+    },
+    {
+     "id": "50000005",
+     "extra": {
+      "career": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "전체 · 조건 없이",
+   "cfg": {
+    "keywords": [
+     "backend"
+    ],
+    "career": "전체"
+   },
+   "responses": {
+    "https://www.jobkorea.co.kr/Search/?stext=backend&Page_No=1": {
+     "next_flight": [
+      {
+       "state": {
+        "data": {
+         "pageSize": 3,
+         "pageNumber": 0,
+         "totalElements": 1,
+         "totalPages": 1,
+         "content": [
+          {
+           "id": "1",
+           "name": "기획전"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "filters": {
+        "area": [
+         {
+          "code": "I000",
+          "parentCode": "",
+          "originName": "서울특별시",
+          "displayName": "서울",
+          "tagDisplayName": "서울"
+         },
+         {
+          "code": "I010",
+          "parentCode": "I000",
+          "originName": "강남구",
+          "originCode": "A1",
+          "displayName": "강남구",
+          "items": [],
+          "type": "area",
+          "tagDisplayName": "서울>강남구"
+         },
+         {
+          "code": "I020",
+          "parentCode": "I000",
+          "originName": "강동구",
+          "originCode": "A2",
+          "displayName": "강동구",
+          "items": [],
+          "type": "area",
+          "tagDisplayName": "서울>강동구"
+         }
+        ]
+       }
+      },
+      {
+       "resultCount": 1,
+       "tabType": "recruit"
+      },
+      {
+       "state": {
+        "data": {
+         "pageSize": 20,
+         "pageNumber": 0,
+         "totalElements": 1,
+         "totalPages": 1,
+         "content": [
+          {
+           "id": "50000006",
+           "legacyJobNo": "90000006",
+           "title": "백엔드",
+           "createdAt": "2026-12-20T10:00:00.5+09:00",
+           "postingCompanyName": "㈜가나다랩",
+           "userRefType": "C",
+           "areaCodeList": [
+            "I010"
+           ],
+           "careerType": "2",
+           "careerRange": 0,
+           "companyName": "㈜가나다랩",
+           "applicationPeriod": {
+            "start": "2026-12-20T00:00:00+09:00",
+            "end": "2027-01-31T23:00:00+09:00"
+           }
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "jobs": [
+    {
+     "id": "50000006",
+     "extra": {
+      "career": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "검색 결과 없음",
+   "cfg": {
+    "keywords": [
+     "backend"
+    ]
+   },
+   "responses": {
+    "https://www.jobkorea.co.kr/Search/?stext=backend&careerType=2,4&Page_No=1": {
+     "next_flight": [
+      {
+       "state": {
+        "data": {
+         "pageSize": 3,
+         "pageNumber": 0,
+         "totalElements": 1,
+         "totalPages": 1,
+         "content": [
+          {
+           "id": "1",
+           "name": "기획전"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "filters": {
+        "area": [
+         {
+          "code": "I000",
+          "parentCode": "",
+          "originName": "서울특별시",
+          "displayName": "서울",
+          "tagDisplayName": "서울"
+         },
+         {
+          "code": "I010",
+          "parentCode": "I000",
+          "originName": "강남구",
+          "originCode": "A1",
+          "displayName": "강남구",
+          "items": [],
+          "type": "area",
+          "tagDisplayName": "서울>강남구"
+         },
+         {
+          "code": "I020",
+          "parentCode": "I000",
+          "originName": "강동구",
+          "originCode": "A2",
+          "displayName": "강동구",
+          "items": [],
+          "type": "area",
+          "tagDisplayName": "서울>강동구"
+         }
+        ]
+       }
+      },
+      {
+       "resultCount": 0,
+       "tabType": "recruit"
+      },
+      {
+       "state": {
+        "data": {
+         "pageSize": 20,
+         "pageNumber": 0,
+         "totalElements": 0,
+         "totalPages": 0,
+         "content": []
+        }
+       }
+      }
+     ]
+    }
+   },
+   "jobs": []
+  },
+  {
+   "name": "목록 형식 변경: 공고 목록 객체가 없음",
+   "cfg": {
+    "keywords": [
+     "backend"
+    ]
+   },
+   "responses": {
+    "https://www.jobkorea.co.kr/Search/?stext=backend&careerType=2,4&Page_No=1": {
+     "next_flight": [
+      {
+       "resultCount": 4
+      },
+      {
+       "state": {
+        "data": {
+         "pageSize": 20,
+         "totalElements": 4,
+         "list": []
+        }
+       }
+      }
+     ]
+    }
+   },
+   "error": "ShapeError"
+  },
+  {
+   "name": "목록 형식 변경: flight 가 없음",
+   "cfg": {
+    "keywords": [
+     "backend"
+    ]
+   },
+   "responses": {
+    "https://www.jobkorea.co.kr/Search/?stext=backend&careerType=2,4&Page_No=1": {
+     "html": "<html><body>점검 중</body></html>"
+    }
+   },
+   "error": "ShapeError"
+  },
+  {
+   "name": "마감: 상태 · 게시 종료일 · 접수 마감일 · 404 · 헤드헌팅 옛 화면(blnAgiEnd)",
+   "cfg": {},
+   "responses": {
+    "https://www.jobkorea.co.kr/Recruit/GI_Read/51": {
+     "next_flight": [
+      {
+       "state": {
+        "data": {
+         "base": {
+          "jobHubId": "X1",
+          "title": "백엔드",
+          "statusType": "POSTING",
+          "deleted": false,
+          "post": {
+           "postingStartAt": "2026-12-20T10:00:00.5+09:00",
+           "postingEndAt": "2099-01-31T23:59:59+09:00"
+          },
+          "overview": {
+           "recruitment": {
+            "alwaysHire": false,
+            "applicationEndAt": "2099-01-31T23:59:59+09:00"
+           }
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    "https://www.jobkorea.co.kr/Recruit/GI_Read/52": {
+     "next_flight": [
+      {
+       "state": {
+        "data": {
+         "base": {
+          "jobHubId": "X1",
+          "title": "백엔드",
+          "statusType": "CLOSE",
+          "deleted": false,
+          "post": {
+           "postingStartAt": "2026-12-20T10:00:00.5+09:00",
+           "postingEndAt": "2099-01-31T23:59:59+09:00"
+          },
+          "overview": {
+           "recruitment": {
+            "alwaysHire": false,
+            "applicationEndAt": "2099-01-31T23:59:59+09:00"
+           }
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    "https://www.jobkorea.co.kr/Recruit/GI_Read/53": {
+     "next_flight": [
+      {
+       "state": {
+        "data": {
+         "base": {
+          "jobHubId": "X1",
+          "title": "백엔드",
+          "statusType": "POSTING",
+          "deleted": false,
+          "post": {
+           "postingStartAt": "2026-12-20T10:00:00.5+09:00",
+           "postingEndAt": "2020-01-01T23:59:59+09:00"
+          },
+          "overview": {
+           "recruitment": {
+            "alwaysHire": false,
+            "applicationEndAt": "2099-01-31T23:59:59+09:00"
+           }
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    "https://www.jobkorea.co.kr/Recruit/GI_Read/54": {
+     "next_flight": [
+      {
+       "state": {
+        "data": {
+         "base": {
+          "jobHubId": "X1",
+          "title": "백엔드",
+          "statusType": "POSTING",
+          "deleted": false,
+          "post": {
+           "postingStartAt": "2026-12-20T10:00:00.5+09:00",
+           "postingEndAt": "2099-01-31T23:59:59+09:00"
+          },
+          "overview": {
+           "recruitment": {
+            "alwaysHire": false,
+            "applicationEndAt": "2020-01-01T23:59:59+09:00"
+           }
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    "https://www.jobkorea.co.kr/Recruit/GI_Read/55": {
+     "next_flight": [
+      {
+       "state": {
+        "data": {
+         "base": {
+          "jobHubId": "X1",
+          "title": "백엔드",
+          "statusType": "POSTING",
+          "deleted": false,
+          "post": {
+           "postingStartAt": "2026-12-20T10:00:00.5+09:00",
+           "postingEndAt": "2099-01-31T23:59:59+09:00"
+          },
+          "overview": {
+           "recruitment": {
+            "alwaysHire": false,
+            "applicationEndAt": "2070-01-01T00:00:00+09:00"
+           }
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    "https://www.jobkorea.co.kr/Recruit/GI_Read/56": {
+     "next_flight": [
+      {
+       "state": {
+        "data": {
+         "base": {
+          "jobHubId": "X1",
+          "title": "백엔드",
+          "statusType": "POSTING",
+          "deleted": true,
+          "post": {
+           "postingStartAt": "2026-12-20T10:00:00.5+09:00",
+           "postingEndAt": "2099-01-31T23:59:59+09:00"
+          },
+          "overview": {
+           "recruitment": {
+            "alwaysHire": false,
+            "applicationEndAt": "2099-01-31T23:59:59+09:00"
+           }
+          }
+         }
+        }
+       }
+      }
+     ]
+    },
+    "https://www.jobkorea.co.kr/Recruit/GI_Read/57": {
+     "status": 404,
+     "html": ""
+    },
+    "https://www.jobkorea.co.kr/Recruit/GI_Read/58": {
+     "html": "<html><head><meta name=\"description\" content=\"경력 : 경력6년이상, 마감일 : 2099.01.01\" /></head><body><script>var blnAgiEnd = true;</script></body></html>"
+    },
+    "https://www.jobkorea.co.kr/Recruit/GI_Read/59": {
+     "html": "<html><head><meta name=\"description\" content=\"경력 : 경력6년이상, 마감일 : 2099.01.01\" /></head><body><script>var blnAgiEnd = false;</script></body></html>"
+    },
+    "https://www.jobkorea.co.kr/Recruit/GI_Read/61": {
+     "html": "<html></html>"
+    }
+   },
+   "alive": [
+    [
+     "https://www.jobkorea.co.kr/Recruit/GI_Read/51",
+     true
+    ],
+    [
+     "https://www.jobkorea.co.kr/Recruit/GI_Read/51?Oem_Code=C1&logpath=1",
+     true
+    ],
+    [
+     "https://www.jobkorea.co.kr/Recruit/GI_Read/52",
+     false
+    ],
+    [
+     "https://www.jobkorea.co.kr/Recruit/GI_Read/53",
+     false
+    ],
+    [
+     "https://www.jobkorea.co.kr/Recruit/GI_Read/54",
+     false
+    ],
+    [
+     "https://www.jobkorea.co.kr/Recruit/GI_Read/55",
+     true
+    ],
+    [
+     "https://www.jobkorea.co.kr/Recruit/GI_Read/56",
+     false
+    ],
+    [
+     "https://www.jobkorea.co.kr/Recruit/GI_Read/57",
+     false
+    ],
+    [
+     "https://www.jobkorea.co.kr/Recruit/GI_Read/58",
+     false
+    ],
+    [
+     "https://www.jobkorea.co.kr/Recruit/GI_Read/59",
+     true
+    ],
+    [
+     "https://www.jobkorea.co.kr/Recruit/GI_Read/61",
+     null
+    ],
+    [
+     "https://www.jobkorea.co.kr/Search/",
+     null
+    ]
+   ]
+  }
+ ]
+}

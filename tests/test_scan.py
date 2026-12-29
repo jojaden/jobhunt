@@ -173,6 +173,29 @@ class Add(unittest.TestCase):
                          ["https://e.example/1", "https://e.example/2", "https://e.example/6", "https://e.example/7", "https://e.example/8"])
 
 
+class Seen(unittest.TestCase):
+    def test_hand_logged_jobkorea(self):
+        """손으로 기록한 잡코리아 주소(검색 꼬리 포함)의 공고는 수집기가 다시 받아도 새 공고로 넣지 않는다."""
+        url = "https://www.jobkorea.co.kr/Recruit/GI_Read/50000001"
+        for path, text in (("tracker", ""), ("pipeline", "")):
+            with open(K.P[path], "w", encoding="utf-8") as f:
+                f.write(text)
+        if os.path.exists(K.P["history"]):
+            os.remove(K.P["history"])
+        K.append_history([dict(url=url + "?Oem_Code=C1&logpath=1", company="옛회사", title="옛 제목", status="added")])
+        job = K.Job("jobkorea", "50000001", url, "가나다랩", "백엔드 개발자")
+        mod = SimpleNamespace(__name__="jobkorea", collect=lambda cfg: [job], detail=lambda j: "")
+        saved, scan.plan = scan.plan, lambda sources, only: ([("jobkorea", mod, {})], [])
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                scan.main(["--no-detail"])
+        finally:
+            scan.plan = saved
+        self.assertIn("새 공고 0", out.getvalue())
+        self.assertEqual(len(K.read_history()), 1)
+
+
 class Report(unittest.TestCase):
     def test_blocked(self):
         """403 은 응답 형식 변경이 아니라 차단됨으로 보고한다."""

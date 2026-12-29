@@ -40,7 +40,11 @@ def load_fixture(*parts):
 
 
 def body_of(r: dict) -> str:
-    """고정 응답 → 본문 글. json: 객체, next_data: Next.js 페이지에 넣을 객체, html: 글 그대로."""
+    """고정 응답 → 본문 글. json: 객체, next_data: Next.js 페이지에 넣을 객체, html: 글 그대로.
+    next_flight: Next.js app router 페이지의 self.__next_f 조각에 실을 객체 목록 (html 은 그 앞에 붙는다)."""
+    if "next_flight" in r:
+        flight = "".join(f"{i}:{json.dumps(o, ensure_ascii=False, separators=(',', ':'))}\n" for i, o in enumerate(r["next_flight"]))
+        return f"<html><head>{r.get('html', '')}</head><body><script>self.__next_f.push([1,{json.dumps(flight, ensure_ascii=False)}])</script></body></html>"
     if "json" in r:
         return json.dumps(r["json"], ensure_ascii=False)
     if "next_data" in r:

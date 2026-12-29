@@ -64,6 +64,10 @@ class Filters(unittest.TestCase):
         self.assertEqual(K.url_key("https://www.linkedin.com/jobs/view/4469435378/"), "linkedin:4469435378")
         self.assertNotEqual(K.url_key(old), K.url_key(old[:-1] + "9"))
         self.assertEqual(K.url_key("https://a.example/jobs/view/12345678"), "https://a.example/jobs/view/12345678")
+        read = "https://www.jobkorea.co.kr/Recruit/GI_Read/50000001"
+        self.assertEqual(K.url_key(read), "jobkorea:50000001")
+        self.assertEqual(K.url_key(read + "?Oem_Code=C1&logpath=1"), K.url_key(read))
+        self.assertNotEqual(K.url_key(read), K.url_key(read[:-1] + "2"))
 
 
 class Companies(unittest.TestCase):

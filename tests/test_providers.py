@@ -247,6 +247,49 @@ class Jumpit(unittest.TestCase):
                 self.assertIn(text, jobs.why)
 
 
+class Jobkorea(unittest.TestCase):
+    URL = "https://www.jobkorea.co.kr/Search/?stext=go&careerType=2,4&Page_No={}"
+
+    def setUp(self):
+        self.case = load_fixture("providers", "jobkorea.json")["cases"][0]
+
+    def page(self, ids, total, pages):
+        jobs = {"pageSize": 20, "totalElements": total, "totalPages": pages,
+                "content": [{"id": str(i), "title": "백엔드", "companyName": "가나다랩", "careerType": "2", "careerRange": 3} for i in ids]}
+        return {"next_flight": [{"resultCount": total}, {"data": jobs}]}
+
+    def test_cap_warning(self):
+        with replay({self.URL.format(1): self.page(range(20), 90, 5), self.URL.format(2): self.page(range(20, 40), 90, 5)}):
+            jobs = providers.jobkorea.collect({"keywords": ["go"], "max_pages": 2})
+        self.assertIsInstance(jobs, K.Partial)
+        self.assertIn("'go' 90건 중 40건", jobs.why)
+        self.assertIn("boards.jobkorea.max_pages", jobs.why)
+
+    def test_later_page_blocked_keeps_jobs(self):
+        with replay({self.URL.format(1): self.page(range(20), 90, 5), self.URL.format(2): {"status": 403}}):
+            jobs = providers.jobkorea.collect({"keywords": ["go"]})
+        self.assertEqual(len(jobs), 20)
+        self.assertIn("차단됨", jobs.why)
+
+    def test_first_page_blocked(self):
+        with self.assertRaisesRegex(K.Blocked, "차단됨"), replay({self.URL.format(1): {"status": 403}}):
+            providers.jobkorea.collect({"keywords": ["go"]})
+
+    def test_no_keywords(self):
+        """검색어가 없으면 조용히 0건이 아니라 알린다."""
+        with self.assertRaisesRegex(ValueError, "boards.jobkorea.keywords"):
+            providers.jobkorea.collect({})
+
+    def test_url_matches_hand_logged(self):
+        """손으로 기록해 둔 주소(검색어·위치 꼬리가 붙은 것 포함)와 같은 공고로 본다."""
+        with replay(self.case["responses"]):
+            url = providers.jobkorea.collect(self.case["cfg"])[0].url
+        for logged in ("https://www.jobkorea.co.kr/Recruit/GI_Read/50000001",
+                       "https://www.jobkorea.co.kr/Recruit/GI_Read/50000001?Oem_Code=C1&logpath=1&stext=go",
+                       "https://m.jobkorea.co.kr/Recruit/GI_Read/50000001"):
+            self.assertEqual(K.url_key(url), K.url_key(logged))
+
+
 class CapsAndBlocks(unittest.TestCase):
     """총건수를 주는 곳(리멤버)과 다음 쪽만 주는 곳(원티드·링크드인)의 상한·차단."""
     WANTED = ("https://www.wanted.co.kr/api/chaos/navigation/v1/results?job_group_id=518&job_ids=872"
@@ -300,7 +343,28 @@ class CapsAndBlocks(unittest.TestCase):
                 getattr(providers, name).collect(cfg)
 
 
-class HtmllinksBlocked(unittest.TestCase):
+class _Always(dict):
+    """어느 주소든 같은 응답."""
+
+    def __init__(self, response):
+        super().__init__()
+        self.response = response
+
+    def get(self, key, default=None):
+        return [self.response]
+
+
+class EveryProviderBlocked(unittest.TestCase):
+    def test_403_is_reported_as_blocked(self):
+        """어느 공급원이든 목록이 403 이면 응답 형식 변경이 아니라 차단됨으로 올린다."""
+        for mod in providers.ALL:
+            name = mod.__name__.rsplit(".", 1)[-1]
+            cfg = next(c for c in load_fixture("providers", f"{name}.json")["cases"] if c.get("jobs"))["cfg"]
+            with self.subTest(name), replay({}) as fake:
+                fake.queues = _Always({"status": 403})
+                with self.assertRaisesRegex(K.Blocked, "차단됨"):
+                    mod.collect(cfg)
+
     def test_htmllinks_page_blocked(self):
         """공고 쪽 하나가 403 이면 조용히 빼지 않고, 더 요청하지 않는다."""
         base = "https://careers.example/jobs"
