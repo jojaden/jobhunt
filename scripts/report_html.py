@@ -205,6 +205,9 @@ def _manual(pipe: str):
         sites.append(dict(name=BOARD_NAMES.get(n, n), url=b.get("url") or c.get("careers_url") or "", how=b.get("how") or "",
                           result=k.get("result") or "확인 기록 없음", checked=str(k.get("checked") or ""),
                           memo=k.get("memo") or b.get("note") or ""))
+    # 잡코리아는 손으로 확인하다 자동 수집으로 바뀐 곳이라, 그때 적어 둔 판정 못 한 공고는 계속 보인다
+    for n in dict.fromkeys([x for x, _ in chans] + ["jobkorea"]):
+        k = checks.get(n) or {}
         for l in k.get("leads") or []:
             l = l if isinstance(l, dict) else dict(title=l)
             leads.append(dict(company=BOARD_NAMES.get(n, n), title=l.get("title") or "", url=l.get("url") or "",
