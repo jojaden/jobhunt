@@ -2,6 +2,7 @@
 """회사 찾기 (LLM 호출 없음). 자체 채용 사이트에만 공고를 올리는 회사까지 수집 범위를 넓힌다.
 
   python3 scripts/discover.py collect          정보원에서 회사 후보를 모으고 인지도·규모 점수를 매긴다
+  python3 scripts/discover.py jobs             원티드 개발 직군의 번호와 이름 (sources.yaml boards.wanted.job_ids 에 쓰는 값, 파일 안 씀)
   python3 scripts/discover.py probe [--top N] [--no-browser]
                                                점수 높은 후보의 채용 사이트와 채용 시스템(ATS)을 찾는다 (못 찾으면 흔한 채용 주소 →
                                                헤드리스 브라우저로 목록 API 를 본다. 순서: references/sources.md "회사 찾기")
@@ -33,7 +34,9 @@ GITHUB_ORGS = "https://raw.githubusercontent.com/channy/korea-devculture/main/gi
 SEED = os.path.join(K.RES, "references", "company_seed.yaml")        # 알려진 회사 (공개, 사용자가 더함)
 SEED_LOCAL = os.path.join(K.DATA, "search", "company_seed.yaml")      # 개인 추가분 (선택)
 WANTED = "https://www.wanted.co.kr"
-WANTED_JOBS = [872, 674, 10110, 660, 899, 1634]   # 서버 · DevOps · 소프트웨어 엔지니어 · 웹 · 파이썬 · 머신러닝(회사 발견용, 공고 수집과 별개)
+# 회사 찾기에 쓰는 개발 직군 번호 (sources.yaml boards.wanted.job_ids 가 없을 때). 이름은 references/sources.md "Wanted job codes"
+WANTED_JOBS = [872, 669, 873, 10110, 660, 899, 900, 895, 893, 661, 894, 939, 677, 678, 10111, 655, 1025, 1022, 10231, 1024, 1634, 10805,
+               10808, 896, 898, 10112, 1027, 674, 665, 658, 676, 877, 10230, 10531, 10806]
 
 # 채용 시스템(ATS) 판별: 채용 사이트 URL·HTML 에서 찾는다. provider 가 있으면 scan.py 가 자동 수집한다
 ATS = [
@@ -105,7 +108,7 @@ def _merge(reg: dict, name: str, **signals):
 def from_techblog(reg):
     status, md = K.http_get(TECHBLOG, accept="*/*")
     if status != 200:
-        raise K.ShapeError(f"기술 블로그 목록 HTTP {status}")
+        raise K.status_error(status, f"기술 블로그 목록 HTTP {status}")
     corp = md.split("## 기업 블로그")[1].split("\n## ")[0]
     n = 0
     for name, url, alt in re.findall(r"^\* \[([^\]]+)\]\(([^)]+)\)(?: \(([^)]*)\))?", corp, re.M):
@@ -117,7 +120,7 @@ def from_techblog(reg):
 def from_github(reg):
     status, body = K.http_get(GITHUB_ORGS, accept="*/*")
     if status != 200:
-        raise K.ShapeError(f"GitHub 조직 목록 HTTP {status}")
+        raise K.status_error(status, f"GitHub 조직 목록 HTTP {status}")
     rows = json.loads(body)
     for r in rows:
         orgs = r.get("organizations") or []
@@ -125,19 +128,35 @@ def from_github(reg):
     return len(rows)
 
 
-def from_wanted(reg, max_pages: int = 30):
+def from_wanted(reg, max_pages: int = 100):
     """원티드에서 개발 직군 공고를 낸 회사 → 회사 상세의 연봉 수준·인원·설립·홈페이지."""
-    ids = {}
-    for jid in WANTED_JOBS:
-        url = f"{WANTED}/api/chaos/navigation/v1/results?job_group_id=518&job_ids={jid}&country=kr&job_sort=job.latest_order&years=-1&locations=all&limit=100&offset=0"
-        for _ in range(max_pages):
-            d = K.get_json(url)
-            for x in d.get("data") or []:
-                ids[x["company"]["id"]] = x["company"]["name"]
-            nxt = (d.get("links") or {}).get("next")
-            if not nxt:
-                break
-            url = WANTED + nxt
+    from providers.wanted import PAGE
+    cfg = ((K.load_yaml(K.P["sources"]) or {}).get("boards") or {}).get("wanted") or {}
+    ids, capped = {}, []
+    try:
+        for jid in cfg.get("job_ids") or WANTED_JOBS:
+            url = (f"{WANTED}/api/chaos/navigation/v1/results?job_group_id={cfg.get('job_group_id', 518)}&job_ids={jid}"
+                   f"&country=kr&job_sort=job.latest_order&years=-1&locations=all&limit={PAGE}&offset=0")
+            for _ in range(max_pages):
+                d = K.get_json(url)
+                if "data" not in d:
+                    raise K.ShapeError("원티드 목록에 data 없음")
+                for x in d["data"]:
+                    ids[x["company"]["id"]] = x["company"]["name"]
+                nxt = (d.get("links") or {}).get("next")
+                if not nxt:
+                    break
+                url = WANTED + nxt
+            else:
+                capped.append(str(jid))
+    except (K.ShapeError, OSError) as e:
+        if not ids:
+            raise
+        print(f"  ⚠ 원티드 일부만 — {K.describe(e)} — 받은 회사까지만 씀", file=sys.stderr)
+    if not ids:
+        raise K.ShapeError("원티드에서 회사를 0곳 찾음 — 직군 번호(sources.yaml boards.wanted.job_ids)나 목록 형식을 확인")
+    if capped:
+        print(f"  ⚠ 원티드 직군 {', '.join(capped)}: {max_pages}쪽({max_pages * PAGE}건)에서 멈춤, 더 있음", file=sys.stderr)
     known = {c["signals"].get("wanted_id") for c in reg.values()}
     for i, (cid, name) in enumerate(ids.items(), 1):
         if cid in known:
@@ -146,6 +165,9 @@ def from_wanted(reg, max_pages: int = 30):
             print(f"  … 원티드 회사 {i}/{len(ids)}", file=sys.stderr)
         try:
             c = K.get_json(f"{WANTED}/api/v4/companies/{cid}").get("company") or {}
+        except K.Blocked as e:
+            print(f"  ⚠ 원티드 회사 상세를 멈춤 — {e}", file=sys.stderr)
+            break
         except K.ShapeError:
             continue
         tags = [t["title"] for t in c.get("company_tags") or []]
@@ -401,6 +423,28 @@ def _with_browser(r: dict, url: str, name: str) -> dict:
 
 
 # ── 명령 ──────────────────────────────────────────────
+def wanted_jobs() -> list:
+    """원티드 "개발" 직군(518)에 속한 직무 [(번호, 이름), …]."""
+    d = K.get_json(f"{WANTED}/api/v4/tags?kinds=CATEGORY")
+    try:
+        group = next(t for t in d["data"] if t["id"] == 518)
+        jobs = [(t["id"], t["title"]) for t in group["sub_tags"]]
+    except (KeyError, TypeError, StopIteration):
+        raise K.ShapeError("원티드 직군 목록에 개발(518) 직무가 없음") from None
+    if not jobs:
+        raise K.ShapeError("원티드 직군 목록에 개발(518) 직무가 없음")
+    return jobs
+
+
+def cmd_jobs(a):
+    try:
+        jobs = wanted_jobs()
+    except (K.ShapeError, OSError) as e:
+        sys.exit(f"원티드 직군 목록을 받지 못함 — {e}")
+    for jid, title in jobs:
+        print(f"{jid}\t{title}")
+
+
 def cmd_collect(a):
     reg = _load()
     for label, fn in (("기술 블로그", from_techblog), ("GitHub 조직", from_github), ("알려진 회사", from_seed),
@@ -410,7 +454,7 @@ def cmd_collect(a):
         try:
             print(f"  {label:<12} {fn(reg)}건")
         except Exception as e:
-            print(f"  {label:<12} ✗ {type(e).__name__}: {e}")
+            print(f"  {label:<12} ✗ {K.describe(e)}")
     for c in reg.values():
         c["tier"] = tier(c)
     _save(reg)
@@ -547,6 +591,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="회사 찾기")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("collect"); p.add_argument("--skip-wanted", action="store_true")
+    p = sub.add_parser("jobs")
     p = sub.add_parser("probe"); p.add_argument("--top", type=int, default=60); p.add_argument("--min", type=float, default=2.5)
     p.add_argument("--no-browser", action="store_true", help="헤드리스 브라우저 관찰(F)을 건너뜀")
     p.add_argument("--again", action="store_true")
@@ -557,7 +602,7 @@ def main(argv=None):
     p.add_argument("--min-browser", type=float, default=4.0, help="브라우저 수집 최소 점수 (매번 손이 가서 더 높게, 유명 회사 목록은 예외)")
     p.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
-    return {"collect": cmd_collect, "probe": cmd_probe, "report": cmd_report, "promote": cmd_promote,
+    return {"collect": cmd_collect, "jobs": cmd_jobs, "probe": cmd_probe, "report": cmd_report, "promote": cmd_promote,
             "missing": cmd_missing, "set": cmd_set}[a.cmd](a)
 
 

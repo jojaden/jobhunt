@@ -1,0 +1,112 @@
+# -*- coding: utf-8 -*-
+"""discover.py 원티드 회사 찾기: 30개씩 요청, 개발 직군 전체, 0곳·차단 알림 (네트워크 없음)."""
+import contextlib
+import io
+import unittest
+import urllib.parse
+
+from support import K, providers  # noqa: F401  (임시 data/ 폴더)
+
+import discover
+
+LIST = "https://www.wanted.co.kr/api/chaos/navigation/v1/results?"
+
+
+class Wanted(unittest.TestCase):
+    def setUp(self):
+        with open(K.P["sources"], encoding="utf-8") as f:
+            self.sources = f.read()
+
+    def tearDown(self):
+        with open(K.P["sources"], "w", encoding="utf-8") as f:
+            f.write(self.sources)
+
+    def run_wanted(self, answer):
+        calls = []
+
+        def fake(url, **kw):
+            calls.append(url)
+            return answer(url)
+
+        saved, K.http_get = K.http_get, fake
+        reg, err = {}, io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err):
+                n = discover.from_wanted(reg)
+        finally:
+            K.http_get = saved
+        return n, reg, calls, err.getvalue()
+
+    @staticmethod
+    def one_company(url):
+        if "/companies/" in url:
+            return 200, '{"company": {"founded_year": 2020}}'
+        return 200, '{"data": [{"company": {"id": 7, "name": "가나다랩"}}], "links": {}}'
+
+    def job_ids(self, calls):
+        return [urllib.parse.parse_qs(u.split("?")[1])["job_ids"] for u in calls if u.startswith(LIST)]
+
+    def test_default_covers_developer_roles(self):
+        with open(K.P["sources"], "w", encoding="utf-8") as f:
+            f.write("boards: {}\n")
+        n, reg, calls, _ = self.run_wanted(self.one_company)
+        self.assertEqual(n, 1)
+        asked = {i for ids in self.job_ids(calls) for i in ids}
+        for code in ("872", "669", "677", "678", "655", "658", "676", "1634"):   # 서버·프론트·안드로이드·iOS·데이터·임베디드·QA·AI
+            self.assertIn(code, asked)
+        self.assertNotIn("876", asked)      # 프로덕트 매니저는 개발 직군이 아니다
+        for url in calls:
+            if url.startswith(LIST):
+                self.assertIn("limit=30&", url)
+        self.assertIn("가나다랩", [c["name"] for c in reg.values()])
+
+    def test_user_job_ids(self):
+        with open(K.P["sources"], "w", encoding="utf-8") as f:
+            f.write("boards: {wanted: {enabled: false, job_ids: [669]}}\n")
+        _, _, calls, _ = self.run_wanted(self.one_company)
+        self.assertEqual(self.job_ids(calls), [["669"]])
+
+    def test_none_found_reported(self):
+        with self.assertRaisesRegex(K.ShapeError, "0곳"):
+            self.run_wanted(lambda url: (200, '{"data": [], "links": {}}'))
+
+    def test_blocked_stops_and_keeps(self):
+        with open(K.P["sources"], "w", encoding="utf-8") as f:
+            f.write("boards: {wanted: {job_ids: [669, 872]}}\n")
+
+        def answer(url):
+            if "job_ids=872" in url:
+                return 403, ""
+            return self.one_company(url)
+
+        n, reg, calls, err = self.run_wanted(answer)
+        self.assertEqual(n, 1)
+        self.assertIn("차단됨", err)
+        self.assertEqual(len(self.job_ids(calls)), 2)
+
+
+class Jobs(unittest.TestCase):
+    def run_jobs(self, status, body):
+        saved, K.http_get = K.http_get, lambda url, **kw: (status, body)
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                discover.main(["jobs"])
+        finally:
+            K.http_get = saved
+        return out.getvalue()
+
+    def test_lists_developer_jobs(self):
+        body = ('{"data": [{"id": 507, "title": "경영", "sub_tags": [{"id": 1, "title": "기획"}]},'
+                ' {"id": 518, "title": "개발", "sub_tags": [{"id": 872, "title": "서버 개발자"}, {"id": 669, "title": "프론트엔드 개발자"}]}]}')
+        self.assertEqual(self.run_jobs(200, body), "872\t서버 개발자\n669\t프론트엔드 개발자\n")
+
+    def test_failures_reported(self):
+        for status, body, text in ((403, "", "차단됨"), (500, "", "HTTP 500"), (200, '{"data": []}', "518")):
+            with self.subTest(status=status), self.assertRaises(SystemExit) as e:
+                self.run_jobs(status, body)
+            self.assertIn(text, str(e.exception.code))
+
+
+if __name__ == "__main__":
+    unittest.main()
