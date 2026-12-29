@@ -3,7 +3,7 @@
 import os
 import unittest
 
-from support import K
+from support import HERE, K
 
 
 def _write(key, text):
@@ -22,6 +22,40 @@ class Filters(unittest.TestCase):
         self.assertEqual(K.title_ok("백엔드 인턴", tf), "skipped_title")           # 제외어가 우선
         self.assertEqual(K.title_ok("QA 백엔드", tf), "skipped_title")
         self.assertIsNone(K.title_ok("아무 제목", {"negative": ["인턴"]}))       # positive 가 없으면 제외어만
+
+    def test_title_ok_negative_unless(self):
+        """겸직·병기 제목은 남기고, 내 쪽 말 없이 다른 직군·연차만 적힌 제목은 그대로 뺀다."""
+        tf = {"positive": ["백엔드", "Software Engineer"], "negative": ["인턴"],
+              "negative_unless": [{"words": ["프론트엔드", "Frontend", "iOS"], "unless": ["백엔드", "Backend"]},
+                                  {"words": ["신입"], "unless": ["경력"]}]}
+        for t in ("프론트엔드/백엔드 개발자", "백엔드 개발자 (신입/경력)"):
+            self.assertIsNone(K.title_ok(t, tf), t)
+        for t in ("Software Engineer, Frontend", "신입 백엔드 개발자", "백엔드 인턴"):
+            self.assertEqual(K.title_ok(t, tf), "skipped_title", t)
+        no_unless = {"negative_unless": [{"words": ["iOS"]}]}
+        self.assertEqual(K.title_ok("iOS 개발자", no_unless), "skipped_title")   # unless 가 없으면 negative 와 같다
+
+    def test_title_ok_negative_unless_shape(self):
+        """낱말 하나는 목록으로 받고, 모양이 틀리면 키 이름을 알려 준다."""
+        one = {"negative_unless": [{"words": "신입", "unless": "경력"}]}
+        self.assertEqual(K.title_ok("신입 백엔드", one), "skipped_title")
+        self.assertIsNone(K.title_ok("백엔드 (신입/경력)", one))
+        self.assertIsNone(K.title_ok("입사 안내", one))                        # 글자 하나씩 견주지 않는다
+        for bad in ({"words": ["신입"]}, "신입", ["신입"], [{"words": 3}], [{"words": ["신입"], "unless": {"a": 1}}],
+                    [{"words": [{"word": "Lead"}]}], [{"words": [2024]}], [{"words": ""}]):
+            with self.assertRaisesRegex(ValueError, "negative_unless", msg=repr(bad)):
+                K.title_ok("백엔드", {"negative_unless": bad})
+
+    def test_example_title_filter_keeps_combined_roles(self):
+        """배포 예시(백엔드)로 새로 만든 설정은 겸직·신입/경력 병기 공고를 잃지 않는다."""
+        tf = K.load_yaml(os.path.join(os.path.dirname(HERE), "data", "search", "sources.example.yaml"))["title_filter"]
+        for t in ("프론트엔드/백엔드 개발자", "iOS·Android·Backend 개발자", "백엔드 개발자 (신입/경력)", "백엔드 개발자 (신입~3년차)", "백엔드 개발자 (신입·시니어)",
+                  "백엔드 개발자 (신입/3년 이상)", "백엔드 개발자 (인턴/신입/경력)", "백엔드 개발자 (인턴 / 신입 / 경력)",
+                  "백엔드 개발자 (경력, 인턴)", "Software Engineer - Server (iOS/Android)", "Software Engineer, Frontend & Server",
+                  "Server-side Software Engineer (iOS SDK)"):
+            self.assertIsNone(K.title_ok(t, tf), t)
+        for t in ("프론트엔드 개발자", "iOS Software Engineer", "신입 백엔드 개발자", "백엔드 인턴"):
+            self.assertEqual(K.title_ok(t, tf), "skipped_title", t)
 
     def test_location_check(self):
         lf = {"always_allow": ["재택"], "block": ["부산", "경기"], "allow": ["서울", "판교"]}

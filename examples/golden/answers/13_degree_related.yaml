@@ -1,0 +1,17 @@
+rule: 대체 문구가 없어도 "관련 학과" 요건에 다른 이공계 전공이면 부분 충족
+expect: 지원 권장
+url: https://careers.ajapay.example/jobs/1301
+company: 아자페이
+title: 정산 서버 개발자
+gates: { location: pass, language: pass, stack: pass, years: pass, employment: pass, comp: unclear }
+work:
+  - { line: "판매자 정산 API 개발", fit: done }
+  - { line: "정산 대사 배치 개발", fit: done }
+required:
+  - { line: "컴퓨터공학 관련 학과 학사 이상", met: partial, why: "통계학 학사" }
+  - { line: "Kotlin 또는 Java 서버 개발 경력 3년 이상", met: "yes" }
+preferred:
+  - { line: "결제 대행사 연동 경험", met: "yes" }
+direction: { primary: payment_settlement, secondary: [] }
+domain_new: ""
+signals: []

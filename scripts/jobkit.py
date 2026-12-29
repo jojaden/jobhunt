@@ -346,7 +346,23 @@ def _kw_hit(kw: str, title: str) -> bool:
 
 def title_ok(title: str, tf: dict) -> Optional[str]:
     """통과면 None, 아니면 제외 사유."""
-    if any(_kw_hit(k, title) for k in tf.get("negative", [])):
+    def has(words: Optional[Sequence[str]]) -> bool:
+        return any(_kw_hit(k, title) for k in words or [])
+
+    def words_of(v: Any) -> List[str]:
+        v = [] if v is None else [v] if isinstance(v, str) else v
+        if not isinstance(v, list) or not all(isinstance(k, str) and k.strip() for k in v):   # 빈 낱말은 모든 제목에 걸린다
+            raise ValueError("sources.yaml title_filter.negative_unless: words·unless 는 낱말 목록이어야 합니다")
+        return v
+
+    if has(tf.get("negative")):
+        return "skipped_title"
+    # 겸직·병기 제목(프론트엔드/백엔드, 신입/경력)은 내 쪽 말(unless)이 있으면 남긴다
+    groups = tf.get("negative_unless") or []
+    if not isinstance(groups, list) or not all(isinstance(g, dict) for g in groups):
+        raise ValueError("sources.yaml title_filter.negative_unless: { words: [...], unless: [...] } 의 목록이어야 합니다")
+    pairs = [(words_of(g.get("words")), words_of(g.get("unless"))) for g in groups]   # 걸리지 않는 묶음의 모양도 본다
+    if any(has(words) and not has(unless) for words, unless in pairs):
         return "skipped_title"
     if tf.get("positive") and not any(_kw_hit(k, title) for k in tf["positive"]):
         return "skipped_title"

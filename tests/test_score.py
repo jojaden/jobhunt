@@ -107,6 +107,60 @@ class Score(unittest.TestCase):
         self.assertEqual(S.stack_draft(req("Node.js 서버 개발 경험"), ["TypeScript"]), "")   # 같은 언어의 다른 이름
         self.assertEqual(S.stack_draft(req("Spring Boot 개발 경험"), ["Java"]), "")
 
+    def test_stack_draft_mobile_and_data(self):
+        req = lambda *ls: [{"line": x} for x in ls]
+        for line in ("Swift 개발 경험", "SwiftUI 로 앱을 개발한 경험", "Objective-C 개발 경험", "Flutter 앱 개발 경험",
+                     "Dart 개발 경험", "R 언어를 활용한 분석 경험", "R, SAS 를 활용한 통계 분석 경험",
+                     "SQL 및 R 사용 경험", "R을 사용해 분석한 경험", "RStudio 활용 경험"):
+            self.assertEqual(S.stack_draft(req(line), ["Java"]), line, line)
+        for line in ("R&D 조직에서 개발 경험", "A/R 정산 업무 경험", "R&R 조율 경험", "DART 공시 데이터 활용 경험",
+                     "SWIFT 전문 연동 개발 경험", "a swift delivery 경험", "r 옵션 사용 경험", "Series R 투자 운영 경험",
+                     "PG, R 정산 업무 경험", "Grade R 인증 운영 경험"):
+            self.assertEqual(S.stack_draft(req(line), ["Java"]), "", line)
+
+    def test_stack_draft_mobile_and_data_known(self):
+        req = lambda *ls: [{"line": x} for x in ls]
+        for line, known in (("Swift 개발 경험", ["Swift"]), ("Objective-C 개발 경험", ["Objective-C"]),
+                            ("Flutter 개발 경험", ["Dart"]), ("Dart 개발 경험", ["Flutter"]),
+                            ("SwiftUI 개발 경험", ["Swift"]), ("R 언어 분석 경험", ["R"])):
+            self.assertEqual(S.stack_draft(req(line), known), "", (line, known))
+        for line in ("R 활용 능력 필수", "R 사용 경험 필수", "통계 도구(R, SPSS) 활용 경험"):
+            self.assertEqual(S.stack_draft(req(line), ["Java"]), line, line)
+        for line in ("Open Dart API 연동 경험 필수", "Swift 전문 연동 개발 경험", "SQL/R2DBC 경험 필수"):
+            self.assertEqual(S.stack_draft(req(line), ["Java"]), "", line)
+        for line in ("Swift 전문가 수준의 경험 필수", "Swift 코드 리뷰 경험 필수"):
+            self.assertEqual(S.stack_draft(req(line), ["Java"]), line, line)
+        self.assertEqual(S.stack_draft(req("AR 기반 서비스 개발 경험", "MR/PR 활용 경험"), ["Java"]), "")
+        line = "Java 서버 개발 경험"
+        self.assertEqual(S.stack_draft(req("R 로 분석한 경험", "Python 개발 경험"), ["R"]), "")   # R 을 적은 줄이 있으면 초안 없음
+        self.assertEqual(S.stack_draft(req("A/R 을 활용한 채권 분석 경험"), ["Java"]), "")
+        self.assertEqual(S.stack_draft(req("R 기반 통계 분석 경험"), ["Java"]), "R 기반 통계 분석 경험")
+        self.assertEqual(S.stack_draft(req("R&D 센터 근무", line), ["R"]), line)   # R&D 는 R 이 아니다
+
+    def test_stack_draft_unsure_is_no_draft(self):
+        """다른 뜻이거나 둘 중 하나면 되는 줄은 초안을 내지 않는다: 틀린 fail 은 공고를 숨긴다."""
+        req = lambda *ls: [{"line": x} for x in ls]
+        for line, known in (("OpenStack Swift 운영 경험", ["Java"]), ("해외송금(Swift) 연동 개발 경험", ["Java"]),
+                            ("Swift 은행망 연동 개발 경험", ["Java"]), ("Dart 공시 연동 개발 경험", ["Java"]),
+                            ("SQL, R/3 운영 경험", ["Java"]), ("React Native 또는 Flutter 개발 경험", ["TypeScript"]),
+                            ("Android 또는 iOS(Swift) 앱 개발 경험", ["Kotlin"]), ("React Native/Flutter 앱 개발 경험", ["TypeScript"]),
+                            ("Android/iOS(Swift) 앱 개발 경험", ["Kotlin"]), ("SAS 또는 R 활용 역량", ["Java"]),
+                            ("OpenStack Swift 개발 경험", ["Java"]),
+                            ("해외송금 Swift 개발 경험", ["Java"]), ("외환/Swift 개발 업무 경험", ["Java"]),
+                            ("오픈스택 Swift 개발 경험", ["Java"]), ("OpenStack Nova/Swift 개발 경험", ["Java"]),
+                            ("Ceph, Swift 개발 및 운영 경험", ["Java"]), ("Dart를 활용한 재무 분석 경험", ["Java"]),
+                            ("Flutter, React Native 중 하나의 개발 경험", ["TypeScript"]),
+                            ("안드로이드 / iOS(Swift) 앱 개발 경험", ["Kotlin"]),
+                            ("Android, iOS(Swift) 중 하나의 앱 개발 경험", ["Kotlin"]),
+                            ("Type R 개발 경험", ["Java"]), ("Series R 개발 조직 운영 경험", ["Java"]), ("PG R로 정산한 경험", ["Java"])):
+            self.assertEqual(S.stack_draft(req(line), known), "", (line, known))
+        for line, known in (("iOS(Swift) 앱 개발 경험", ["Kotlin"]), ("Swift, Objective-C 경험", ["Java"]),
+                            ("Swift에 능숙하신 분", ["Java"]),
+                            ("Swift 기반 iOS 앱 개발 경험", ["Java"]), ("Swift 3년 이상 개발 경험", ["Java"]), ("Kotlin 또는 Go 개발 경험", ["Java"]),
+                            ("3 or more years of Go experience", ["Java"]), ("Android/Kotlin 개발 경험", ["Java"]),
+                            ("Kotlin, Go 중 하나의 개발 경험", ["Java"])):
+            self.assertEqual(S.stack_draft(req(line), known), line, (line, known))
+
     def test_init_stack_draft(self):
         """targets.yaml gates.stack_languages 가 있으면 init 이 stack 관문 초안과 근거를 채운다."""
         path = os.path.join(TMP, "body3.md")

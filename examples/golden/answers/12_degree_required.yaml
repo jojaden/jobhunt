@@ -1,0 +1,17 @@
+rule: 대체 문구 없이 전공·학위를 요구하는데 없으면 core 빈틈 → 보류
+expect: 보류
+url: https://careers.sajasoft.example/jobs/1201
+company: 사자소프트
+title: 결제 서버 개발자
+gates: { location: pass, language: pass, stack: pass, years: pass, employment: pass, comp: unclear }
+work:
+  - { line: "가맹점 정산 API 개발", fit: done }
+  - { line: "결제 대행사 연동 모듈 개발", fit: done }
+required:
+  - { line: "컴퓨터공학 전공 학사 이상", met: "no", gap: core, why: "통계학 학사" }
+  - { line: "Kotlin 또는 Java 서버 개발 경력 3년 이상", met: "yes" }
+preferred:
+  - { line: "Kafka 기반 이벤트 설계 경험", met: "yes" }
+direction: { primary: payment_settlement, secondary: [] }
+domain_new: ""
+signals: []
