@@ -174,6 +174,22 @@ class Add(unittest.TestCase):
 
 
 class Report(unittest.TestCase):
+    def test_blocked(self):
+        """403 은 응답 형식 변경이 아니라 차단됨으로 보고한다."""
+        def collect(cfg):
+            raise K.status_error(403, "가짜 목록 HTTP 403")
+        mod = SimpleNamespace(__name__="fake", collect=collect, detail=lambda j: "")
+        saved, scan.plan = scan.plan, lambda sources, only: ([("가짜", mod, {})], [])
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(scan.main(["--dry-run", "--no-detail"]), 1)
+        finally:
+            scan.plan = saved
+        self.assertIn("✗ 차단됨(우회하지 않음): 가짜 목록 HTTP 403", out.getvalue())
+        self.assertNotIn("ShapeError", out.getvalue())
+        self.assertNotIn("Blocked:", out.getvalue())
+
     def test_partial_marked(self):
         """출처가 일부만 받았으면(Partial) 요약 줄에 이유를 남긴다."""
         mod = SimpleNamespace(__name__="fake", collect=lambda cfg: K.Partial([], "요청 제한(429)으로 못 받음: 'x' 2쪽부터"),
@@ -186,6 +202,21 @@ class Report(unittest.TestCase):
         finally:
             scan.plan = saved
         self.assertIn("가짜                     받음    0 · 새 공고 0 · ⚠ 일부만 — 요청 제한(429)으로 못 받음: 'x' 2쪽부터", out.getvalue())
+
+    def test_body_failures_counted(self):
+        """본문을 못 받은 공고는 요약에 건수를 남긴다."""
+        def detail(job):
+            raise K.status_error(403, "가짜 본문 HTTP 403")
+        job = K.Job("fake", "1", "https://a.example/body-blocked", "본문못받음", "백엔드 개발자")
+        mod = SimpleNamespace(__name__="fake", collect=lambda cfg: [job], detail=detail)
+        saved, scan.plan = scan.plan, lambda sources, only: ([("가짜", mod, {})], [])
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                scan.main(["--dry-run"])
+        finally:
+            scan.plan = saved
+        self.assertIn("본문을 못 받은 공고 1건 — 차단됨(우회하지 않음): 가짜 본문 HTTP 403", out.getvalue())
 
 
 if __name__ == "__main__":

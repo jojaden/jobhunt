@@ -165,5 +165,66 @@ class RememberCategories(unittest.TestCase):
         self.assertIn("'직군' 2쪽부터", jobs.why)
 
 
+class HtmllinksBlocked(unittest.TestCase):
+    def test_htmllinks_page_blocked(self):
+        """공고 쪽 하나가 403 이면 조용히 빼지 않고, 더 요청하지 않는다."""
+        base = "https://careers.example/jobs"
+        cfg = {"careers_url": base, "links": r"/jobs/\d+", "name": "가나다랩"}
+        responses = {base: {"html": '<title>채용</title><a href="/jobs/1">a</a><a href="/jobs/2">b</a><a href="/jobs/3">c</a>'},
+                     f"{base}/1": {"html": '<title>백엔드 개발자</title>'}, f"{base}/2": {"status": 403}}
+        with replay(responses):
+            jobs = providers.htmllinks.collect(cfg)
+        self.assertEqual([j.id for j in jobs], ["1"])
+        self.assertIn("차단됨", jobs.why)
+
+
+class LaterPageKeepsJobs(unittest.TestCase):
+    """회사 채용 사이트도 다음 쪽이 막히면 받은 공고를 남긴다."""
+    def check(self, mod, cfg, responses):
+        with replay(responses):
+            jobs = mod.collect(cfg)
+        self.assertEqual(len(jobs), 1)
+        self.assertIn("차단됨", jobs.why)
+
+    def test_kakao(self):
+        api = providers.kakao.API
+        first = {"json": {"totalPage": 2, "jobList": [{"realId": "P-1", "jobOfferTitle": "백엔드"}]}}
+        self.check(providers.kakao, {}, {api.format(1): first, api.format(2): {"status": 403}})
+
+    def test_woowa(self):
+        url = providers.woowa.BASE + "/w1/recruits?page={}&size=50"
+        first = {"json": {"data": {"totalPageNumber": 2, "list": [{"recruitNumber": "R1", "recruitName": "백엔드"}]}}}
+        self.check(providers.woowa, {}, {url.format(0): first, url.format(1): {"status": 403}})
+
+    def test_naver(self):
+        cfg = next(c for c in load_fixture("providers", "naver.json")["cases"] if c.get("jobs"))["cfg"]
+        url = f"https://{providers.naver._host(cfg['careers_url'])}/" + providers.naver.Q
+        first = {"json": {"totalSize": 20, "list": [{"annoId": 1, "annoSubject": "백엔드"}]}}
+        self.check(providers.naver, cfg, {url.format(0): first, url.format(10): {"status": 403}})
+
+    def test_ninehire(self):
+        url = providers.ninehire.API + "?companyId=c1&page={}&countPerPage=50&order=created_at_desc"
+        first = {"json": {"count": 51, "results": [{"status": "in_progress", "recruitmentId": "r1", "addressKey": "a1", "title": "백엔드"}]}}
+        self.check(providers.ninehire, {"careers_url": "https://ganadalab.ninehire.site", "company_id": "c1"},
+                   {url.format(1): first, url.format(2): {"status": 403}})
+
+    def test_jsonapi(self):
+        api = "https://careers.example.com/api"
+        cfg = {"name": "가나다랩", "careers_url": "https://careers.example.com",
+               "jsonapi": {"list": api, "items": "items", "total": "total", "offset": "offset", "post": {"offset": 0},
+                           "id": "id", "title": "title", "url": "https://careers.example.com/{id}"}}
+        first = {"json": {"total": 2, "items": [{"id": 1, "title": "백엔드"}]}}
+        self.check(providers.jsonapi, cfg, {api: [first, {"status": 403}]})
+
+
+class Blocked(unittest.TestCase):
+    def test_status_error(self):
+        """403·429 는 응답 형식 변경이 아니다. 형식 변경을 잡던 곳은 그대로 잡는다."""
+        self.assertIsInstance(K.status_error(403, "x"), K.Blocked)
+        self.assertIsInstance(K.status_error(429, "x"), K.Blocked)
+        self.assertIsInstance(K.status_error(403, "x"), K.ShapeError)
+        self.assertNotIsInstance(K.status_error(500, "x"), K.Blocked)
+
+
 if __name__ == "__main__":
     unittest.main()

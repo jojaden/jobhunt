@@ -8,7 +8,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, html_text, http_get, url_part
+from jobkit import Job, ShapeError, html_text, http_get, url_part, status_error
 
 API = "https://api.lever.co/v0/postings"
 
@@ -21,7 +21,7 @@ def collect(cfg: dict) -> List[Job]:
     site = site_of(cfg["api"])
     status, body = http_get(f"{API}/{site}?mode=json")
     if status != 200:
-        raise ShapeError(f"Lever HTTP {status}: {site}")
+        raise status_error(status, f"Lever HTTP {status}: {site}")
     d = json.loads(body)
     if not isinstance(d, list):
         raise ShapeError("Lever 응답이 목록이 아님")

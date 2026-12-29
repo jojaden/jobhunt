@@ -59,7 +59,7 @@ def check(url: str):
     try:
         return mod.alive(url), mod.__name__.split(".")[-1]
     except Exception as e:
-        return None, f"{type(e).__name__}: {e}"
+        return None, K.describe(e)
 
 
 def _lane(urls):

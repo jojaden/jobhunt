@@ -144,7 +144,7 @@ def http_post(url: str, body: Union[dict, str], **kw: Any) -> Tuple[int, str]:
 def get_json(url: str, **kw: Any) -> Any:
     status, body = http_get(url, **kw)
     if status != 200:
-        raise ShapeError(f"HTTP {status}: {url}")
+        raise status_error(status, f"HTTP {status}: {url}")
     try:
         return json.loads(body)
     except ValueError:
@@ -153,6 +153,25 @@ def get_json(url: str, **kw: Any) -> Any:
 
 class ShapeError(Exception):
     """응답 형식이 예상과 다름. 조용히 0건으로 넘기지 않고 보고한다."""
+
+
+class Blocked(ShapeError):
+    """HTTP 403·429: 사이트가 요청을 거절함. 응답 형식 변경이 아니라 차단됨·요청 제한으로 보고하고 우회하지 않는다.
+    ShapeError 를 잇는 것은, 막히면 다른 방법을 쓰던 곳(except ShapeError)이 그대로 동작하게 하기 위해서다."""
+
+
+def status_error(status: int, what: str) -> ShapeError:
+    """200 이 아닌 응답에 올릴 오류. what 에는 HTTP 번호와 무엇을 받다 그랬는지를 적는다."""
+    if status == 403:
+        return Blocked(f"차단됨(우회하지 않음): {what}")
+    if status == 429:
+        return Blocked(f"요청 제한(잠시 뒤 다시): {what}")
+    return ShapeError(what)
+
+
+def describe(e: BaseException) -> str:
+    """보고에 적을 오류 글. 차단은 글 자체가 설명이라 클래스 이름을 붙이지 않는다."""
+    return str(e) if isinstance(e, Blocked) else f"{type(e).__name__}: {e}"
 
 
 def url_part(pattern: str, url: str, group: int = 0) -> str:
@@ -172,11 +191,17 @@ def url_key(url: str) -> str:
 
 
 class Partial(list):
-    """일부만 받은 collect 결과 (예: 요청 제한으로 멈춤). 받은 공고는 그대로 쓰고, why 는 수집 보고에 남긴다."""
+    """일부만 받은 collect 결과 (요청 제한·차단으로 멈춤, 쪽수 상한). 받은 공고는 그대로 쓰고, why 는 수집 보고에 남긴다."""
 
     def __init__(self, jobs: Iterable[Job], why: str) -> None:
         super().__init__(jobs)
         self.why = why
+
+
+def partial(jobs: List[Job], failed: str = "", capped: str = "") -> List[Job]:
+    """중간에 실패했거나(failed: 오류 글) 상한에서 멈췄으면(capped) Partial, 아니면 그대로."""
+    why = ([f"{failed} — 받은 것까지만 씀"] if failed else []) + ([capped] if capped else [])
+    return Partial(jobs, "; ".join(why)) if why else jobs
 
 
 def html_text(s: Optional[str]) -> str:

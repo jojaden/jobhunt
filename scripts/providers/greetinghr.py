@@ -8,7 +8,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, html_text, http_get, url_part
+from jobkit import Job, ShapeError, html_text, http_get, url_part, Blocked, status_error
 
 _ND = re.compile(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', re.S)
 
@@ -17,8 +17,10 @@ def _next_data(url: str) -> dict:
     status, body = http_get(url, accept="text/html")
     if status == 404:
         return {}
+    if status != 200:
+        raise status_error(status, f"greetinghr HTTP {status}: {url}")
     m = _ND.search(body)
-    if status != 200 or not m:
+    if not m:
         raise ShapeError(f"__NEXT_DATA__ 없음 (브라우저로 읽어야 함): {url}")
     return json.loads(m.group(1))
 
@@ -36,18 +38,21 @@ def base_of(url: str) -> str:
 
 def collect(cfg: dict) -> List[Job]:
     base = base_of(cfg["careers_url"])
-    ops = None
+    ops = blocked = None
     # 회사 도메인에 붙인 greetinghr 는 첫 화면에 openings 가 있기도 하다. careers_url 이 /ko/home 이나 첫 화면이면 두 번 받지 않는다
     for url in dict.fromkeys((f"{base}/ko/home", cfg["careers_url"], base)):
         try:
             ops = _query(_next_data(url), '"openings"')
-        except ShapeError:
+        except ShapeError as e:
+            blocked = e if isinstance(e, Blocked) else blocked
             continue
         if isinstance(ops, list):
             break
     if not isinstance(ops, list):
         jobs = _from_links(cfg)
         if jobs is None:
+            if blocked:
+                raise blocked
             raise ShapeError(f"greetinghr openings 없음: {base}")
         return jobs
     jobs = []
@@ -64,6 +69,8 @@ def collect(cfg: dict) -> List[Job]:
 def _from_links(cfg: dict) -> Optional[List[Job]]:
     """회사 홈페이지에 걸린 greetinghr 공고 링크 → 공고별 상세. 링크가 하나도 없으면 None (형식 변경으로 보고)."""
     status, body = http_get(cfg["careers_url"], accept="text/html")
+    if status in (403, 429):
+        raise status_error(status, f"채용 첫 화면 HTTP {status}: {cfg['careers_url']}")
     urls = sorted(set(re.findall(r"https://[\w.-]+\.career\.greetinghr\.com/ko/o/\d+", body))) if status == 200 else []
     if not urls:
         return None

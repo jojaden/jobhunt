@@ -79,14 +79,15 @@ def _collect(run: Run, seen_urls: FrozenSet[str]) -> Tuple[List[K.Job], Optional
     try:
         return run[1].collect(dict(run[2], seen_urls=seen_urls)), None
     except Exception as e:
-        return [], f"{type(e).__name__}: {e}"
+        return [], K.describe(e)
 
 
 def _detail(mod: providers.Collector, j: K.Job) -> None:
     try:
         j.text = mod.detail(j)
     except Exception as e:
-        j.text = f"[본문 받기 실패: {type(e).__name__}: {e}]"
+        j.extra["body_failed"] = K.describe(e)
+        j.text = f"[본문 받기 실패: {j.extra['body_failed']}]"
 
 
 def _drop_history(drop: dict, dry_run: bool) -> None:
@@ -301,9 +302,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     # 보고
     print(f"── 공고 수집 {K.TODAY} {'(dry-run: 파일 안 씀)' if a.dry_run else ''}")
     for name, (n, new, why) in stats.items():
-        print(f"  {name:<22} 받음 {n:>4} · 새 공고 {new}" + (f" · ⚠ 일부만 — {why} (다음 실행에 다시 받음)" if why else ""))
+        print(f"  {name:<22} 받음 {n:>4} · 새 공고 {new}" + (f" · ⚠ 일부만 — {why}" if why else ""))
     for name, err in errors.items():
         print(f"  {name:<22} ✗ {err}")
+    unread = [j.extra["body_failed"] for _, j in fresh if "body_failed" in j.extra]
+    if unread:
+        print(f"  본문을 못 받은 공고 {len(unread)}건 — {unread[0]}")
     if manual:
         checks = K.load_yaml(K.P["checks"])
         print("  스크립트 미지원 — 아래 읽는 법(sources.yaml browse)대로 확인하고 결과는 manual-checks.yaml 에 (references/judgment.md §2):")

@@ -10,7 +10,7 @@
 import json
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, html_text, http_get
+from jobkit import Job, ShapeError, html_text, http_get, status_error
 
 BASE = "https://careers.linecorp.com"
 KOREA = {"Seoul", "Bundang", "Gwacheon"}
@@ -21,7 +21,7 @@ def _page(path: str) -> dict:
     if status == 404:
         return {}
     if status != 200:
-        raise ShapeError(f"라인 page-data HTTP {status}: {path}")
+        raise status_error(status, f"라인 page-data HTTP {status}: {path}")
     return (json.loads(body).get("result") or {}).get("data") or {}
 
 

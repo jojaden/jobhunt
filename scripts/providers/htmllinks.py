@@ -10,7 +10,7 @@ import re
 from typing import List, Optional
 from urllib.parse import urljoin, urlparse
 
-from jobkit import P, Job, ShapeError, html_text, http_get, load_yaml, url_part
+from jobkit import P, Job, ShapeError, html_text, http_get, load_yaml, url_part, partial, status_error
 
 
 def _page(url: str):
@@ -35,7 +35,7 @@ def _sitemap(url: str) -> List[str]:
     """사이트맵(또는 사이트맵 목록 한 단계)의 주소들."""
     status, body = http_get(url, accept="application/xml,text/xml")
     if status != 200:
-        raise ShapeError(f"사이트맵 HTTP {status}: {url}")
+        raise status_error(status, f"사이트맵 HTTP {status}: {url}")
     locs = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", body)
     if "<sitemapindex" in body:
         return [u for sub in locs for u in _sitemap(sub)]
@@ -45,7 +45,7 @@ def _sitemap(url: str) -> List[str]:
 def collect(cfg: dict) -> List[Job]:
     status, body = http_get(cfg["careers_url"], accept="text/html")
     if status != 200:
-        raise ShapeError(f"채용 첫 화면 HTTP {status}: {cfg['careers_url']}")
+        raise status_error(status, f"채용 첫 화면 HTTP {status}: {cfg['careers_url']}")
     if cfg.get("sitemap"):
         urls = sorted({u for u in _sitemap(cfg["sitemap"]) if re.search(cfg["links"] + r"/?$", u)})
     else:
@@ -55,13 +55,20 @@ def collect(cfg: dict) -> List[Job]:
     host = urlparse(cfg["careers_url"]).netloc.split(".")[-2]
     m = re.search(r"<title[^>]*>(.*?)</title>", body, re.S)
     site = _site(html_text(m.group(1)) if m else "")
-    jobs = []
+    jobs: List[Job] = []
+    failed = ""
     for url in urls:
         status, title, text = _page(url)
+        if status in (403, 429):                     # 조용히 빼지 않고, 더 요청하지 않는다
+            error = status_error(status, f"공고 쪽 HTTP {status}: {url}")
+            if not jobs:
+                raise error
+            failed = str(error)
+            break
         title = _clean(title, site)
         if status == 200 and title:
             jobs.append(Job(f"html:{host}", url.rstrip("/").rsplit("/", 1)[-1], url, cfg.get("name") or host, title, text=text))
-    return jobs
+    return partial(jobs, failed)
 
 
 def detail(job: Job) -> str:
