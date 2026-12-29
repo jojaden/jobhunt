@@ -133,6 +133,7 @@ def from_wanted(reg, max_pages: int = 100):
     from providers.wanted import PAGE
     cfg = ((K.load_yaml(K.P["sources"]) or {}).get("boards") or {}).get("wanted") or {}
     ids, capped = {}, []
+    blocked, unread = None, 0
     try:
         for jid in K.config_list(cfg, "job_ids") or WANTED_JOBS:
             url = (f"{WANTED}/api/chaos/navigation/v1/results?job_group_id={cfg.get('job_group_id', 518)}&job_ids={jid}"
@@ -152,13 +153,14 @@ def from_wanted(reg, max_pages: int = 100):
     except (K.ShapeError, OSError) as e:
         if not ids:
             raise
+        if isinstance(e, K.Blocked):       # 목록을 거절한 사이트에 회사 상세도 묻지 않는다
+            blocked = e
         print(f"  ⚠ 원티드 일부만 — {K.describe(e)} — 받은 회사까지만 씀", file=sys.stderr)
     if not ids:
         raise K.ShapeError("원티드에서 회사를 0곳 찾음 — 직군 번호(sources.yaml boards.wanted.job_ids)나 목록 형식을 확인")
     if capped:
         print(f"  ⚠ 원티드 직군 {', '.join(capped)}: {max_pages}쪽({max_pages * PAGE}건)에서 멈춤, 더 있음", file=sys.stderr)
     known = {c["signals"].get("wanted_id") for c in reg.values()}
-    blocked, unread = None, 0
     for i, (cid, name) in enumerate(ids.items(), 1):
         if cid in known:
             continue

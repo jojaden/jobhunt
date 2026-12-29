@@ -76,19 +76,34 @@ class Wanted(unittest.TestCase):
         with self.assertRaisesRegex(K.ShapeError, "0곳"):
             self.run_wanted(lambda url: (200, '{"data": [], "links": {}}'))
 
-    def test_blocked_stops_and_keeps(self):
+    def two_job_ids(self, status):
+        """두 번째 직군의 목록이 status 로 답할 때."""
         with open(K.P["sources"], "w", encoding="utf-8") as f:
             f.write("boards: {wanted: {job_ids: [669, 872]}}\n")
 
         def answer(url):
             if "job_ids=872" in url:
-                return 403, ""
+                return status, ""
             return self.one_company(url)
 
-        n, reg, calls, err = self.run_wanted(answer)
-        self.assertEqual(n, 1)
-        self.assertIn("차단됨", err)
-        self.assertEqual(len(self.job_ids(calls)), 2)
+        return self.run_wanted(answer)
+
+    def test_blocked_stops_and_keeps(self):
+        """목록이 거절되면 회사 상세도 요청하지 않고, 받은 회사는 이름으로 담는다."""
+        for status, word in ((403, "차단됨"), (429, "요청 제한")):
+            with self.subTest(status):
+                n, reg, calls, err = self.two_job_ids(status)
+                self.assertEqual(n, 1)
+                self.assertIn(word, err)
+                self.assertEqual(len(self.job_ids(calls)), 2)
+                self.assertEqual([u for u in calls if "/companies/" in u], [])
+                self.assertEqual([c["name"] for c in reg.values()], ["가나다랩"])
+                self.assertIsNone(next(iter(reg.values()))["signals"].get("wanted_id"))   # 다음 실행에 상세를 받는다
+
+    def test_broken_list_still_reads_details(self):
+        _, reg, calls, _ = self.two_job_ids(500)
+        self.assertEqual(len([u for u in calls if "/companies/" in u]), 1)
+        self.assertEqual(next(iter(reg.values()))["signals"].get("wanted_id"), 7)
 
 
 class WantedDetailBlocked(unittest.TestCase):
