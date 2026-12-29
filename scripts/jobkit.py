@@ -273,11 +273,10 @@ def title_ok(title: str, tf: dict) -> Optional[str]:
         return any(_kw_hit(k, title) for k in words or [])
 
     def words_of(v: Any) -> List[str]:
-        if isinstance(v, str):
-            return [v]
-        if v is not None and not isinstance(v, list):
+        v = [] if v is None else [v] if isinstance(v, str) else v
+        if not isinstance(v, list) or not all(isinstance(k, str) and k.strip() for k in v):   # 빈 낱말은 모든 제목에 걸린다
             raise ValueError("sources.yaml title_filter.negative_unless: words·unless 는 낱말 목록이어야 합니다")
-        return v or []
+        return v
 
     if has(tf.get("negative")):
         return "skipped_title"

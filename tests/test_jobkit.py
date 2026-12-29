@@ -41,7 +41,8 @@ class Filters(unittest.TestCase):
         self.assertEqual(K.title_ok("신입 백엔드", one), "skipped_title")
         self.assertIsNone(K.title_ok("백엔드 (신입/경력)", one))
         self.assertIsNone(K.title_ok("입사 안내", one))                        # 글자 하나씩 견주지 않는다
-        for bad in ({"words": ["신입"]}, "신입", ["신입"], [{"words": 3}], [{"words": ["신입"], "unless": {"a": 1}}]):
+        for bad in ({"words": ["신입"]}, "신입", ["신입"], [{"words": 3}], [{"words": ["신입"], "unless": {"a": 1}}],
+                    [{"words": [{"word": "Lead"}]}], [{"words": [2024]}], [{"words": ""}]):
             with self.assertRaisesRegex(ValueError, "negative_unless", msg=repr(bad)):
                 K.title_ok("백엔드", {"negative_unless": bad})
 
