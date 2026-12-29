@@ -1,6 +1,6 @@
 # How technical interviews ask — question styles, follow-ups, answer shapes
 
-What `modes/interview.md` uses to ask questions the way Korean backend interviewers do, and to coach answers. Distilled from a working engineer's interview notes (Go · gRPC · MQ · Kubernetes · etcd · PostgreSQL · testing · CS) and public interview guides. When the user keeps their own study notes (path in `data/preferences/standing.md`, "면접 공부 노트"), read the parts that match the posting and prefer the user's wording; this file is the method, the notes are the content.
+What `modes/interview.md` uses to ask questions the way Korean developer interviewers do, and to coach answers. The styles, follow-ups and backend topics are distilled from a working engineer's interview notes (Go · gRPC · MQ · Kubernetes · etcd · PostgreSQL · testing · CS) and public interview guides; the other roles' topics are starting points that the posting and the resume narrow. When the user keeps their own study notes (path in `data/preferences/standing.md`, "면접 공부 노트"), read the parts that match the posting and prefer the user's wording; this file is the method, the notes are the content.
 
 ## Principle for experienced engineers
 
@@ -10,7 +10,7 @@ Interviewers ask CS and language questions of a 5-year engineer not to check mem
 2. Why it was designed that way (the mechanism, the trade-off)
 3. Where it showed up in my own work
 
-With step 3 it is an experienced engineer's answer; without it, a new graduate's. Prepare from the other direction: start from problems already lived through (an OOMKill, a p99 spike, traffic stuck on one pod) and go down to the principle, then generalize — experience → principle → generalization.
+With step 3 it is an experienced engineer's answer; without it, a new graduate's. A new graduate fills step 3 from a school, side or bootcamp project, and is weighed more on fundamentals and on how they learn. Prepare from the other direction: start from problems already lived through (an OOMKill, a p99 spike, traffic stuck on one pod) and go down to the principle, then generalize — experience → principle → generalization.
 
 ## Question styles
 
@@ -61,9 +61,22 @@ Two levels deep is the bar: a resume line the user cannot defend two follow-ups 
 - **Don't know:** say where your knowledge stops ("거기까지는 정확히 모르지만, 제가 아는 범위에서는 …"). A follow-up that finds the edge of knowledge is normal, not a rejection signal; bluffing is.
 - **Memory hook:** each concept should reduce to one line the user can recall under stress (the definition, the trap, the one-line rule).
 
-## Topic map for a backend engineer
+## Topic maps by role
 
-Use the posting's stack and the resume to choose; the user's notes, when present, hold the answers.
+Take the map of the posting's role (two maps when the posting combines roles), then let the posting's stack and the resume choose; the user's notes, when present, hold the answers. CS and Integrated in the backend map apply to every role.
+
+| Role | Areas and typical questions |
+|---|---|
+| Frontend (web) | the event loop and async order, closures and `this`, how the browser renders a page and what triggers reflow, the framework's rendering and state model (why it re-rendered), Core Web Vitals and how each was measured, CSR · SSR · SSG trade-offs, caching and bundle size, accessibility, XSS · CSRF |
+| Mobile (iOS · Android) | app and screen lifecycle, memory management and leaks, main thread vs background work, architecture (MVC · MVVM · MVI) and why, list scrolling performance, offline and retry, app size and startup time, store release and staged rollout, crash triage |
+| Data (engineering · analysis · ML) | SQL (joins, window functions, why a query is slow), batch vs streaming, idempotent re-runs and backfills, partitioning and file formats, data quality checks, metric definitions, experiment design and significance, model evaluation, leakage and drift |
+| DevOps · SRE · infrastructure | Linux processes and signals, networking from DNS to TLS, containers and Kubernetes, IaC and state, CI/CD and rollback, SLI · SLO · error budget, alert noise, capacity and cost, incident command and postmortem |
+| Embedded · firmware | pointers and memory layout, `volatile`, interrupts and ISR rules, RTOS tasks, priority inversion, DMA, serial buses (UART · I2C · SPI · CAN), boot and firmware update, debugging with scope or JTAG, power and timing budgets |
+| Game (client · server) | the engine's update loop, frame budget and profiling, memory pooling and garbage collection, network synchronisation and prediction, server authority and cheating, matchmaking and session state |
+| QA · test automation | test design (boundaries, equivalence classes), what to automate and what not, the test pyramid, flaky tests, release criteria, how a defect was found and reproduced |
+| Security | threat modelling, common web and cloud vulnerabilities, authentication and key handling, incident response, how a finding was prioritised and fixed |
+
+### Backend
 
 | Area | Typical questions |
 |---|---|

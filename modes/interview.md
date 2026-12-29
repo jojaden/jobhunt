@@ -19,7 +19,7 @@ From a document pass to an offer: prepare each hiring stage, rehearse the questi
 ## plan
 
 1. Read the posting, its `.eval.md`, the submitted resume yaml, and its prep file (`modes/prep.md`; offer `prep` first when there is none). The prep file already holds the company research, stages, tests and first questions: start from them, check the questions against the resume that was actually submitted, and add what the next stage needs.
-2. List the hiring stages from the posting (전형 절차 / 합류 여정). Missing → ask the recruiter or check the career page.
+2. List the hiring stages from the posting (전형 절차 / 합류 여정). Missing → look them up yourself: the prep file, then the company's career page and hiring posts. Only when none of them says, mark the stages 확인 필요 and suggest one question to the recruiter.
 3. Write the practice sheet (Korean) in this order:
    - **전형별 준비** — per stage, what they check and how to prepare:
 
@@ -33,7 +33,7 @@ From a document pass to an offer: prepare each hiring stage, rehearse the questi
      | 처우 협의 | — | `targets.yaml` floor and target; total-package terms (`_shared.md` "Reading Korean postings") |
 
    - **이력서에서 나올 질문** — for every project: the hardest part and how the cause was narrowed; why the adopted option and why the rejected one lost; how each number was measured and what produced it; my part vs the team's and team size; what I would change, and the monitoring or prevention afterwards. For every technology on the resume: why this one, how it differs from the alternative. Phrase them in the styles of `interview_questions.md` ("Resume check", "Number check"), each with two likely follow-ups.
-   - **기술 질문** — from the posting's stack and the resume, pick questions across the styles (concept + design reason, internals, compare and choose, symptom → diagnosis, failure/extreme, integrated). Take them from the user's notes where they exist; add what the notes lack. Mark the ones most likely ("단골") first.
+   - **기술 질문** — from the role's topic map ("Topic maps by role"), the posting's stack and the resume, pick questions across the styles (concept + design reason, internals, compare and choose, symptom → diagnosis, failure/extreme, integrated). Take them from the user's notes where they exist; add what the notes lack. Mark the ones most likely ("단골") first.
    - **행동·협업 질문** — map each to a story in `stories.md`; list missing stories to write.
    - **역질문** — 2–3 the company's public material does not already answer (success criteria of the role, deploy and incident practice, team make-up and onboarding), at least one from the prep file's company research.
 4. Any resume line the user cannot defend two follow-ups deep: flag it and offer to cut or soften it (`modes/tailor.md`).
