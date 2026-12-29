@@ -19,6 +19,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 
 import logging
 
@@ -271,6 +272,12 @@ def _norm(s):
     return re.sub(r"\s+", "", s or "")
 
 
+def unreadable_chars(text):
+    """화면에는 보이지만 글자로 뽑으면 뜻을 잃는 문자(사용자 정의 영역)의 수.
+    글꼴의 대체 글리프(font-variant, font-feature-settings)를 쓰면 생기고, 채용 시스템이 전화번호와 수치를 못 읽는다."""
+    return sum(unicodedata.category(c) == "Co" for c in text or "")
+
+
 def pdf_checks(resume, pdf_path):
     import pdfplumber
     issues, links = [], []
@@ -301,6 +308,10 @@ def pdf_checks(resume, pdf_path):
             for h in page.hyperlinks:
                 if h.get("uri"):
                     links.append(h["uri"])
+        bad = sum(unreadable_chars(page.extract_text()) for page in pdf.pages)
+        if bad:
+            issues.append(dict(level="error", where="pdf", kind="글자 추출",
+                               msg=f"글자로 읽히지 않는 문자 {bad}개. 채용 시스템이 전화번호나 수치를 놓칠 수 있음", text=""))
 
     for kind, text in headings:
         key = _norm(text)[:14]

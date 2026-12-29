@@ -74,7 +74,7 @@ BREAKS = """
 body { word-break:keep-all; overflow-wrap:break-word; letter-spacing:-0.01em; }   /* 한글은 어절 단위로 줄바꿈 */
 p, li, .opt, .summary { text-wrap:pretty; }
 h2, h3, .sub-title { text-wrap:balance; }
-.period, .meta, .kpi .v, .timeline b, .contact { font-variant-numeric:tabular-nums; }
+.period, .meta, .kpi .v, .timeline b, .contact { }
 .phead { page-break-inside:avoid; }
 .pstart { page-break-inside:avoid; }   /* 제목·메타·요약 바 + 첫 행을 한 덩어리로: 제목만 페이지 끝에 남지 않게 */
 .row .label, .sub-title { page-break-after:avoid; }
@@ -176,7 +176,7 @@ li {{ margin:4px 0; }}
 .project {{ border-top:1px solid {B['hair']}; margin-top:19px; padding-top:15px; }}
 .section > .project:first-of-type {{ border-top:none; margin-top:2px; padding-top:0; }}
 .project h2 {{ font-size:12pt; margin:0 0 5px; font-weight:700; color:{B['ink']}; letter-spacing:-0.02em; display:flex; align-items:baseline; gap:9px; }}
-.project h2 .num {{ font-weight:800; font-size:12pt; font-variant-numeric:tabular-nums; color:{B['acc']}; flex-shrink:0; letter-spacing:0; }}
+.project h2 .num {{ font-weight:800; font-size:12pt; color:{B['acc']}; flex-shrink:0; letter-spacing:0; }}
 .meta {{ font-size:8.3pt; color:{B['mut']}; margin-bottom:9px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }}
 .meta .role {{ font-weight:700; color:{B['ink']}; }}
 .chip {{ font-size:7.8pt; font-weight:500; border:1px solid {B['hair']}; padding:0 6px; color:{B['body']}; background:#fff; }}
@@ -235,7 +235,7 @@ li {{ margin:4px 0; }}
 .project {{ border-top:1px solid {C['hair']}; margin-top:18px; padding-top:15px; }}
 .section > .project:first-of-type {{ border-top:none; margin-top:2px; padding-top:0; }}
 .project h2 {{ font-size:12pt; margin:0 0 5px; font-weight:700; color:{C['ink']}; letter-spacing:-0.02em; display:flex; align-items:baseline; gap:9px; }}
-.project h2 .num {{ font-weight:700; font-size:9pt; font-variant-numeric:tabular-nums; color:#fff; background:{C['ink']}; padding:1px 7px; flex-shrink:0; letter-spacing:0.5px; }}
+.project h2 .num {{ font-weight:700; font-size:9pt; color:#fff; background:{C['ink']}; padding:1px 7px; flex-shrink:0; letter-spacing:0.5px; }}
 .meta {{ font-size:8.3pt; color:{C['mut']}; margin-bottom:9px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }}
 .meta .role {{ font-weight:700; color:{C['ink']}; }}
 .chip {{ font-size:7.8pt; font-weight:500; background:#f6f3ef; border:1px solid {C['hair']}; padding:0 6px; color:{C['body']}; }}
