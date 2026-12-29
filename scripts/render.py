@@ -203,21 +203,22 @@ li {{ margin:4px 0; }}
 .other li {{ margin:7px 0; }}
 """
 
-# ── C안 · 흐름선 (먹색 + 주홍) ──
+# ── C안 · 흐름선 (먹색 + 인디고) ──
 # 큰 이름과 소개로 시작하고, 프로젝트의 단계는 세로 선 하나와 점으로 잇는다. 상자와 칸은 쓰지 않는다.
-C = dict(ink="#1b1a19", body="#35322f", mut="#6e6862", line="#d8d2cb", acc="#c8401a")
+C = dict(ink="#17171f", body="#30313c", mut="#646675", line="#d3d3e4", acc="#3b35cc", mark="#d9d8fa")
 CSS_C = BREAKS + f"""
 @page {{ size:A4; margin:15mm 16mm 15mm 16mm; }}
 body {{ margin:0; background:#fff; color:{C['body']}; font:9.3pt/1.66 {SANS}; }}
 a {{ color:{C['ink']}; text-decoration:underline; text-decoration-color:{C['acc']}; text-decoration-thickness:0.8px; text-underline-offset:3px; }}
 b {{ color:{C['ink']}; }}
-code {{ font-family:{MONO}; font-size:8.6pt; color:{C['ink']}; background:#f5f2ee; padding:0 3px; }}
+code {{ font-family:{MONO}; font-size:8.6pt; color:{C['ink']}; background:#f3f3f8; padding:0 3px; }}
 .hd .name {{ font-weight:800; font-size:32pt; line-height:1.1; letter-spacing:-0.05em; color:{C['ink']}; }}
 .hd .role {{ margin-top:5px; font-size:13pt; font-weight:600; color:{C['acc']}; }}
 .hd .contact, .pf {{ margin-top:6px; font-size:9pt; }}
 .pf {{ margin-top:2px; }}
 .section {{ margin-top:24px; clear:both; }}
-.stitle {{ font-size:13pt; font-weight:800; letter-spacing:-0.02em; color:{C['ink']}; margin-bottom:8px; }}
+.stitle {{ display:table; position:relative; z-index:0; font-size:14pt; line-height:1.4; font-weight:800; letter-spacing:-0.02em; color:{C['ink']}; margin-bottom:12px; }}
+.stitle::before {{ content:""; position:absolute; z-index:-1; left:0; right:-9px; bottom:1px; height:10px; background:{C['mark']}; }}   /* 구역 제목의 형광펜 밑칠 */
 .s-summary > .stitle {{ display:none; }}
 .s-summary {{ margin-top:18px; display:flow-root; }}   /* 아래 여백이 새면 나란한 경력과 기술의 높이가 어긋난다 */
 .summary-lead {{ margin:0 0 8px; font-size:12.5pt; line-height:1.55; font-weight:600; letter-spacing:-0.02em; color:{C['ink']}; }}
