@@ -158,22 +158,31 @@ def from_wanted(reg, max_pages: int = 100):
     if capped:
         print(f"  ⚠ 원티드 직군 {', '.join(capped)}: {max_pages}쪽({max_pages * PAGE}건)에서 멈춤, 더 있음", file=sys.stderr)
     known = {c["signals"].get("wanted_id") for c in reg.values()}
+    blocked, unread = None, 0
     for i, (cid, name) in enumerate(ids.items(), 1):
         if cid in known:
             continue
         if i % 100 == 0:
             print(f"  … 원티드 회사 {i}/{len(ids)}", file=sys.stderr)
-        try:
-            c = K.get_json(f"{WANTED}/api/v4/companies/{cid}").get("company") or {}
-        except K.Blocked as e:
-            print(f"  ⚠ 원티드 회사 상세를 멈춤 — {e}", file=sys.stderr)
-            break
-        except K.ShapeError:
+        c = None
+        if not blocked:
+            try:
+                c = K.get_json(f"{WANTED}/api/v4/companies/{cid}").get("company") or {}
+            except K.Blocked as e:
+                blocked = e
+            except K.ShapeError:
+                pass
+        if c is None:
+            _merge(reg, name)          # wanted_id 를 남기지 않아야 다음 실행에 상세를 다시 받는다
+            unread += 1
             continue
         tags = [t["title"] for t in c.get("company_tags") or []]
         _merge(reg, name, wanted_id=cid, homepage=(c.get("detail") or {}).get("link"), founded=c.get("founded_year"),
                industry=c.get("industry_name"), salary=next((t for t in tags if t.startswith("연봉상위")), None),
                headcount=next((t for t in tags if re.match(r"[\d,~]+명|\d+명이상", t)), None))
+    if unread:
+        why = f" — {blocked}" if blocked else ""
+        print(f"  ⚠ 원티드 회사 상세를 못 받은 {unread}곳은 이름만 담음 (다음 collect 에 다시 받음){why}", file=sys.stderr)
     return len(ids)
 
 

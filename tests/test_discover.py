@@ -85,6 +85,32 @@ class Wanted(unittest.TestCase):
         self.assertEqual(len(self.job_ids(calls)), 2)
 
 
+class WantedDetailBlocked(unittest.TestCase):
+    run_wanted = Wanted.run_wanted
+    setUp = Wanted.setUp
+    tearDown = Wanted.tearDown
+
+    def test_companies_are_kept_by_name(self):
+        """회사 상세가 거절되면 요청을 멈추되 남은 회사는 이름으로 담고, 다음 실행에 상세를 다시 받게 둔다."""
+        with open(K.P["sources"], "w", encoding="utf-8") as f:
+            f.write("boards: {wanted: {job_ids: [669]}}\n")
+        rows = ",".join(f'{{"company": {{"id": {i}, "name": "{n}랩"}}}}' for i, n in ((1, "가나다"), (2, "라마바"), (3, "사아자")))
+
+        def answer(url):
+            if url.endswith("/companies/1"):
+                return 200, '{"company": {"founded_year": 2020}}'
+            if "/companies/" in url:
+                return 403, ""
+            return 200, f'{{"data": [{rows}], "links": {{}}}}'
+
+        n, reg, calls, err = self.run_wanted(answer)
+        self.assertEqual(n, 3)
+        self.assertEqual(sorted(c["name"] for c in reg.values()), ["가나다랩", "라마바랩", "사아자랩"])
+        self.assertEqual([c["signals"].get("wanted_id") for c in reg.values()].count(None), 2)
+        self.assertEqual(len([u for u in calls if "/companies/" in u]), 2)
+        self.assertIn("2곳", err)
+
+
 class Jobs(unittest.TestCase):
     def run_jobs(self, status, body):
         saved, K.http_get = K.http_get, lambda url, **kw: (status, body)
