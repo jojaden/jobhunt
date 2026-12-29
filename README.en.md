@@ -274,7 +274,7 @@ jobhunt where                        # where your data folder is (jobhunt --help
 | Wanted, Jumpit | Public JSON list and detail | `scan.py` |
 | LinkedIn | Public guest API, Korean-language postings only (English-only JDs excluded) | `scan.py` |
 | Saramin | Search-page HTML → posting detail | `scan.py` |
-| JobKorea | Search page → posting body | `scan.py` |
+| JobKorea | Search page → posting body | `scan.py` (with `keywords`) |
 | Remember | Public search API (bodies in the list) | `scan.py` |
 | Greenhouse and Lever companies (Daangn, Coupang, KRAFTON, Channel Talk …) | Official public API | `scan.py` |
 | Toss (all affiliates), NHN, Kakao, greetinghr and Ninehire companies, career pages whose HTML links each posting | Career-site JSON / HTML | `scan.py` (companies found by `discover.py`) |

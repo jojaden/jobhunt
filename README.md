@@ -272,7 +272,7 @@ jobhunt where                        # 개인 자료 폴더 위치 (jobhunt --he
 | 원티드, 점핏 | 공개 JSON 목록·상세 | `scan.py` |
 | LinkedIn | 비로그인 공개 API, 한국어 공고만 (영어 전용 JD 제외) | `scan.py` |
 | 사람인 | 검색 페이지 HTML → 공고 상세 | `scan.py` |
-| 잡코리아 | 검색 페이지 → 공고 본문 | `scan.py` |
+| 잡코리아 | 검색 페이지 → 공고 본문 | `scan.py` (`keywords` 가 있을 때) |
 | 리멤버 | 공개 검색 API (목록에 본문 포함) | `scan.py` |
 | Greenhouse·Lever 기업 (당근, 쿠팡, 크래프톤, 채널톡 …) | 공식 공개 API | `scan.py` |
 | 토스 전 계열사, 네이버, 카카오, NHN, greetinghr·나인하이어 기업, 공고 링크가 HTML에 있는 채용 페이지 | 채용 사이트 JSON·HTML | `scan.py` (회사는 `discover.py`가 찾아 넣음) |
