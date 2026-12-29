@@ -275,6 +275,11 @@ class Jobkorea(unittest.TestCase):
         with self.assertRaisesRegex(K.Blocked, "차단됨"), replay({self.URL.format(1): {"status": 403}}):
             providers.jobkorea.collect({"keywords": ["go"]})
 
+    def test_broken_flight_is_shape_error(self):
+        body = 'self.__next_f.push([1,"\\x41"])'
+        with self.assertRaises(K.ShapeError), replay({self.URL.format(1): {"html": body}}):
+            providers.jobkorea.collect({"keywords": ["go"]})
+
     def test_no_keywords(self):
         """검색어가 없으면 조용히 0건이 아니라 알린다."""
         with self.assertRaisesRegex(ValueError, "boards.jobkorea.keywords"):
@@ -414,6 +419,35 @@ class LaterPageKeepsJobs(unittest.TestCase):
                            "id": "id", "title": "title", "url": "https://careers.example.com/{id}"}}
         first = {"json": {"total": 2, "items": [{"id": 1, "title": "백엔드"}]}}
         self.check(providers.jsonapi, cfg, {api: [first, {"status": 403}]})
+
+    def test_greetinghr_link_pages(self):
+        """첫 화면 링크로 모을 때 한 공고가 거절되면 거기서 멈추고 앞의 공고는 남긴다."""
+        base = "https://careers.example.com"
+        links = [f"https://ganadalab.career.greetinghr.com/ko/o/{i}" for i in (1, 2)]
+        nd = {"props": {"pageProps": {"dehydratedState": {"queries": [
+            {"queryKey": ["getOpeningById"], "state": {"data": {"data": {"openingsInfo": {"status": "OPEN", "title": "백엔드"}}}}}]}}}}
+        first = {"html": f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(nd)}</script>'}
+        gone = {"status": 404}
+        self.check(providers.greetinghr, {"careers_url": base + "/jobs"},
+                   {base + "/ko/home": gone, base: gone, base + "/jobs": [gone, {"html": " ".join(links)}],
+                    links[0]: first, links[1]: {"status": 403}})
+
+    def test_broken_json_on_later_page(self):
+        """다음 쪽이 200 인데 JSON 이 아니어도(점검 화면·잘린 응답) 받은 공고는 남긴다."""
+        url = providers.ninehire.API + "?companyId=c1&page={}&countPerPage=50&order=created_at_desc"
+        first = {"json": {"count": 51, "results": [{"status": "in_progress", "recruitmentId": "r1", "addressKey": "a1", "title": "백엔드"}]}}
+        api = "https://careers.example.com/api"
+        cfg = {"name": "가나다랩", "careers_url": "https://careers.example.com",
+               "jsonapi": {"list": api, "items": "items", "total": "total", "offset": "offset", "post": {"offset": 0},
+                           "id": "id", "title": "title", "url": "https://careers.example.com/{id}"}}
+        for mod, c, responses in (
+                (providers.ninehire, {"careers_url": "https://ganadalab.ninehire.site", "company_id": "c1"},
+                 {url.format(1): first, url.format(2): {"html": "<html>점검 중</html>"}}),
+                (providers.jsonapi, cfg, {api: [{"json": {"total": 2, "items": [{"id": 1, "title": "백엔드"}]}}, {"html": '{"items": ['}]})):
+            with self.subTest(mod.__name__), replay(responses):
+                jobs = mod.collect(c)
+                self.assertEqual(len(jobs), 1)
+                self.assertIn("ShapeError", jobs.why)
 
     def test_later_shape_change_is_named(self):
         """중간 쪽의 형식 변경은 ⚠ 로 남아도 형식 변경(ShapeError)인 것이 보인다."""

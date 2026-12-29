@@ -8,7 +8,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import Job, ShapeError, html_text, http_get, url_part, Blocked, status_error
+from jobkit import Job, ShapeError, html_text, http_get, url_part, Blocked, status_error, describe, partial
 
 _ND = re.compile(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', re.S)
 
@@ -75,17 +75,27 @@ def _from_links(cfg: dict) -> Optional[List[Job]]:
     if not urls:
         return None
     seen = cfg.get("seen_urls") or ()
-    jobs = []
+    jobs: List[Job] = []
+    failed: Optional[Exception] = None
     for url in urls:
         if url in seen:
             continue
-        oi = ((_query(_next_data(url), "getOpeningById") or {}).get("data") or {}).get("openingsInfo") or {}
+        try:
+            nd = _next_data(url)
+        except (ShapeError, OSError, ValueError) as e:
+            failed = e
+            if isinstance(e, Blocked):
+                break
+            continue
+        oi = ((_query(nd, "getOpeningById") or {}).get("data") or {}).get("openingsInfo") or {}
         if oi.get("status") != "OPEN":
             continue
         oid = url.rsplit("/", 1)[1]
         jobs.append(Job(f"greetinghr:{url.split('//')[1].split('.')[0]}", oid, url, cfg.get("name") or base_of(url), oi.get("title") or "",
                         closes_at=(oi.get("dueDate") or "")[:10] or "상시"))
-    return jobs
+    if failed and not jobs:
+        raise failed
+    return partial(jobs, describe(failed) if failed else "")
 
 
 def _longest(o, best=""):

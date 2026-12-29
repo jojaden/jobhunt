@@ -162,11 +162,14 @@ def _fetch(url: str, post=None, headers=None):
     status, body = _request(url, post, headers)
     if status != 200:
         raise status_error(status, f"HTTP {status}: {url}")
-    if body.lstrip().startswith(("{", "[")):
-        return json.loads(body)
-    m = _ND.search(body)
-    if m:
-        return json.loads(m.group(1))
+    try:
+        if body.lstrip().startswith(("{", "[")):
+            return json.loads(body)
+        m = _ND.search(body)
+        if m:
+            return json.loads(m.group(1))
+    except ValueError:
+        raise ShapeError(f"JSON 이 깨짐: {url}")
     raise ShapeError(f"JSON 도 __NEXT_DATA__ 도 아님: {url}")
 
 

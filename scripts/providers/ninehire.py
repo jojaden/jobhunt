@@ -10,7 +10,7 @@ import json
 import re
 from typing import List, Optional
 
-from jobkit import P, Job, ShapeError, html_body, http_get, load_yaml, url_part, Blocked, status_error, describe, partial
+from jobkit import P, Job, ShapeError, html_body, get_json, http_get, load_yaml, url_part, Blocked, status_error, describe, partial
 
 API = "https://api.ninehire.com/identity-access/homepage/recruitments"
 _ND = re.compile(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', re.S)
@@ -64,10 +64,7 @@ def collect(cfg: dict) -> List[Job]:
     page, failed = 1, ""
     try:
         while True:
-            status, body = http_get(f"{API}?companyId={cid}&page={page}&countPerPage=50&order=created_at_desc")
-            if status != 200:
-                raise status_error(status, f"나인하이어 목록 HTTP {status}")
-            d = json.loads(body)
+            d = get_json(f"{API}?companyId={cid}&page={page}&countPerPage=50&order=created_at_desc")
             if not isinstance(d.get("results"), list):
                 raise ShapeError("나인하이어 목록에 results 없음")
             for r in d["results"]:

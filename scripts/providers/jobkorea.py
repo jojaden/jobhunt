@@ -32,7 +32,10 @@ def _get(url: str, what: str) -> str:
 
 
 def _flight(body: str) -> str:
-    return "".join(json.loads(p) for p in re.findall(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', body))
+    try:
+        return "".join(json.loads(p) for p in re.findall(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', body))
+    except ValueError:
+        raise ShapeError("잡코리아 화면 조각을 읽지 못함")
 
 
 def _decode(text: str, start: int) -> Any:
