@@ -82,9 +82,11 @@ def _collect(run: Run, seen_urls: FrozenSet[str]) -> Tuple[List[K.Job], Optional
         return [], K.describe(e)
 
 
-def _detail(mod: providers.Collector, j: K.Job, site: str, refused: Dict[str, str]) -> None:
-    """refused: 본문을 거절한(403·429) 사이트 → 이유. 사이트마다 스레드 하나라 같은 칸을 겹쳐 쓰지 않는다."""
-    why = refused.get(site)
+def _detail(mod: providers.Collector, j: K.Job, site: str, refused: Dict[Tuple[str, str], str]) -> None:
+    """refused: 본문을 거절한(403·429) (공급원, 사이트) → 이유. 도메인이 같아도 다른 보드(사람인·점핏)는 따로 본다.
+    사이트마다 스레드 하나라 같은 칸을 겹쳐 쓰지 않는다."""
+    board = (mod.__name__, site)
+    why = refused.get(board)
     if why is None or j.text:          # 목록에서 본문까지 받아 둔 공고는 요청이 없으니 그대로 둔다
         try:
             j.text = mod.detail(j)
@@ -92,7 +94,7 @@ def _detail(mod: providers.Collector, j: K.Job, site: str, refused: Dict[str, st
         except Exception as e:
             why = K.describe(e)
             if isinstance(e, K.Blocked):
-                refused[site] = why
+                refused[board] = why
     j.extra["body_failed"] = why
     j.text = f"[본문 받기 실패: {why}]"
 
@@ -195,7 +197,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     futures = [pool.submit(_collect, r, known) for r in runs]
     # 본문은 사이트마다 줄 하나(스레드 하나)로 받는다. 앞 출처가 끝나는 대로 시작해 다른 출처 수집과 겹친다
     lanes, pending = {}, []
-    refused: Dict[str, str] = {}
+    refused: Dict[Tuple[str, str], str] = {}
     try:
         # 결과는 출처 순서대로 처리한다 (중복 판정이 앞 출처 우선이라, 차례로 돌 때와 결과가 같다)
         for (name, mod, _), fut in zip(runs, futures):

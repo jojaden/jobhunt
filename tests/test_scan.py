@@ -269,6 +269,30 @@ class Report(unittest.TestCase):
             finally:
                 scan.plan = saved
 
+    def test_refusal_stays_with_its_board(self):
+        """도메인이 같아도 다른 보드(사람인·점핏)의 거절로 본문을 거르지 않는다."""
+        asked = []
+
+        def refused(job):
+            raise K.status_error(403, "가짜 본문 HTTP 403")
+
+        def answered(job):
+            asked.append(job.id)
+            return "본문"
+        first = SimpleNamespace(__name__="providers.first", detail=refused,
+                                collect=lambda cfg: [K.Job("first", "1", "https://www.shared.example/1", "가회사", "백엔드 개발자")])
+        second = SimpleNamespace(__name__="providers.second", detail=answered,
+                                 collect=lambda cfg: [K.Job("second", "2", "https://two.shared.example/2", "나회사", "백엔드 개발자")])
+        saved, scan.plan = scan.plan, lambda sources, only: ([("첫째", first, {}), ("둘째", second, {})], [])
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                scan.main(["--dry-run"])
+        finally:
+            scan.plan = saved
+        self.assertEqual(asked, ["2"])
+        self.assertIn("본문을 못 받은 공고 1건", out.getvalue())
+
     def test_body_failures_counted(self):
         """본문을 못 받은 공고는 요약에 건수를 남긴다."""
         def detail(job):
