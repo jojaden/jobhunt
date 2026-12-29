@@ -249,7 +249,8 @@ def demo(today: date) -> dict:
     rows = [dict(url=f"https://example.com/jobs/{i}", company=b[0], title=b[1], location=b[2], score=b[3], verdict=b[4], reason=b[5],
                  closes=b[6], new=b[7], seen=today.isoformat() if b[7] else d(-14), parts=b[8], bonus=b[9], caps=b[10],
                  judgment=f"data/search/judgments/example_{i}.yaml") for i, b in enumerate(base)]
-    apps = [dict(no=1, date=d(-10), company="가나다증권", role="Server Developer", state="지원함", memo="서류 결과 대기"),
+    apps = [dict(no=1, date=d(-10), company="가나다증권", role="Server Developer", state="지원함", memo="서류 결과 대기",
+                 url="https://example.com/jobs/applied"),
             dict(no=2, date=d(-30), company="마바사랩", role="Backend Engineer", state="불합격", memo="1차 면접 탈락")]
     sites = [dict(name="하나게임즈", url="https://example.com/careers", how="firecrawl-links", result="일부만 확인", checked=d(0),
                   memo="게임 서버 공고 2건이 보이나 공고 주소를 못 얻음"),
@@ -789,8 +790,9 @@ def body(data: dict) -> str:
                '<th class="c-loc">상태</th><th>메모</th></tr></thead><tbody>')
     for a in sorted(sorted(apps, key=lambda a: a["date"], reverse=True), key=lambda a: a["state"] == "불합격"):   # 진행 중 먼저, 최근 순
         st_cls = "st-fail" if a["state"] == "불합격" else "st-live"
+        role = f'<a href="{_e(a["url"])}" target="_blank" rel="noopener">{_e(a["role"])}</a>' if a.get("url") else _e(a["role"])
         out.append(f'<tr><td class="c-no a-no">{a["no"]}</td><td class="c-due a-date">{_e(a["date"])}</td><td class="c-co co a-co">{_e(a["company"])}</td>'
-                   f'<td class="a-role">{_e(a["role"])}{_prep_link(a)}</td><td class="st {st_cls}">{_e(a["state"])}</td><td class="reason a-memo">{_e(a["memo"][:120])}</td></tr>')
+                   f'<td class="a-role"><span class="title">{role}</span>{_prep_link(a)}</td><td class="st {st_cls}">{_e(a["state"])}</td><td class="reason a-memo">{_e(a["memo"][:120])}</td></tr>')
     out.append("</tbody></table></div></section>")
 
     if sites:

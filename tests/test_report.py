@@ -112,6 +112,15 @@ class Prep(unittest.TestCase):
         a["eval"] = "[평가](eval7.md)"
         self.assertEqual(report_html._tracker_url(a, ""), "https://example.com/jobs/77")
 
+    def test_applied_role_link(self):
+        # 지원 기록의 포지션도 공고로 이어진다. 주소를 모르는 옛 기록은 글자로만 남는다
+        app = dict(date="2026-10-20", company="가나다랩", state="지원함", memo="")
+        data = dict(rows=[], today="2026-10-27", since="2026-10-20", apps=[
+            dict(app, no=1, role="서버 개발자", url="https://example.com/jobs?id=7&from=a"), dict(app, no=2, role="백엔드 개발자", url="")])
+        page = report_html.body(data)
+        self.assertIn('<a href="https://example.com/jobs?id=7&amp;from=a" target="_blank" rel="noopener">서버 개발자</a>', page)
+        self.assertIn('<span class="title">백엔드 개발자</span>', page)
+
     def test_fragment_same_folder(self):
         # 현황표와 올리는 판을 같은 폴더에 써도 현황표 쪽의 복귀 링크는 현황표 파일을 가리킨다
         name = prep_page.slug(prep_page.example()["posting"]["url"]) + ".html"
