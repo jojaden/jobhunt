@@ -74,7 +74,7 @@ Four questions, in one round (the host's choice UI if it has one, otherwise plai
 Write `targets.yaml` using the key structure of `targets.example.yaml`, never its values; leave out a key you have no answer for.
 
 - `gates.years`: the range of required years in postings the user would apply to. 신입: `{ min: 0, max: 1 }`. 경력: from about two years below their own to four above (4년차 `{ min: 2, max: 8 }`). 시니어: from about four below to eight above (12년차 `{ min: 8, max: 20 }`). A posting fails it only when its required range lies wholly outside; "N년 이상" has no upper end.
-- `gates.employment`: the excluded types. A 신입 who wants 정규직 only adds `계약직` and `인턴`.
+- `gates.employment`: the excluded types. A 신입 who wants 정규직 only adds `계약직` and `인턴`. One who also takes 채용전환형 internships writes `채용전환 없는 인턴` in place of `인턴`.
 - Always write a `scoring` block of the user's own: `prefer_work` from the target roles, and `avoid_work` and `signals` empty (`{}`) until step 6. A 시니어 answer to the management question goes in now: managing → a `prefer_work` key for team-lead work, hands-on → an `avoid_work` key for mainly people management; either → neither. Without the block, `score` falls back to the example person's preferences.
 
 ### 4. Build the brief
@@ -83,23 +83,23 @@ Write `targets.yaml` using the key structure of `targets.example.yaml`, never it
 
 ### 5. Fit the search conditions
 
-Build `data/search/sources.yaml` from the structure of `sources.example.yaml`. Its values fit a backend developer with four years, so for a new file go through each one. In a user's existing file, edit only what their change touches and keep the rest, `companies` and boards included: the replacements and empty lists below are for a new file.
+Build `data/search/sources.yaml` from the structure of `sources.example.yaml`. Its values fit a backend developer with four years, so for a new file go through each one. In a user's existing file, edit only what their change touches (a new role adds its keywords) and keep the rest, `companies` included: the replacements and empty lists below are for a new file.
 
 - `title_filter`: postings often name two roles or both levels in one title ("프론트엔드/백엔드 개발자", "신입/경력"), so a word that would hit such a title goes under `negative_unless`, not `negative`.
   - `positive`: the target roles, Korean and English spellings.
   - `negative`: words that exclude whatever else the title says (`QA` unless it is their role).
-  - `negative_unless`: each entry drops a title holding one of `words` only when none of `unless` is there. For other developer roles, `words` are the roles they don't want and `unless` only words naming their own role, nothing as broad as Software Engineer or 개발자. For level: 경력·시니어 `{ words: [신입, Junior], unless: [경력, 시니어, Senior, 년차, 년 이상] }`; 신입 `{ words: [시니어, Senior, 팀장, Staff, Principal, "word:Lead", 테크 리드, 2년 이상, 3년 이상, 4년 이상, 5년 이상, 7년 이상, 10년 이상], unless: [신입, 주니어, Junior] }` (`word:` matches a whole word only). A user who excludes interns gets one more entry, `words: [인턴]` with as `unless` the title pairings that also name their level (경력: `[/경력, 경력/, ·경력, 경력·, 년 이상, 시니어, Senior]`; 신입: `[/신입, 신입/, ·신입, 신입·]`).
+  - `negative_unless`: each entry drops a title holding one of `words` only when none of `unless` is there. For other developer roles, `words` are the roles they don't want and `unless` only words naming their own role, nothing as broad as Software Engineer or 개발자. For level: 경력·시니어 `{ words: [신입, Junior], unless: [경력, 시니어, Senior, 년차, 년 이상] }`; 신입 `{ words: [시니어, Senior, 팀장, Staff, Principal, "word:Lead", 테크 리드, 2년 이상, 3년 이상, 4년 이상, 5년 이상, 6년 이상, 7년 이상, 8년 이상, 9년 이상, 10년 이상], unless: [신입, 주니어, Junior] }` (`word:` matches a whole word only). For interns, the example's `인턴` entry stays for a user who excludes them and goes for one who wants them. Its `unless` names their level, so that "(인턴/신입/경력)" stays: 경력 `[경력, 년 이상, 시니어, Senior]`; 신입 `[신입]`, plus `채용전환, 채용 전환, 전환형, 채용연계, 채용 연계` when they take 채용전환형 interns.
 - `career_filter` and `location_filter`: the same years and places as `targets.yaml`. Collection reads only this file, so whenever one changes, change the other. `exclude_if_max_below` is `years.min`, `exclude_if_min_at_least` is `years.max` + 1 or more; 신입 takes `{ exclude_if_min_at_least: 2 }` and no `exclude_if_max_below`.
 - `boards`: keywords for the target roles, then by level:
   - `saramin.career` and `jobkorea.career`: `신입` for 신입, `경력` for 경력·시니어, `전체` for someone under a year who wants both.
   - `wanted.years`: the user's years, 0 for 신입.
   - `max_pages` (saramin, jobkorea, jumpit; per keyword): raise it when a board's first pages are too few for the user's keywords, usually a 신입 or a wide keyword (`references/sources.md`).
-  - `wanted.job_ids`: the codes of the target roles. `jobhunt discover jobs` prints every developer job with its code; pick them yourself, so the user looks nothing up. A role with no code of its own (game, security, data analysis) gets `job_ids: []`, which searches the whole developer group, and `title_filter.positive` keeps the role; write the empty list, since leaving the key out searches backend codes. Keep `job_group_id: 518`, the developer group. When the command fails, set `wanted` to `enabled: false` and tell the user.
+  - `wanted.job_ids`: the codes of the target roles. `jobhunt discover jobs` prints every developer job with its code; pick them yourself, so the user looks nothing up. When any target role has no code of its own (game, security, data analysis), even beside a role that has one, set `job_ids: []`: it searches the whole developer group and `title_filter.positive` keeps the roles; write the empty list, since leaving the key out searches backend codes. Keep `job_group_id: 518`, the developer group. When the command fails, set `wanted` to `enabled: false` and tell the user.
   - `remember.job_category_ids`: the codes of the target roles, listed in `references/sources.md`. A role with no code there drops the key and gets `keywords` instead.
   - Confirm with a dry run that each board returns postings of the target role; a board that cannot be set gets `enabled: false`, and you tell the user which one and why. A refused or rate-limited request (403, 429) is not a setting problem: leave that board as it is and tell the user.
 - `companies`: start with an empty list; drop the fictional ones. Offer `jobhunt discover` later (`modes/scan.md` step 0).
 
-Run `jobhunt scan --dry-run`, show the count and a few titles, and adjust the filters if they look wrong for the user. After loosening an existing `title_filter` (a word moved to `negative_unless`, a new `positive` word), run `jobhunt scan --recheck`: postings it skipped by title stay recorded and come back only through that (`--dry-run` first shows the count).
+Run `jobhunt scan --dry-run`, show the count and a few titles, and adjust the filters if they look wrong for the user. After loosening an existing `title_filter` (a word moved to `negative_unless`, a new `positive` word), postings skipped by title stay recorded and do not come back by themselves. Run `jobhunt scan --recheck --dry-run` and show the user the list, which also holds other postings never judged (seeded ones, for one); it is empty when nothing was skipped. Then run `jobhunt scan --recheck`; the next `jobhunt scan` fetches the open ones.
 
 ### 6. First results, then calibrate
 
@@ -111,7 +111,7 @@ Run `jobhunt status` (everything should be 완료), then offer the first scan (`
 
 ## Changing conditions later
 
-For "내 조건 바꿀래", "수집 조건 맞춰줘" or "목표 역할 추가": change `targets.yaml` (keep the old value, per `_shared.md` "Getting sharper"), then carry the change through the files built from it: `brief.md` (step 4), and `sources.yaml` (step 5) when the role, years (and with them the career level) or place changed. Done when `jobhunt status` shows every item 완료 and the user has seen the new brief.
+For "내 조건 바꿀래", "수집 조건 맞춰줘" or "목표 역할 추가": change `targets.yaml` (keep the old value, per `_shared.md` "Getting sharper"), then carry the change through the files built from it: `brief.md` (step 4), and `sources.yaml` (step 5) when the role, years (and with them the career level) or place changed, or the request is about which postings collection keeps or drops. Done when `jobhunt status` shows every item 완료 and the user has seen the new brief.
 
 ## Keep learning
 
