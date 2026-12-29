@@ -49,7 +49,7 @@ SECTIONS = [("preferred", r"우대|Preferred|Nice to have|Plus|더\s*좋(아요|
 # stack 관문 초안: 자격요건 줄의 언어(와 그 언어를 뜻하는 프레임워크)
 # Swift·Dart·R 은 은행망 SWIFT·OpenStack Swift·전자공시 DART·R&D·R/3 과 겹친다: 언어를 뜻하는 말이 곁에 있을 때만 센다
 _USE = r"(?:언어|프로그래밍|개발|(?:사용|활용)\s*(?:경험|능력|역량|가능)|(?:을|를)\s*(?:사용|활용|이용|다루)|(?:으)?로\s)"
-_SWIFT = (rf"SwiftUI|(?<!OpenStack )(?-i:Swift)(?=[^.]{{0,20}}?iOS|\s*(?:{_USE}|\d+\s*년|앱|전문가|전문성|코드\s*리뷰|에?\s*(?:능숙|능통|익숙|숙련)|[,/·]?\s*(?:Objective|UIKit|iOS)))"
+_SWIFT = (rf"SwiftUI|(?<!OpenStack )(?-i:Swift)(?=[^.]{{0,20}}?iOS|\s*(?:{_USE}|\d+\s*년|앱|전문가|전문성|코드\s*리뷰|(?:에\s*)?(?:능숙|능통|익숙|숙련)|(?:[,/·]\s*)?(?:Objective|UIKit|iOS)))"
           r"|(?:iOS|Objective[- ]?C|UIKit|Xcode)[^.]{0,20}?(?-i:Swift)(?!\s*(?:전문|메시지|망))")
 _DART = r"(?-i:Dart)(?=\s*(?:언어|프로그래밍|개발|앱))|Flutter"
 # 이 말이 있는 줄의 Swift 는 은행망·객체 저장소일 수 있다
