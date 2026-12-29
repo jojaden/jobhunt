@@ -125,6 +125,9 @@ class Score(unittest.TestCase):
                             ("SwiftUI 개발 경험", ["Swift"]), ("R 언어 분석 경험", ["R"])):
             self.assertEqual(S.stack_draft(req(line), known), "", (line, known))
         line = "Java 서버 개발 경험"
+        self.assertEqual(S.stack_draft(req("R 로 분석한 경험", "Python 개발 경험"), ["R"]), "")   # R 을 적은 줄이 있으면 초안 없음
+        self.assertEqual(S.stack_draft(req("A/R 을 활용한 채권 분석 경험"), ["Java"]), "")
+        self.assertEqual(S.stack_draft(req("R 기반 통계 분석 경험"), ["Java"]), "R 기반 통계 분석 경험")
         self.assertEqual(S.stack_draft(req("R&D 센터 근무", line), ["R"]), line)   # R&D 는 R 이 아니다
 
     def test_init_stack_draft(self):

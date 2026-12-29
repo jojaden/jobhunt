@@ -48,10 +48,10 @@ SECTIONS = [("preferred", r"우대|Preferred|Nice to have|Plus|더\s*좋(아요|
 
 # stack 관문 초안: 자격요건 줄의 언어(와 그 언어를 뜻하는 프레임워크)
 # R 은 한 글자라 R&D·A/R·Series R 과 겹친다: 언어를 뜻하는 말이나 다른 분석 언어가 곁에 있을 때만 센다
-_R_NEXT = r"(?:,|/|·|및|또는|혹은|이나|나|와|과|or|and)"
+_R_JOIN = r"(?:,|/|·|및|또는|혹은|이나|나|와|과|or|and)"
 _R_PEER = r"(?:Python|SQL|SAS|MATLAB)"
-_R = (rf"(?-i:R)(?=\s*(?:언어|프로그래밍|(?:을|를)\s*(?:사용|활용|이용|다루)))|(?-i:RStudio|R\s?Shiny)"
-      rf"|{_R_PEER}\s*{_R_NEXT}\s*(?-i:R)(?!\s*[&\-])|(?<![&/\-])(?-i:R)\s*{_R_NEXT}\s*{_R_PEER}")
+_R = (rf"(?<![&/\-])(?-i:R)(?=\s*(?:언어|프로그래밍|기반|패키지|(?:을|를)\s*(?:사용|활용|이용|다루)))|(?-i:RStudio|R\s?Shiny)"
+      rf"|{_R_PEER}\s*{_R_JOIN}\s*(?-i:R)(?!\s*[&\-])|(?<![&/\-])(?-i:R)\s*{_R_JOIN}\s*{_R_PEER}")
 LANG_PATS = {
     "Java": r"Java|JVM|Spring(\s*Boot)?|JPA", "Kotlin": r"Kotlin", "Python": r"Python|Django|FastAPI|Flask",
     "Node.js": r"Node\.?js|NestJS|Nest\.js|TypeScript|JavaScript", "C#": r"C#|\.NET", "C++": r"C\+\+",
@@ -273,6 +273,13 @@ def _langs(line: str) -> List[str]:
     return [k for k, p in LANG_PATS.items() if re.search(rf"(?<![A-Za-z])(?:{p})(?![A-Za-z])", line, re.I)]
 
 
+def _named(name: str, line: str) -> bool:
+    """줄에 사용자 언어 이름이 그대로 있는지."""
+    if name == "R":                       # R&D·A/R 의 R 은 언어가 아니다
+        return re.search(r"(?<![A-Za-z&/\-])R(?![A-Za-z&/\-])", line) is not None
+    return re.search(rf"(?<![A-Za-z]){re.escape(name)}(?![A-Za-z])", line, re.I) is not None
+
+
 def stack_draft(required: List[Line], known: Optional[List[str]]) -> str:
     """자격요건이 사용자 언어(known)에 없는 언어를 꼭 요구하면 그 줄, 아니면 "".
     확실한 경우만 고른다: 어느 줄이든 사용자 언어나 대체 허용이 있으면 초안을 내지 않는다 (기존 판정과 대조해 정함)."""
@@ -280,7 +287,7 @@ def stack_draft(required: List[Line], known: Optional[List[str]]) -> str:
         return ""
     mine = {k for k in LANG_PATS for name in known if _langs(name) == [k]} | set(known)   # TypeScript → Node.js, Spring → Java
     lines = [x["line"] for x in required]
-    if any(set(_langs(x)) & mine or any(re.search(rf"(?<![A-Za-z]){re.escape(n)}(?![A-Za-z])", x, re.I) for n in known if n != "R")
+    if any(set(_langs(x)) & mine or any(_named(n, x) for n in known)
            or re.search(r"언어\s*무관|이에\s*준하는|그에\s*준하는", x) for x in lines):
         return ""
     for x in lines:
