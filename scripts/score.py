@@ -49,16 +49,16 @@ SECTIONS = [("preferred", r"우대|Preferred|Nice to have|Plus|더\s*좋(아요|
 # stack 관문 초안: 자격요건 줄의 언어(와 그 언어를 뜻하는 프레임워크)
 # R 은 한 글자라 R&D·A/R·Series R 과 겹친다: 언어를 뜻하는 말이나 다른 분석 언어가 곁에 있을 때만 센다
 _R_JOIN = r"(?:,|/|·|및|또는|혹은|이나|나|와|과|or|and)"
-_R_PEER = r"(?:Python|SQL|SAS|MATLAB)"
-_R = (rf"(?<![&/\-])(?-i:R)(?=\s*(?:언어|프로그래밍|기반|패키지|(?:을|를)\s*(?:사용|활용|이용|다루)))|(?-i:RStudio|R\s?Shiny)"
-      rf"|{_R_PEER}\s*{_R_JOIN}\s*(?-i:R)(?!\s*[&\-])|(?<![&/\-])(?-i:R)\s*{_R_JOIN}\s*{_R_PEER}")
+_R_PEER = r"(?:Python|SQL|SAS|MATLAB|SPSS|STATA)"
+_R = (rf"(?<![&/\-])(?-i:R)(?=\s*(?:언어|프로그래밍|기반|패키지|(?:사용|활용)\s*(?:경험|능력|역량|가능)|(?:을|를)\s*(?:사용|활용|이용|다루)))|(?-i:RStudio|R\s?Shiny)"
+      rf"|{_R_PEER}\s*{_R_JOIN}\s*(?-i:R)(?![0-9]|\s*[&\-])|(?<![&/\-])(?-i:R)\s*{_R_JOIN}\s*{_R_PEER}")
 LANG_PATS = {
     "Java": r"Java|JVM|Spring(\s*Boot)?|JPA", "Kotlin": r"Kotlin", "Python": r"Python|Django|FastAPI|Flask",
     "Node.js": r"Node\.?js|NestJS|Nest\.js|TypeScript|JavaScript", "C#": r"C#|\.NET", "C++": r"C\+\+",
     "Ruby": r"Ruby|(?-i:Rails)", "PHP": r"PHP|Laravel|CodeIgniter", "Scala": r"Scala", "Rust": r"(?-i:Rust)",
     "Go": r"(?-i:Go|GO)|Golang", "Shell": r"Shell|Bash",
     # SWIFT(은행망)·DART(전자공시)는 언어가 아니라 대소문자를 가린다
-    "Swift": r"(?-i:Swift(?:UI)?)", "Objective-C": r"Objective[- ]?C|Obj-?C", "Dart": r"(?-i:Dart)|Flutter", "R": _R,
+    "Swift": r"(?-i:Swift(?:UI)?)(?!\s*(?:전문|메시지|망|코드))", "Objective-C": r"Objective[- ]?C|Obj-?C", "Dart": r"(?<!Open )(?-i:Dart)|Flutter", "R": _R,
 }   # 앞뒤가 영문자가 아닐 때만: scalable·Javadoc·Kubernetes node 는 언어가 아니다
 # 언어를 특정하지 않은 것으로 보는 줄: 열린 목록, 대체 허용, 필수 아님
 _OPEN = (r"등|예[:)]|예를\s*들|하나\s*이상|1\s*개\s*이상|가리지|국한되지|무관|상관\s*없|관계\s*없|이에\s*준하는|그에\s*준하는|유사한"
