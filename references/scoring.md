@@ -85,7 +85,7 @@ same_as: ""             # url of the same opening on another site whose judgment
 - Personality and attitude lines ("서비스에 애착", "기술 도전을 즐김", "소통을 잘함") stay out of required. Classify only verifiable experience and skills.
 - Which requirements are core, as decided by the user, is in the `scoring` comments of `targets.yaml` and in `data/profile/calibration.md`. Follow them.
 
-**Degree and major lines** ("컴퓨터공학 전공자", "4년제 학사 이상") are judged from `education` in `data/profile/profile.yaml`, by the posting's wording alone:
+**Degree and major lines** ("컴퓨터공학 전공자", "4년제 학사 이상") are judged from `education` in `data/profile/profile.yaml`, by the posting's wording alone. The first row that fits wins:
 
 | The line | The user | Classification |
 |---|---|---|
