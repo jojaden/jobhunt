@@ -74,6 +74,7 @@ Take the map of the posting's role (two maps when the posting combines roles), t
 | Embedded · firmware | pointers and memory layout, `volatile`, interrupts and ISR rules, RTOS tasks, priority inversion, DMA, serial buses (UART · I2C · SPI · CAN), boot and firmware update, debugging with scope or JTAG, power and timing budgets |
 | Game (client · server) | the engine's update loop, frame budget and profiling, memory pooling and garbage collection, network synchronisation and prediction, server authority and cheating, matchmaking and session state |
 | QA · test automation | test design (boundaries, equivalence classes), what to automate and what not, the test pyramid, flaky tests, release criteria, how a defect was found and reproduced |
+| Engineering management | hiring and interviewing, onboarding, feedback and evaluation, low performance and conflict, priorities and saying no, delivery and estimation, technical direction, how much code you still write |
 | Security | threat modelling, common web and cloud vulnerabilities, authentication and key handling, incident response, how a finding was prioritised and fixed |
 
 ### Backend
