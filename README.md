@@ -65,7 +65,7 @@
 
 가상 인물 예시 [`examples/example.yaml`](examples/example.yaml)로 만든 결과입니다.
 
-| A · 에디토리얼 | B · 스위스 그리드 (기본) | C · 다크 마스트헤드 | D · 나란히 비교 |
+| A · 에디토리얼 | B · 스위스 그리드 (기본) | C · 다크 마스트헤드 | D · 여백 |
 |:---:|:---:|:---:|:---:|
 | <img src="assets/design-a-p1.png" alt="디자인 A" width="260"/> | <img src="assets/design-b-p1.png" alt="디자인 B" width="260"/> | <img src="assets/design-c-p1.png" alt="디자인 C" width="260"/> | <img src="assets/design-d-p1.png" alt="디자인 D" width="260"/> |
 

@@ -26,7 +26,7 @@ meta:
   job: Backend                 # 2nd filename slot. If empty, the header job title below → 홍길동_Backend_가나다_v1.pdf
   version: 가나다_v1           # 3rd filename slot
   position: 서비스 백엔드       # target position (memo)
-  design: B                    # A editorial / B Swiss grid (default) / C dark masthead / D side-by-side options on B's frame
+  design: B                    # A editorial / B Swiss grid (default) / C dark masthead / D open space (B's frame, no boxes around options or results)
   target_pages: [2, 3]         # check target. A single integer also works
   posting: data/job_postings/2026-10-01_가나다_백엔드.md   # posting file (optional)
   omit_sections: []            # section keys to drop: summary, skills, experience, projects, other

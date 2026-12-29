@@ -35,11 +35,6 @@ class DesignD(unittest.TestCase):
         self.assertEqual(text(h), "①가글②나채택")
         self.assertEqual(h.count("opt adopted"), 1)
 
-    def test_only_a_pair_goes_side_by_side(self):
-        for n, side in ((1, False), (2, True), (3, False)):
-            with self.subTest(n=n):
-                self.assertEqual("options side" in render.options_d([{"title": "가"}] * n), side)
-
     def test_kpi_values_keep_their_text(self):
         for v, after in (("820ms → 240ms", ["→ 240ms"]), ("3 → 2 → 1", ["→ 1"]), ("장애 없음", ["장애 없음"])):
             with self.subTest(value=v):

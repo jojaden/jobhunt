@@ -262,55 +262,49 @@ li {{ margin:4px 0; }}
 .other li {{ margin:7px 0; }}
 """
 
-# ── D안 · 나란히 비교 (B안의 틀 + 두 안을 좌우 카드로) ──
-# B안 위에 다른 점만 덮어쓴다. 틀(본문 1단, 파란 번호, 요약 상자, 결과 띠)은 B안을 따라간다.
+# ── D안 · 여백 (B안의 틀과 간격, 표·카드 없이 줄로만) ──
+# B안 위에 다른 점만 덮어쓴다. 쪽수가 넘치면 간격이 아니라 글을 줄인다: 빽빽하면 읽기 전에 덮는다.
 CSS_D = CSS_B + f"""
-.hd {{ border-bottom-width:2px; padding-bottom:10px; }}
+.hd {{ border-bottom-width:2px; }}
 .hd > div:first-child {{ display:flex; align-items:baseline; gap:12px; }}
 .hd .role {{ font-size:12pt; font-weight:600; color:{B['ink']}; margin:0; }}
-.pf {{ margin-top:8px; }}
-.section {{ margin-top:13px; }}
-.stitle {{ display:flex; align-items:center; gap:10px; margin-bottom:6px; }}
-.stitle::after {{ flex:1; width:auto; height:1px; margin:0; background:#aeb7c2; }}
-.summary-lead {{ font-size:10.4pt; font-weight:600; color:{B['ink']}; margin-bottom:5px; }}
-li {{ margin:2px 0; }}
-.skills .line {{ margin:2px 0; }}
+.section {{ margin-top:20px; }}
+.stitle {{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }}
+.stitle::after {{ flex:1; width:auto; height:1px; margin:0; background:#c3cad3; }}
+.summary-lead {{ font-size:10.4pt; font-weight:600; color:{B['ink']}; }}
 .exp {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; }}
 .exp .period {{ margin:0; }}
-.exp p, .exp ul {{ flex:0 0 100%; margin:2px 0 0; }}
-.timeline {{ display:table; padding:0; }}
-.timeline li {{ display:table-row; }}
-.timeline li > b:first-child {{ display:table-cell; width:1%; padding-right:18px; white-space:nowrap; font-weight:600; }}
-.sub-title {{ margin-top:11px; }}
-.sub-block .sub-title {{ margin-top:0; }}
-.project {{ margin-top:16px; padding-top:13px; border-top:1px solid #aeb7c2; }}
+.exp p, .exp ul {{ flex:0 0 100%; margin:4px 0 0; }}
 .stitle + .project {{ border-top:none; margin-top:0; padding-top:0; }}
-.project h2 {{ margin-bottom:1px; }}
+.project {{ margin-top:22px; padding-top:20px; }}
 .meta {{ justify-content:space-between; margin-bottom:0; font-size:8.8pt; }}
-.summary {{ background:none; border-left:3px solid {B['acc']}; padding:0 0 0 11px; margin:7px 0 0; }}
-.row {{ margin:9px 0 0; }}
-.row ul, .options, .result, .keep {{ page-break-inside:avoid; }}
+.summary {{ margin:9px 0 0; }}
+.row {{ margin:14px 0 0; }}
+.row .label {{ margin-bottom:4px; }}
+.sub-title {{ margin-top:16px; }}
+.sub-block .sub-title {{ margin-top:0; }}
+.row ul, .opt, .result, .keep {{ page-break-inside:avoid; }}
 .pstart > .keep {{ page-break-inside:auto; }}   /* 두 겹으로 묶으면 한 쪽을 넘는 칸에서 제목만 앞쪽에 남는다 */
-.result {{ margin-top:3px; padding:5px 0; }}
-.kpi {{ padding:0 12px; display:flex; flex-wrap:wrap; align-items:baseline; column-gap:10px; }}
-.kpi .v {{ font-weight:500; color:{B['mut']}; }}
-.kpi .v .to {{ font-weight:800; color:{B['acc']}; display:inline-block; }}
+.row .result, .row .options {{ margin:0 0 0 12px; }}
+.result {{ flex-wrap:wrap; column-gap:30px; background:none; padding:0; }}
+.kpi {{ flex:none; max-width:100%; border:none; padding:0; }}
+.kpi .v, .kpi .k {{ display:inline; }}
+.kpi .v {{ font-size:12pt; font-weight:500; line-height:1.6; color:{B['mut']}; margin-right:9px; }}
+.kpi .v .to {{ font-weight:800; color:{B['acc']}; }}
 .kpi .v .to b {{ color:inherit; }}
-.kpi .k {{ font-size:8.6pt; color:{B['body']}; margin:0; }}
+.kpi .k {{ font-size:9pt; color:{B['body']}; }}
+.opt, .opt.adopted {{ margin:0; padding:0; border:none; background:none; font-size:9.1pt; line-height:1.65; }}
+.opt + .opt {{ margin-top:8px; }}
+.opt .t {{ display:block; margin:0; }}
+.opt.adopted .t::after {{ content:none; }}
+.opt .pick {{ font-size:7.8pt; font-weight:800; background:{B['acc']}; color:#fff; padding:1px 6px; margin-left:5px; white-space:nowrap; }}
+.opt .pt {{ display:inline; margin-right:12px; }}
+.opt .pt b {{ font-weight:700; color:inherit; margin-right:5px; }}
 .row.line {{ display:flex; gap:10px; align-items:baseline; }}
 .row.line .label {{ flex-shrink:0; margin:0; }}
 .row.line .body p {{ margin:0; }}
-.options {{ display:grid; gap:9px; margin-top:4px; }}
-.options.side {{ grid-template-columns:repeat(2,minmax(0,1fr)); }}
-.opt, .opt.adopted {{ margin:0; padding:7px 11px 8px; border:1px solid #cfd6de; line-height:1.5; }}
-.opt.adopted {{ border-color:{B['acc']}; background:none; }}
-.opt .t {{ display:block; margin:0 0 3px; }}
-.opt.adopted .t::after {{ content:none; }}
-.opt .pick {{ font-size:7.8pt; font-weight:800; background:{B['acc']}; color:#fff; padding:1px 6px; margin-left:5px; white-space:nowrap; }}
-.opt .pt {{ display:grid; grid-template-columns:8mm minmax(0,1fr); }}
-.opt .pt b {{ font-weight:600; color:inherit; }}
-.related {{ margin-top:6px; page-break-before:avoid; }}
-.other li {{ margin:3px 0; }}
+.related {{ page-break-before:avoid; }}
+.other li {{ margin:6px 0; }}
 .projects ~ .section {{ page-break-inside:avoid; }}
 """
 
@@ -374,7 +368,7 @@ def options_d(items):
         body = "".join(f'<div class="pt"><b>{k}</b><span>{md(t)}</span></div>' if k else f"<div>{md(t)}</div>"
                        for k, t in points(o.get("body")))
         out.append(f'<div class="opt{" adopted" if pick else ""}"><div class="t">{md(o["title"])}{pick}</div>{body}</div>')
-    return f'<div class="options{" side" if len(out) == 2 else ""}">{"".join(out)}</div>'
+    return f'<div class="options">{"".join(out)}</div>'
 
 
 def kpis_d(items):
